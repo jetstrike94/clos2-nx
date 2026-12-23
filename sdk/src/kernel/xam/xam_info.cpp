@@ -397,6 +397,41 @@ u32 XamLoaderGetLaunchData_entry(mapped_void buffer_ptr, u32 buffer_size) {
   return X_ERROR_SUCCESS;
 }
 
+// clos2-nx (2026-12-24): who asked, with the text it had on its stack. A game's own fatal error handler ends in a launch of the
+// title (or the dashboard) after its message, so a failed assertion looked like a program that ends without a word: Lords of
+// Shadow 2's first Switch start. Reads the guest stack only; one block of lines for a launch.
+static void LogLaunchCaller() {
+  auto* ts = rex::runtime::ThreadState::Get();
+  if (!ts || !ts->context()) return;
+  auto* memory = REX_KERNEL_MEMORY();
+  const uint32_t r1 = uint32_t(ts->context()->r1.u64);
+  const auto word = [memory](uint32_t at) { return uint32_t(*memory->TranslateVirtual<rex::be<uint32_t>*>(at)); };
+  std::string chain = fmt::format("{:08X}", uint32_t(ts->context()->lr));
+  uint32_t frame = r1, top = r1;
+  for (int i = 0; i < 24 && frame; ++i) {
+    const uint32_t next = word(frame);
+    if (next <= frame || next - frame > 0x10000) break;
+    chain += fmt::format(" {:08X}", word(next - 8));
+    frame = next;
+    if (i < 6) top = next;
+  }
+  REXKRNL_INFO("[loader] the launch's callers (return addresses): {}", chain);
+  std::string text;
+  int lines = 0;
+  for (uint32_t at = r1; at < top + 256 && at - r1 < 0x4000 && lines < 16; ++at) {
+    const char c = *memory->TranslateVirtual<const char*>(at);
+    if (c >= 32 && c < 127) {
+      text += c;
+      if (text.size() < 600) continue;
+    }
+    if (text.size() >= 10) {
+      REXKRNL_INFO("[loader] text on its stack at {:08X}: {}", uint32_t(at - text.size()), text);
+      ++lines;
+    }
+    text.clear();
+  }
+}
+
 void XamLoaderLaunchTitle_entry(mapped_string raw_name_ptr, u32 flags) {
   auto xam = REX_KERNEL_STATE()->GetKernelModule<XamModule>("xam.xex");
 
@@ -425,6 +460,7 @@ void XamLoaderLaunchTitle_entry(mapped_string raw_name_ptr, u32 flags) {
   }
   REXKRNL_INFO("[loader] XamLoaderLaunchTitle '{}' flags {:08X}, {} bytes of launch data", loader_data.launch_path,
                uint32_t(flags), loader_data.launch_data_present ? loader_data.launch_data.size() : 0);
+  LogLaunchCaller();
 
   // pgr3-nx (xam_relaunch_titles): another executable this program carries, or the main one again from it.
   const std::string relaunch_title = raw_name_ptr ? RelaunchTitleName(loader_data.launch_path) : "";

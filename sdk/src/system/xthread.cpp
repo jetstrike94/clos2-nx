@@ -68,6 +68,9 @@ REXCVAR_DEFINE_BOOL(pgr3_xhostthread_fpscr_host, true, "Threading",
                     "word, as a guest thread does (PGR3's audio worker stopped the PC build with C000008F without it). "
                     "false: left as made, as before")
     .lifecycle(rex::cvar::Lifecycle::kInitOnly);
+REXCVAR_DEFINE_BOOL(thread_query_guest_priority, true, "Threading",
+                    "KeQueryBasePriorityThread and KeSetBasePriorityThread's old value: the increment the title set "
+                    "(clos2-nx). false: the host thread's priority, as before");
 REXCVAR_DEFINE_BOOL(asura_guest_main_priority_30, false, "Threading",
                     "Guest core layout: the main XThread at priority 0x30 (asura-nx). false: as before")
     .lifecycle(rex::cvar::Lifecycle::kInitOnly);
@@ -1122,7 +1125,12 @@ void XThread::RundownAPCs() {
   }
 }
 
+// clos2-nx (2026-12-24): KeQueryBasePriorityThread gives the increment the title set last (0 for a new thread), as the 360's
+// kernel does (the thread's base priority less its process's). The host thread's own priority is another scale: on the Switch
+// a new guest thread read back its Horizon priority, and Lords of Shadow 2's CThread::Create, which checks
+// GetThreadPriority(m_hThread) == THREAD_PRIORITY_NORMAL, ended the game at its start; on the PC an increment of 1 read back 0.
 int32_t XThread::QueryPriority() {
+  if (REXCVAR_GET(thread_query_guest_priority)) return priority_;
   return thread_->priority();
 }
 

@@ -16,3 +16,8 @@
 - 03:11 Switch build folder configured. The page reads the DLC's own shader from the player's package.
 - 03:14 The code pass stopped at step 87 of 117: a compile started beside it held renut_pch.h open. Resumed from that step (tools/code_pass.ps1 -FromStep, which now refuses to start beside a compile).
 - 03:14 The port's own sources compile for the PC. Builds use Git for Windows for the build stamp (devkitPro's git re-read all 24,372 files each time).
+- 03:21 The header of a resumed code pass: the runner put the generator's own header back (handoff 01). Rebuilt on a small copy, checked against every name the generated code uses, resumed at step 90.
+- 03:25 First code pass complete: 0 hooks bypassed, 0 unregistered pointers.
+- 03:28 PC version built and linked. First boot: the intro movies; a null call in D3DDevice_QueryBufferSpace, now answered by the port.
+- 03:30 Second boot: title, brightness screen, saving, the menu book.
+- 03:35 First gameplay (the throne room and its tutorial) on the PC, 30 fps cap, every self-check at 0 differences.
