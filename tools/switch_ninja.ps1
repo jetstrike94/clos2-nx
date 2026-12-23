@@ -11,6 +11,9 @@ $vs = @('C:\Program Files (x86)\Microsoft Visual Studio\18\BuildTools', 'C:\Prog
 $python = (Get-Command python).Source -replace '\\', '/'
 $env:DEVKITPRO = 'C:/devkitPro'
 $env:PATH = "$(Split-Path $python);$vs\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin;$vs\Common7\IDE\CommonExtensions\Microsoft\CMake\Ninja;$env:PATH"
+# clos2-nx (2026-12-24): Git for Windows first. devkitPro's own git, first in this PC's PATH, keeps other file records than the git that made the index, so the
+# build stamp's `git status` read all 24,372 files again on every build (over 5 minutes).
+if (Test-Path 'C:\Program Files\Git\cmd\git.exe') { $env:PATH = "C:\Program Files\Git\cmd;$env:PATH" }
 if (-not (Test-Path "$Dir\CMakeCache.txt") -or $Extra) {
   $options = @('-S', "$slash/app", '-B', "$slash/$Dir", '-G', 'Ninja', '-DCMAKE_BUILD_TYPE=Release',
     "-DCMAKE_TOOLCHAIN_FILE=$slash/tools/switch/cmake/switch-devkitA64.cmake", "-DREXSDK_DIR=$slash/sdk",
