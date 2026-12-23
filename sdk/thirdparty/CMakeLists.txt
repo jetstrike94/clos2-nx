@@ -662,6 +662,8 @@ add_library(libavcodec STATIC
     ${FFMPEG_DIR}/libavcodec/fft_fixed_32.c
     ${FFMPEG_DIR}/libavcodec/fft_init_table.c
     # Fork addition: WMV3 (VC-1 main profile) and what it selects
+    ${FFMPEG_DIR}/libavcodec/bink.c  # da2-nx: Bink 1 video
+    ${FFMPEG_DIR}/libavcodec/binkdsp.c
     ${FFMPEG_DIR}/libavcodec/vc1dec.c
     ${FFMPEG_DIR}/libavcodec/vc1_block.c
     ${FFMPEG_DIR}/libavcodec/vc1_loopfilter.c

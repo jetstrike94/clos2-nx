@@ -229,6 +229,14 @@ REXCVAR_DEFINE_STRING(banjo_hot_guard_keep, "", "Banjo/Enhancements",
                       "The guard: functions (comma-separated guest addresses or sub_ names) whose native copy it never "
                       "switches off; a difference is logged and the copy stays on")
     .lifecycle(rex::cvar::Lifecycle::kInitOnly);
+// da2-nx (2026-12-22): the guard's checks of these functions one at a time, over all threads. A difference that comes from a
+// word the functions share between threads (Dragon Age II's random-number seed, 82D9D470, which the particle jobs of three
+// threads move) goes away with it; a wrong copy's stays.
+REXCVAR_DEFINE_STRING(da2_hot_guard_serial, "", "Banjo/Diagnostics",
+                      "The guard: functions (comma-separated guest addresses or sub_ names) whose checks run one at a time "
+                      "over all threads, to tell a race on shared memory from a wrong copy (use with banjo_cpu_verify). A "
+                      "check that waits longer than 200 ms goes on alone and is logged. Empty: none")
+    .lifecycle(rex::cvar::Lifecycle::kInitOnly);
 REXCVAR_DEFINE_INT32(banjo_hot_guard_calls, 64, "Banjo/Enhancements",
                      "Native copies of hot game functions: the first N guarded calls of each thread come one after "
                      "the other (each runs the copy and the recompiled original and compares them)")
@@ -1305,6 +1313,21 @@ bool KeptByGuard(const Hook& h) {
     if (item == name) return true;
   return false;
 }
+// da2-nx (2026-12-22): da2_hot_guard_serial.
+bool SerialByGuard(const Hook& h) {
+  static const std::string list = [] {
+    std::string out = "," + std::string(REXCVAR_GET(da2_hot_guard_serial)) + ",";
+    for (char& c : out) c = char(std::toupper(static_cast<unsigned char>(c)));
+    for (size_t at; (at = out.find("SUB_")) != std::string::npos;) out.erase(at, 4);
+    std::erase(out, ' ');
+    return out.size() > 2 ? out : std::string();
+  }();
+  if (list.empty() || !h.name) return false;
+  std::string name = h.name;
+  if (name.rfind("sub_", 0) == 0) name = name.substr(4);
+  return list.find("," + name + ",") != std::string::npos;
+}
+std::recursive_timed_mutex g_guard_serial;
 }  // namespace
 
 void Check(Hook& h, PPCContext& ctx, uint8_t* base, uint32_t& counter) {
@@ -1327,6 +1350,9 @@ void Check(Hook& h, PPCContext& ctx, uint8_t* base, uint32_t& counter) {
     return;
   }
 
+  std::unique_lock<std::recursive_timed_mutex> serial(g_guard_serial, std::defer_lock);  // da2-nx: da2_hot_guard_serial
+  if (SerialByGuard(h) && !serial.try_lock_for(std::chrono::milliseconds(200)))
+    REXLOG_WARN("[hot] {}: checked without the serial lock (waited 200 ms; da2_hot_guard_serial)", h.name);
   ScratchFrame frame(Thread());
   Scratch& t = frame.scratch;
   const uint32_t hw_entry = ctx.fpscr.getcsr();

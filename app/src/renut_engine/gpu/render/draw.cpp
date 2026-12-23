@@ -151,6 +151,10 @@ REXCVAR_DEFINE_INT32(banjo_renut_diag_draw_log_until_s, 0, "Banjo/Renut",
                      "up to this second (0 = the two frames only); clears are logged with the draws");
 REXCVAR_DEFINE_INT32(banjo_renut_diag_draw_log_every, 6, "Banjo/Renut",
                      "Diagnostic: the draw log's window takes one frame in this many");
+// da2-nx (2026-12-22, Dragon Age II's portraits, 92x92): a long window of a small target's draws only.
+REXCVAR_DEFINE_INT32(da2_diag_draw_log_max_size, 0, "Banjo/Renut",
+                     "Diagnostic: the draw log takes only the draws, clears and resolves of targets at most this wide and "
+                     "high (0 = every target), so its window can take every frame of a whole load");
 // katamari-nx (2026-11-24): ComputeViewportSlow's tile rule (the collection screen's columns 2 and 4).
 REXCVAR_DEFINE_BOOL(banjo_renut_tile_screen_viewports, true, "Banjo/Renut",
                     "Renut's renderer, predicated tiling: a draw predicated to one tile whose viewport overlaps that "
@@ -6892,6 +6896,7 @@ struct alignas(64) GeometryObject {
 };
 static_assert(sizeof(GeometryAnswer) == 64 && sizeof(GeometryObject) == 192);
 extern uint64_t g_evict_last_frame;  // sasrt-nx (2026-12-03): EvictForRoomLocked's last pass (WholeStreamCopy reads it)
+bool DrawLogSize(u32 width, u32 height);
 bool DrawLogFrameLocked(uint64_t frame);  // below (port 608: the draw log's sampled textures)
 static bool GuestBytesReadable(const u8 *p, size_t len, bool memo);  // below (port 913: the fetch lead)
 namespace {
@@ -8012,7 +8017,7 @@ ReuseRing g_reuse_fetch, g_reuse_textures;
       }
     }
     const TextureFetch &fetch = *fetch_in;
-    if (DrawLogFrameLocked(TextureFrameLocked())) [[unlikely]]  // port 608 (kanelynch-nx): what the next draw samples
+    if (DrawLogSize(4096, 4096) && DrawLogFrameLocked(TextureFrameLocked())) [[unlikely]]  // port 608 (kanelynch-nx): what the next draw samples
       RGPU_INFO("[drawlog] frame {} sample slot {} texture {:08X} (data at {:08X})", TextureFrameLocked(), r, texture_va,
                 u32(fetch.BasePage()) << 12);
     const auto *header = SlotHeader(texture_va);  // sasrt-nx (2026-10-29, sasrt_renut_texture_memo_fetch_only)
@@ -15498,7 +15503,7 @@ VertexDeclarationRecord &NoDeclaration() {
 // Its D3DVERTEXELEMENT9s (12 bytes each, ended by D3DDECL_END) are at +52 of the declaration, inside the device
 // snapshot, so a draw reads them from its own snapshot; at most 15 before the device's next field (+0x3088). One record
 // per distinct element list; each new list is logged once with its elements, to check the layout.
-constexpr u32 kDeviceDeclarationOffset = 0x2F98;
+constexpr u32 kDeviceDeclarationOffset = 0x3118;  // clos2-nx: moved for this XDK
 constexpr u32 kDeclarationElementsOffset = 52;
 constexpr u32 kDeviceDeclarationMaxElements = 15;
 // culdcept-nx (2026-11-19): draw.h's field map counts these bytes as the declaration (FieldOfOffset).
@@ -16666,6 +16671,11 @@ bool DrawsWithoutPixelShader(const GuestDevice &device, const Targets &t, const 
 // Whether the draw log takes this frame: banjo_renut_diag_draw_log_s seconds after its first call, the next two frames;
 // culdcept-nx (2026-11-19, the battle's end fade, whose second varies from run to run): with
 // banjo_renut_diag_draw_log_until_s past it, one frame in every banjo_renut_diag_draw_log_every up to that second.
+// da2-nx (2026-12-22, da2_diag_draw_log_max_size): whether the log takes a target of this size.
+bool DrawLogSize(u32 width, u32 height) {
+  static const u32 most = u32(std::max(0, REXCVAR_GET(da2_diag_draw_log_max_size)));
+  return !most || (width <= most && height <= most);
+}
 bool DrawLogFrameLocked(uint64_t frame) {
   static const int32_t at = REXCVAR_GET(banjo_renut_diag_draw_log_s);
   if (at <= 0)
@@ -16767,7 +16777,7 @@ void DrawLog(const DrawCall &call, const Geometry &geometry, const ShaderRecord 
   static uint32_t ordinal = 0;
   static uint64_t ordinal_frame = 0;
   const uint64_t frame = TextureFrameLocked();
-  if (!DrawLogFrameLocked(frame))
+  if (!DrawLogFrameLocked(frame) || !DrawLogSize(targets.width, targets.height))
     return;
   if (frame != ordinal_frame) {
     ordinal_frame = frame;
@@ -17114,7 +17124,7 @@ std::unordered_map<const void *, std::unordered_map<uint64_t, u32>> g_census_lef
 constexpr u32 kCensusFetchBegin = u32(offsetof(d3d::Device, m_Constants));
 constexpr u32 kCensusFloatBegin = kCensusFetchBegin + u32(offsetof(d3d::Constants, VertexShaderF));
 constexpr u32 kCensusTailBegin = kCensusFetchBegin + u32(offsetof(d3d::Constants, VertexShaderB));
-static_assert(kCensusTailBegin < 10880 && 11776 < d3d::kDeviceSnapshotSize);  // katamari-nx: a chunk boundary (backend/queued.cpp)
+static_assert(kCensusTailBegin < 10944 && 12160 < d3d::kDeviceSnapshotSize);  // katamari-nx: a chunk boundary (backend/queued.cpp)
 
 bool CensusCompared(u32 k) {  // g_census[k + 1] is frame N-(k+1)
   return g_census[0].frame != UINT64_MAX && g_census[k + 1].frame != UINT64_MAX &&
@@ -17168,8 +17178,8 @@ void CensusDraw(const u8 *device_state, const DrawCall &call, const Targets &tar
   CensusFrame &cur = g_census[0];
   // The state key.
   uint64_t state = XXH3_64bits(device_state + kCensusFetchBegin, kCensusFloatBegin - kCensusFetchBegin);
-  state = XXH3_64bits_withSeed(device_state + kCensusTailBegin, 10880 - kCensusTailBegin, state);
-  state = XXH3_64bits_withSeed(device_state + 11776, d3d::kDeviceSnapshotSize - 11776, state);  // katamari-nx: a chunk boundary (backend/queued.cpp)
+  state = XXH3_64bits_withSeed(device_state + kCensusTailBegin, 10944 - kCensusTailBegin, state);
+  state = XXH3_64bits_withSeed(device_state + 12160, d3d::kDeviceSnapshotSize - 12160, state);  // katamari-nx: a chunk boundary (backend/queued.cpp)
   const u32 call_words[6] = {call.primitive, call.start_index, call.start_vertex, call.count, u32(call.base_vertex),
                              u32(call.indexed) | u32(call.tessellation) << 1 | u32(call.up_vertices != nullptr) << 2 |
                                  u32(call.up_indices != nullptr) << 3};
@@ -23195,6 +23205,7 @@ inline bool Pgr3CubeFaceSkipped(u32 face) {
 }  // namespace
 
 bool DrawStateLocked(const u8 *device_state, const DrawCall &call, const ReplayConstants *replay) {
+  RecheckUnlockedLocked();  // da2-nx (2026-12-22, renut_unlock_recheck)
   static const bool oob_on = REXCVAR_GET(ssasr_oob_triangles);
   if (oob_on && call.indexed && call.count >= 6 && !call.up_indices) [[unlikely]] {
     const u32 count = OobTriangleCount(device_state, call);
@@ -27338,7 +27349,9 @@ inline uint32_t PackEdramDepthStencilWord(const HostSurface *depth_surface,
       depth24 = (((bits >> 23u) - 112u) << 20u) | ((bits >> 3u) & 0xFFFFFu);
     }
   } else {
-    depth24 = uint32_t(std::clamp(depth, 0.0f, 1.0f) * 16777215.0f + 0.5f);
+    // da2-nx (2026-12-22): as depth_resolve.hlsli's EncodeUnorm24: with 0.5 added at every depth, 1 gave 2^24 (word 0).
+    const float scaled = std::clamp(depth, 0.0f, 1.0f) * 16777215.0f;
+    depth24 = scaled < 8388608.0f ? uint32_t(scaled + 0.5f) : uint32_t(scaled);
   }
   return ((depth24 & 0xFFFFFFu) << 8u) | (stencil & 0xFFu);
 }
@@ -28936,6 +28949,13 @@ REXCVAR_DEFINE_BOOL(renut_restore_stencil, false, "Renut",
                     "passes after the depth's, one a bit (Theft4-NX: GTA IV's lighting tests that stencil; ~12.8 ms a "
                     "restore on its console). Closer to the 360, but costly, so off. false: the stencil 0, as before")
     .lifecycle(rex::cvar::Lifecycle::kInitOnly);
+// da2-nx (2026-12-22): the restore's stencil in one pass.
+REXCVAR_DEFINE_BOOL(renut_restore_stencil_nonzero, true, "Renut",
+                    "With the EDRAM depth restore (sasrt_renut_depth_restore): the stencil restored in one full-screen "
+                    "pass in place of renut_restore_stencil's eight: 255 where the word's stencil is not 0, else 0. The "
+                    "same picture for a game whose draws after a restore only test the stencil against 0 (Dragon Age II's "
+                    "decals: drawn where no character stands). Wins over renut_restore_stencil")
+    .lifecycle(rex::cvar::Lifecycle::kInitOnly);
 // Port 442: the host depth formats that carry a stencil.
 bool RestoreFormatHasStencil(plume::RenderFormat format) {
   return format == plume::RenderFormat::D24_UNORM_S8_UINT || format == plume::RenderFormat::D32_FLOAT_S8_UINT;
@@ -28953,9 +28973,11 @@ bool RestoreStencilFromWordsLocked(plume::RenderCommandList *cmd, plume::RenderS
     return false;
   struct StencilEntry {
     plume::RenderFormat format = plume::RenderFormat::UNKNOWN;
-    std::unique_ptr<plume::RenderPipeline> bits[8];
+    std::unique_ptr<plume::RenderPipeline> bits[8];  // da2-nx: only bits[0], every bit, with renut_restore_stencil_nonzero
     bool failed = false;
   };
+  static const bool nonzero = REXCVAR_GET(renut_restore_stencil_nonzero);
+  static const uint32_t passes = nonzero ? 1u : 8u;
   static StencilEntry entries[4];
   StencilEntry *entry = nullptr;
   for (StencilEntry &e : entries) {
@@ -28974,7 +28996,7 @@ bool RestoreStencilFromWordsLocked(plume::RenderCommandList *cmd, plume::RenderS
     }
     return false;
   }
-  for (uint32_t bit = 0; bit < 8; ++bit) {
+  for (uint32_t bit = 0; bit < passes; ++bit) {
     std::unique_ptr<plume::RenderPipeline> &p = entry->bits[bit];
     if (p)
       continue;
@@ -28991,7 +29013,7 @@ bool RestoreStencilFromWordsLocked(plume::RenderCommandList *cmd, plume::RenderS
     desc.depthFunction = plume::RenderComparisonFunction::ALWAYS;
     desc.stencilEnabled = true;
     desc.stencilReadMask = 0xFF;
-    desc.stencilWriteMask = 1u << bit;
+    desc.stencilWriteMask = nonzero ? 0xFFu : 1u << bit;
     desc.stencilReference = 0xFF;
     plume::RenderStencilFaceDesc face;
     face.compareFunction = plume::RenderComparisonFunction::ALWAYS;
@@ -29009,9 +29031,9 @@ bool RestoreStencilFromWordsLocked(plume::RenderCommandList *cmd, plume::RenderS
     }
     p->setName("renut depth restore stencil");
   }
-  for (uint32_t bit = 0; bit < 8; ++bit) {
+  for (uint32_t bit = 0; bit < passes; ++bit) {
     cmd->setPipeline(entry->bits[bit].get());
-    push.param1 = -float(bit + 1);
+    push.param1 = nonzero ? -9.0f : -float(bit + 1);
     cmd->setGraphicsPushConstants(0, &push, 0, sizeof(push));
     cmd->drawInstanced(3, 1, 0, 0);
   }
@@ -29120,7 +29142,7 @@ bool RestoreDepthFromColorLocked(HostSurface *depth, HostSurface *color) {
   cmd->drawInstanced(3, 1, 0, 0);
   // Port 442 (renut_restore_stencil, off): the stencil from the words, before the Zcull drop below (Zcull's stencil part
   // does not see these passes either); with the count line (Theft4-NX's D4) every 2,000 restores.
-  static const bool restore_stencil = REXCVAR_GET(renut_restore_stencil);
+  static const bool restore_stencil = REXCVAR_GET(renut_restore_stencil) || REXCVAR_GET(renut_restore_stencil_nonzero);
   if (restore_stencil) {
     static uint64_t restores = 0, with_stencil = 0;
     if (RestoreStencilFromWordsLocked(cmd, ps.get(), depth->format, push))
@@ -30092,7 +30114,7 @@ void ClearTargetsLocked(const u32 *target_words, const float *viewport, u32 flag
   }
   if (!gathered)
     return;
-  if (DrawLogFrameLocked(TextureFrameLocked())) {  // culdcept-nx (2026-11-19): the draw log's window takes clears too
+  if (DrawLogFrameLocked(TextureFrameLocked()) && DrawLogSize(targets.width, targets.height)) {  // culdcept-nx (2026-11-19): clears too
     const HostSurface *c0 = targets.color_count ? targets.colors[0] : nullptr;
     RGPU_INFO("[drawlog] frame {} clear flags {:X} (colour {:.3f} {:.3f} {:.3f} {:.3f}, depth {:.4f}, stencil {}) rect {} {} "
               "{} {}: colour at {:08X} {}x{}, depth at {:08X}",
@@ -30138,7 +30160,7 @@ void ClearTargetsLocked(const u32 *target_words, const float *viewport, u32 flag
     r.y2 = std::min(r.y2, vy2);
   }
   const plume::RenderRect clear_rect = ClampRect(&r, targets.width, targets.height);
-  if (DrawLogFrameLocked(TextureFrameLocked())) [[unlikely]]  // port 608 (kanelynch-nx): the rect it clears
+  if (DrawLogFrameLocked(TextureFrameLocked()) && DrawLogSize(targets.width, targets.height)) [[unlikely]]  // port 608 (kanelynch-nx): the rect it clears
     RGPU_INFO("[drawlog] frame {} clear's rect {} {} {} {} (viewport {} {} {} {}; targets {}x{}, guest {}x{})",
               TextureFrameLocked(), clear_rect.left, clear_rect.top, clear_rect.right, clear_rect.bottom, viewport[0],
               viewport[1], viewport[2], viewport[3], targets.width, targets.height, targets.guest_width,
@@ -31084,7 +31106,7 @@ static void ResolveTargetsLockedImpl(const u32 *targets, u32 flags, const ClearR
         surface->depth ? "depth" : "colour", source_va, surface->width, surface->height, u32(surface->format),
         u32(surface->samples), dest_texture_va, dest_x, dest_y, dest_level, dest_slice, r.x1, r.y1, r.x2, r.y2, flags));
   }
-  if (surface && DrawLogFrameLocked(TextureFrameLocked())) [[unlikely]] {  // culdcept-nx (2026-11-19): the draw log's window
+  if (surface && DrawLogFrameLocked(TextureFrameLocked()) && DrawLogSize(surface->width, surface->height)) [[unlikely]] {  // culdcept-nx (2026-11-19): the draw log's window
     const ClearRect r = source_rect ? *source_rect : ClearRect{0, 0, -1, -1};  // port 608 (kanelynch-nx): its rects
     RGPU_INFO("[drawlog] frame {} resolve {} at {:08X} ({}x{}) -> texture {:08X}, flags {:X}{}{}; rect ({},{})-({},{}) "
               "to ({},{})", TextureFrameLocked(),
@@ -31887,13 +31909,29 @@ bool ReadRenderTargetLocked(const u8 *device_state, u32 source, u32 &width, u32 
 // (target_readback_cs through the texture's raw view, RawViewSlotLocked: the stored bytes, a guest pixel the average of
 // the host texels it covers at the texture's render scale), each the big-endian word 0xFFRRGGBB, row after row;
 // 'width' and 'height' clamped to it. False when 'texture_va' is no such texture. Submits and waits for the GPU.
-bool ReadResolvedTextureLocked(u32 texture_va, u32 &width, u32 &height, std::vector<u32> &words) {
+bool ReadResolvedTextureLocked(u32 texture_va, u32 &width, u32 &height, std::vector<u32> &words, bool *red_low) {
   auto &s = State();
   HostTexture *t = FindHostTextureLocked(texture_va);
+  // da2-nx (2026-12-22): why a lock's read-back is refused (the first eight).
+  const auto refused = [&](const char *why) {
+    static uint32_t told = 0;
+    if (told++ < 8)
+      RGPU_INFO("[thumbnail] resolved texture {:08X}: {} (host {}, written {}, dimension {}, stacked {}, words {}, format {})",
+                texture_va, why, t && t->texture, t && t->gpu_written, t ? int(t->dimension) : -1, t && t->stacked,
+                t && t->words, t ? int(t->host_format) : -1);
+    return false;
+  };
   if (!t || !t->texture || !t->gpu_written || t->dimension != TextureDimension::Tex2D || t->stacked || t->words)
-    return false;
-  if (t->host_format != plume::RenderFormat::R8G8B8A8_UNORM && t->host_format != plume::RenderFormat::B8G8R8A8_UNORM)
-    return false;
+    return refused("no plain resolved texture");
+  // da2-nx: a 2_10_10_10 texture's host formats (format.cpp), for the caller that packs them again (Dragon Age II's save
+  // picture). A destination made with view_swap_red_blue holds the target's red in X and the guest's blue in the low bits.
+  const bool ten_bits = t->host_format == plume::RenderFormat::R16G16B16A16_UNORM ||
+                        t->host_format == plume::RenderFormat::R10G10B10A2_UNORM;
+  if (red_low)
+    *red_low = !t->view_swap_red_blue;
+  if (t->host_format != plume::RenderFormat::R8G8B8A8_UNORM && t->host_format != plume::RenderFormat::B8G8R8A8_UNORM &&
+      !(red_low && ten_bits))
+    return refused("not a colour format it reads");
   if (!s.target_readback_pipeline || !Video::EnsureCommandListLocked())
     return false;
   SyncBound(s);

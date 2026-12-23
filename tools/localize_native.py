@@ -553,6 +553,18 @@ CLOSURE_LEFT = []  # (2026-12-10) every (root, callee, why) of those, written to
 GUARD_SKIP_ALL_DEAD = os.environ.get('RENUT_GUARD_SKIP_ALL_DEAD', '1') != '0'  # (2026-12-10, b3poison's fix)
 # renut-ultimate (2026-12-17): the Calls_ structs of a copy header declared before any of them (see the hook's writer).
 CALLS_FORWARD = os.environ.get('RENUT_CALLS_FORWARD', '1') != '0'
+GUARD_SKIP_KEPT = os.environ.get('RENUT_GUARD_SKIP_KEPT', '0') != '0'  # da2-nx (2026-12-22; see tree_written's use)
+
+
+def callee_kept(r):
+    """A register the calling convention has a function put back: r1, r2, r13-r31, f14-f31, v64-v127, cr2-cr4."""
+    kind, n = r.rstrip('0123456789'), r.lstrip('abcdefghijklmnopqrstuvwxyz')
+    if not n:
+        return False
+    n = int(n)
+    return (kind == 'r' and (n in (1, 2) or n >= 13) or kind == 'f' and n >= 14 or kind == 'v' and n >= 64
+            or kind == 'cr' and 2 <= n <= 4)
+
 GUARD_REGS = (['r%d' % k for k in range(32)] + ['f%d' % k for k in range(32)] + ['v%d' % k for k in range(128)] +
               ['cr%d' % k for k in range(8)] + ['ctr', 'xer'])  # (xer: game-code idea 124)
 # renut-ultimate (2026-12-10, game-code idea 113; blur-nx's #240, docs/game-code-ideas.md): a register that only guest
@@ -3231,7 +3243,12 @@ def localize(index, hooks, reach, root, what, opts, out_dir, quiet=False, hand=N
 
     for m in hand_members:
         if not hand[m].get('inexact'):
-            skip |= tree_written(m) - hand[m]['exact']
+            # da2-nx (2026-12-22): but for the registers a function must keep (r14-r31, f14-f31, v64-v127): the original
+            # puts them back, the native never touches them, so they are equal and the guard compares them. On the list
+            # they were poisoned as dead (banjo_hot_poison_dead) while the root's caller still used them: Dragon Age II's
+            # sine saves f30 and f31, and a "Loading" label stayed on the screen in every poison run.
+            # RENUT_GUARD_SKIP_KEPT=1: as before.
+            skip |= {r for r in tree_written(m) - hand[m]['exact'] if GUARD_SKIP_KEPT or not callee_kept(r)}
     # sasrt-nx (2026-11-11, port 74; its idea 37): the registers the hook may leave different from the original: those
     # dead after the root returns (its LiveOut). A member's dropped write-back of a register live after the root is
     # rewritten before the root's exit (or LiveOut would have kept it): still compared (sasrt-nx's round A audit,

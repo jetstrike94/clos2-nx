@@ -1,0 +1,122 @@
+# clos2-nx (2026-12-24): Renut's hooks placed in Castlevania: Lords of Shadow 2 with its title update 0.0.1.4 (XDK
+# 2.0.21256, the same as Shadow of Mordor), read by tools/renut_hook_remap_clos2.py before the state tables. One line per
+# hook: its D3D name (the hook comment's), this game's address (or - to leave it unhooked), the evidence. "twin" is
+# tools/xdk_twin_match.py: the same instructions as shadow-nx's function once addresses and branch targets are masked, one
+# match in the whole image. The state setters and getters come from the state tables (0x82CB57B0, 0x82CB5C70).
+#
+Direct3D_CreateDevice  826801F0  twin of Shadow's 82C2CFA0, 53 instructions, one match
+D3DResource_AddRef  82688A10  twin of Shadow's 82C1F5C8, 29 instructions, one match
+sub_824DB550  82688A10  D3DResource_AddRef: the raw form of the hook
+D3DResource_Release  82689860  twin of Shadow's 82C203B0, 32 instructions, one match
+sub_824DB5C8  82689860  D3DResource_Release: the raw form of the hook
+D3DResource_Destroy  826895B8  twin of Shadow's 82C20108, 170 instructions, one match
+D3DResource_GetType  82688718  twin of Shadow's 82C1F2D0, 35 instructions, one match
+D3D_UnlockResource  826887A8  twin of Shadow's 82C1F360, 83 instructions, one match
+D3DVertexBuffer_Unlock  82688BB8  twin of Shadow's 82C1F708, 4 instructions, one match
+D3DConstantBuffer_Unlock  82688C78  twin of Shadow's 82C1F7C8, 3 instructions, one match
+D3D_GetTextureDimensions  826785A0  twin of Shadow's 82C2A5D8, 38 instructions, one match
+D3DArrayTexture_UnlockRect  826786D8  5 instructions, before Surface_UnlockRect as in Shadow
+D3DSurface_UnlockRect  826786F0  twin of Shadow's 82C2A728, 6 instructions, one match
+D3D_BlockSizeOfGpuFormat  82678778  twin of Shadow's 82C2A740, 38 instructions, one match
+D3D_GetMaxMipLevels  82678810  twin of Shadow's 82C2A7D8, 33 instructions, one match
+D3D_AlignTextureDimensions  82678898  twin of Shadow's 82C2A860, 72 instructions, one match
+D3D_FindTextureSize  826789B8  twin of Shadow's 82C2A980, 224 instructions, one match
+D3D_GetMipTailLevelOffsetCoords  82678D38  twin of Shadow's 82C2AD00, 86 instructions, one match
+D3D_GetLevelLayout  82678E90  twin of Shadow's 82C2AE58, 244 instructions, one match
+D3D_Get2DSurfaceDesc  82679260  twin of Shadow's 82C2B228, 64 instructions, one match
+D3D_Get3DSurfaceDesc  82679360  twin of Shadow's 82C2B328, 64 instructions, one match
+D3D_GetSubresourceLayout  82679460  twin of Shadow's 82C2B428, 313 instructions, one match
+D3D_LockSurface  -  82679948 has the unused second argument: bound with its _unused_hook form by hand
+D3D_Lock2DSurface  -  82679A20: as LockSurface
+D3D_Lock3DSurface  82679AB0  twin of Shadow's 82C2BA78, 43 instructions, one match
+D3D_SetTextureHeader  82679B60  twin of Shadow's 82C2BB28, 189 instructions, one match
+D3DBaseTexture_GetLevelCount  8267A0C8  twin of Shadow's 82C2C090, 4 instructions, one match
+D3DTexture_GetSurfaceLevel  8267A0E0  (texture, level, out r5): GetSubresourceLayout, then li r3,48 for a surface (Shadow named the volume form, 32 bytes, so)
+D3DLineTexture_LockRect  8267A198  twin of Shadow's 82C2C180, 7 instructions, one match
+D3DDevice_CreateTexture  8267A350  twin of Shadow's 82C2C1A0, 72 instructions, one match
+D3DDevice_CreateSurface  8267A470  twin of Shadow's 82C2C2C0, 78 instructions, one match
+D3DSurface_GetDesc  8267A5A8  twin of Shadow's 82C2C3F8, 38 instructions, one match
+D3DVolume_GetDesc  8267A668  twin of Shadow's 82C2C490, 17 instructions, one match
+D3DVolume_LockBox  8267A6B0  twin of Shadow's 82C2C4D8, 7 instructions, one match
+D3DSurface_LockRect  8267A640  (surface, locked, rect, flags): the parent, slice and level from +24 / +28, jumps to Lock2DSurface
+D3DVertexBuffer_Lock  82689DC0  LockResource with type 10, the address from +24, the size from +28
+D3DIndexBuffer_Lock  82689E10  LockResource with type 12, flags | 2
+D3D_LockResource  -  82689A50: as LockSurface (r4 is the asynchronous lock value, 0 from every caller seen)
+D3DCubeTexture_GetCubeMapSurface  8267A1B8  three arguments kept, li r3,48
+D3DVolumeTexture_GetVolumeLevel  8267A298  the same with li r3,32: a D3DVolume
+D3DDevice_SetTexture_Inline  -  no second form found
+D3DDevice_SetVertexShaderConstantB  82681DB0  twin of Shadow's 82C251A8, 23 instructions, one match
+D3DDevice_SetPixelShaderConstantB  82681E10  twin of Shadow's 82C25208, 23 instructions, one match
+D3DDevice_CreateVertexDeclaration  826824D0  twin of Shadow's 82C25888, 32 instructions, one match
+D3DDevice_CreatePixelShader  82683A18  twin of Shadow's 82C25B98, 60 instructions, one match
+XGRegisterVertexShader  82683B08  twin of Shadow's 82C25C88, 62 instructions, one match
+D3DDevice_CreateVertexShader  82683C00  twin of Shadow's 82C25D80, 60 instructions, one match
+D3DDevice_SetIndices  8267D078  twin of Shadow's 82C23310, 36 instructions, one match
+D3DDevice_SetStreamSource  8267CF58  twin of Shadow's 82C231F0, 72 instructions, one match
+D3DDevice_SetRenderTarget  8267D7C0  twin of Shadow's 82C23AA8, 228 instructions, one match
+D3DDevice_SetDepthStencilSurface  8267DB50  twin of Shadow's 82C23E38, 182 instructions, one match
+D3DDevice_SetTexture  8267A6D0  twin of Shadow's 82C2C4F8, 99 instructions, one match
+D3DDevice_SetPixelShader  82681FA8  twin of Shadow's 82C25360, 111 instructions, one match
+D3DDevice_SetVertexShader  826821B0  twin of Shadow's 82C25568, 115 instructions, one match
+D3DDevice_SetVertexDeclaration  826823C8  twin of Shadow's 82C25780, 5 instructions, one match
+D3DDevice_BeginVertices  82695CE0  twin of Shadow's 82C353D0, 303 instructions, one match
+D3DDevice_DrawVerticesUP  -  no function writes that shape here; the game calls BeginVertices itself
+D3DDevice_DrawVertices  826961A0  twin of Shadow's 82C358D8, 261 instructions, one match
+D3DDevice_DrawIndexedVertices  826965B8  twin of Shadow's 82C35CF0, 285 instructions, one match
+D3DDevice_Resolve  82693CB8  twin of Shadow's 82C35370, 19 instructions, one match
+D3DDevice_Release  8267FC28  twin of Shadow's 82C2CB00, 33 instructions, one match
+D3D_CDevice_Uninitialize  826955F8  twin of Shadow's 82C3A108, 118 instructions, one match
+D3DDevice_UnsetAll  8267FEB8  twin of Shadow's 82C2CC70, 68 instructions, one match
+D3DDevice_AcquireThreadOwnership  8267FD30  twin of Shadow's 82C2CB88, 16 instructions, one match
+D3DDevice_ReleaseThreadOwnership  8267FD70  twin of Shadow's 82C2CBC8, 4 instructions, one match
+D3D_CDevice_KickOff  8268C2E0  twin of Shadow's 82C279F0, 65 instructions, one match
+D3D_CDevice_KickOffSegment  8268BFA0  twin of Shadow's 82C276B0, 98 instructions, one match
+D3D_CDevice_BeginRingBig  8268C518  twin of Shadow's 82C27C30, 30 instructions, one match
+D3D_CDevice_BlockOnFence  8268AEA0  twin of Shadow's 82C26568, 51 instructions, one match
+D3DDevice_BlockUntilIdle  8268C590  twin of Shadow's 82C27CA8, 30 instructions, one match
+D3DDevice_IsFencePending  8268C420  twin of Shadow's 82C27B30, 36 instructions, one match
+D3DDevice_SetShaderGPRAllocation  82682550  twin of Shadow's 82C25908, 58 instructions, one match
+D3D_CDevice_BeginRingManual  -  not in this image (absent in Shadow too)
+D3DDevice_Present  -  not in this image (absent in Shadow too)
+D3DDevice_Swap  82687FB0  twin of Shadow's 82C31290, 474 instructions, one match
+D3DDevice_ClearF  8267F5B8  twin of Shadow's 82C32B38, 78 instructions, one match
+D3DDevice_Clear  8267F6F0  twin of Shadow's 82C32C70, 47 instructions, one match
+D3DDevice_SetPredication  82696B50  twin of Shadow's 82C32E50, 92 instructions, one match
+sub_824F0150  82697030  twin of Shadow's 82C33330, 302 instructions, one match
+D3DDevice_CreateVertexBuffer  82688AF0  twin of Shadow's 82C1F640, 50 instructions, one match
+D3DDevice_CreateIndexBuffer  82688BC8  twin of Shadow's 82C1F718, 43 instructions, one match
+D3DDevice_SetViewport  8267D690  twin of Shadow's 82C23978, 32 instructions, one match
+D3D_SetViewport  8267D428  twin of Shadow's 82C23710, 150 instructions, one match
+D3DDevice_EndTiling  -  not in this image (absent in Shadow too)
+sub_824EFBC8  82696CC0  twin of Shadow's 82C32FC0, 219 instructions, one match
+D3D_XenonGpu_Initialize  826A1508  twin of Shadow's 82C3A7E0, 126 instructions, one match
+D3D_InitializePresentationParameters  826957D0  twin of Shadow's 82C3A2E0, 159 instructions, one match
+D3D_InitializeApiState  82694E00  twin of Shadow's 82C39910, 154 instructions, one match
+D3D_ResetAllState  8267D330  twin of Shadow's 82C23618, 61 instructions, one match
+D3DDevice_GetDeviceCaps  8268D188  twin of Shadow's 82C2D240, 5 instructions, one match
+D3DDevice_AddRef  8267FC00  twin of Shadow's 82C2CAD8, 10 instructions, one match
+D3DDevice_SetGammaRamp  8267D190  the first of two equal twins, as in Shadow; converts through 8268CD60 (256 entries), compares and copies 1536 bytes
+D3DDevice_SetPWLGamma  8267D260  the second of the pair
+D3DDevice_InsertCallback  8268C608  twin of Shadow's 82C27D20, 21 instructions, one match
+D3DDevice_SetRingBufferParameters  8268C660  twin of Shadow's 82C27D78, 242 instructions, one match
+D3D_RingBufferDeviceAllocate  8268AC70  twin of Shadow's 82C26338, 140 instructions, one match
+D3D_CBlocker_Check  8267F8A8  twin of Shadow's 82C2C780, 56 instructions, one match
+D3D_SynchronizeToPresentationInterval  82687AF0  twin of Shadow's 82C30DD0, 120 instructions, one match
+D3DDevice_SetScissorRect  8267CE10  twin of Shadow's 82C230F8, 62 instructions, one match
+D3D_SetSurfaceClip  8267A860  twin of Shadow's 82C20B48, 186 instructions, one match
+D3D_SetSurfaceInfo  8267D730  twin of Shadow's 82C23A18, 36 instructions, one match
+D3D_CleanupGprAllocationSetup  82681A78  twin of Shadow's 82C24E70, 70 instructions, one match
+D3DDevice_SetScreenExtentQueryMode  8268D870  twin of Shadow's 82C2D708, 28 instructions, one match
+D3DDevice_DrawIndexedTessellatedVertices  -  not in this image (absent in Shadow too)
+D3DArrayTexture_LockRect  8267A270  moves r4-r8 up one and jumps to Lock2DSurface 82679A20
+D3D_Get2DSurfaceDesc_Thunk  8267A0D8  b 82679260
+D3D_Get3DSurfaceDesc_Thunk  8267A290  b 82679360
+D3D_Lock3DSurface_Thunk  8267A348  b 82679AB0
+D3DDevice_SetRenderTarget_Thunk  8267E470  b 8267D7C0; the 10 calls from game code
+D3DDevice_GetRenderTarget  8267D108  the pointer at +12816 + 4 index, AddRef
+D3DDevice_GetDepthStencilSurface  8267D150  the pointer at +12832, AddRef
+D3DDevice_GetViewport  8267CF08  (device, viewport): the six words copied out
+D3DDevice_SetVertexShaderConstantI  82681E70  the integers at the device, after the B form
+D3DDevice_SetPixelShaderConstantI  82681EC8  the pixel form
+D3DResource_GetDevice  82688A88  VdGlobalDevice, AddRef
+D3DDevice_BlockOnFence  8268AFD0  (fence): the global device, then CDevice::BlockOnFence 8268AEA0

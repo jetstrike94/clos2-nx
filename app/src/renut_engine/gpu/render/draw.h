@@ -276,7 +276,7 @@ enum DrawField : u32 {
 // too: the fast draw kept the draw before's vertex layout for Culdcept Saga's board panels (FVF quads), which then drew
 // wrong or not at all on deko3d (found with a field-forcing bisection in Ryujinx: forcing kFieldDecl alone brought them
 // back).
-constexpr u32 kDeviceOwnDeclarationBegin = 0x2F98, kDeviceOwnDeclarationEnd = 0x2F98 + 52 + 15 * 12;
+constexpr u32 kDeviceOwnDeclarationBegin = 0x3118, kDeviceOwnDeclarationEnd = 0x3118 + 52 + 15 * 12;  // clos2-nx: moved for this XDK
 constexpr u32 FieldOfOffset(u32 at) {
   if (at < 0x480)
     return 0;
@@ -296,15 +296,15 @@ constexpr u32 FieldOfOffset(u32 at) {
     return kFieldViewPackets;
   if (at >= 0x29C0 && at < 0x29C4)
     return kField29C0;
-  if (at < 0x2A80)
+  if (at < 0x2AA4)
     return kFieldMisc;
   // Title update 3's CDevice (banjo-nx 2026-10-29): 4 bytes more from 0x2AC0 and 8 from 0x2E30 (the base's 0x2E2C),
   // the same from 0x3390 (d3d.h); the base's boundaries in the comments of DrawField moved with their fields.
-  if (at < 0x2DF8)  // katamari-nx: 0x2E04->0x2DF8
+  if (at < 0x2FA4)  // katamari-nx: 0x2E04->0x2DF8
     return kFieldUnread;
   if (at >= d3d::kDeviceOffsetVertexDeclaration && at < d3d::kDeviceOffsetVertexDeclaration + 4)
     return kFieldDecl;
-  if (at < 0x2EF8)  // katamari-nx: 0x2F08->0x2EF8
+  if (at < 0x3088)  // katamari-nx: 0x2F08->0x2EF8
     return kFieldPrivate;
   if (at < d3d::kDeviceOffsetIndexBuffer)
     return kFieldTail;
@@ -316,7 +316,7 @@ constexpr u32 FieldOfOffset(u32 at) {
     return kFieldStreams;
   if (at < d3d::kDeviceOffsetTextures + 4 * d3d::kTextureFetchSlots)
     return kFieldTexWords;
-  if (at < 0x317C)  // katamari-nx: 0x318C->0x317C
+  if (at < 0x32FC)  // katamari-nx: 0x318C->0x317C
     return kFieldTail;
   if (at < d3d::kDeviceOffsetPixelShader)
     return kFieldScissor;
@@ -482,7 +482,10 @@ void ResolveTargetsLocked(const u32 *targets, u32 flags, const ClearRect *source
 // Port 618 (f3-nx, f3_resolve_lock_readback): a 2D 32-bit colour resolve destination's texels as the guest's pixels
 // (0xFFRRGGBB big-endian words, row after row; 'width' and 'height' clamped to it). Submits the open command list and
 // waits for the GPU. False when 'texture_va' is no such texture.
-bool ReadResolvedTextureLocked(u32 texture_va, u32 &width, u32 &height, std::vector<u32> &words);
+// da2-nx (2026-12-22): with 'red_low' given, a 10:10:10 texture's too (8 bits a channel of its texels), and whether the
+// guest's red is in the low bits; without it, 8-bit ones only.
+bool ReadResolvedTextureLocked(u32 texture_va, u32 &width, u32 &height, std::vector<u32> &words,
+                               bool *red_low = nullptr);
 bool ReadRenderTargetLocked(const u8 *device_state, u32 source, u32 &width, u32 &height,
                             std::vector<u32> &words);
 

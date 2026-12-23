@@ -461,6 +461,156 @@ u32 KeQueryPerformanceFrequency_entry() {
   return static_cast<uint32_t>(result);
 }
 
+// Port 678 (prototype-nx, 2026-12-06, the goal of 30 fps at 50 % crowd: the draw thread waits ~17 ms a frame on other
+// threads): a census of the guest's blocking waits and of who signals what. Every 10 s: the waits by thread, caller (two return
+// addresses up the guest stack) and object, with their time, and for the objects waited on longest, the threads and
+// callers that signalled them. Diagnostic only: the waits and signals run as before.
+REXCVAR_DEFINE_BOOL(prototype_kernel_wait_census, false, "Threading",
+                    "Port 678 (prototype-nx; diagnostic, off): log every 10 s the guest's blocking waits (thread, caller, object, time) and who signals those "
+                    "objects")
+    .lifecycle(rex::cvar::Lifecycle::kInitOnly);
+namespace wait_census {
+struct Entry {
+  uint64_t key = 0;   // thread id << 48 ^ caller << 16 ^ object
+  uint32_t thread = 0, lr1 = 0, lr2 = 0;
+  const void *object = nullptr;
+  uint64_t count = 0, ns = 0;
+  std::string name;
+  char kind = 'N';  // da2-nx: which call: Nt, Ke, Multiple, Delay, Lock (critical section), Signal-and-wait
+};
+std::mutex g_mutex;
+std::vector<Entry> g_waits, g_signals;
+uint64_t g_next_report_ns = 0;
+bool On() {
+  static const bool on = REXCVAR_GET(prototype_kernel_wait_census);
+  return on;
+}
+uint64_t NowNs() {
+  return uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(
+                      std::chrono::steady_clock::now().time_since_epoch())
+                      .count());
+}
+// The caller of the kernel import's wrapper and its caller: the guest back chain (0(r1)) and each frame's saved LR at
+// -8 of the frame above it (the 360 compiler's prologue).
+void Callers(uint32_t &lr1, uint32_t &lr2, uint32_t &tid, std::string *name) {
+  lr1 = lr2 = 0;
+  tid = 0;
+  if (!XThread::IsInThread())  // a host thread (GetCurrentThread asserts there)
+    return;
+  auto *thread = XThread::GetCurrentThread();
+  if (!thread || !thread->is_guest_thread())
+    return;
+  tid = thread->thread_id();
+  if (name)
+    *name = thread->thread() ? thread->thread()->name() : std::string();  // da2-nx: XObject's name() is empty for a thread
+  if (!thread->thread_state() || !thread->thread_state()->context())
+    return;
+  auto *ctx = thread->thread_state()->context();
+  auto *mem = REX_KERNEL_MEMORY();
+  // Only inside this thread's own stack, above its stack pointer (run103: the outermost frame's back chain is the
+  // stack's top, an unmapped page above it).
+  const uint32_t lo = uint32_t(ctx->r1.u32), hi = thread->guest_stack_top();
+  const auto read = [&](uint32_t va) -> uint32_t {
+    if (va < lo || hi == 0 || va > hi || hi - va < 4)  // (no va + 4: it wraps near 4 GiB)
+      return 0;
+    return rex::byte_swap(*reinterpret_cast<const uint32_t *>(mem->TranslateVirtual(va)));
+  };
+  lr1 = uint32_t(ctx->lr);
+  const uint32_t f1 = read(uint32_t(ctx->r1.u32));
+  const uint32_t f2 = f1 ? read(f1) : 0;
+  lr2 = f2 ? read(f2 - 8) : 0;
+  if (f1 && !lr2)
+    lr2 = read(f1 - 8);
+}
+void Add(std::vector<Entry> &table, const void *object, uint64_t ns, char kind = 'N') {
+  uint32_t lr1, lr2, tid;
+  std::string name;
+  Callers(lr1, lr2, tid, &name);
+  const uint64_t key = (uint64_t(tid) << 48) ^ (uint64_t(lr1) << 16) ^ (uint64_t(lr2) * 0x9E3779B1u) ^
+                       uint64_t(reinterpret_cast<uintptr_t>(object)) ^ (uint64_t(uint8_t(kind)) << 40);
+  std::lock_guard lock(g_mutex);
+  for (auto &e : table)
+    if (e.key == key) {
+      ++e.count;
+      e.ns += ns;
+      return;
+    }
+  if (table.size() >= 4096)
+    return;
+  Entry e;
+  e.key = key;
+  e.thread = tid;
+  e.lr1 = lr1;
+  e.lr2 = lr2;
+  e.object = object;
+  e.kind = kind;
+  e.count = 1;
+  e.ns = ns;
+  e.name = std::move(name);
+  table.push_back(std::move(e));
+}
+void Report(uint64_t now) {
+  std::vector<Entry> waits, signals;
+  {
+    std::lock_guard lock(g_mutex);
+    if (now < g_next_report_ns)
+      return;
+    const bool first = g_next_report_ns == 0;
+    g_next_report_ns = now + 10000000000ull;
+    waits.swap(g_waits);
+    signals.swap(g_signals);
+    if (first)
+      return;
+  }
+  std::sort(waits.begin(), waits.end(), [](const Entry &a, const Entry &b) { return a.ns > b.ns; });
+  std::string line;
+  // da2-nx (2026-12-23): each guest thread's waits added up by the kind of call, so that what is missing from its time shows.
+  std::vector<Entry> sums;
+  for (const Entry &w : waits) {
+    auto it = std::find_if(sums.begin(), sums.end(), [&](const Entry &e) { return e.thread == w.thread && e.kind == w.kind; });
+    if (it == sums.end())
+      sums.push_back(w);
+    else
+      it->ns += w.ns, it->count += w.count;
+  }
+  std::sort(sums.begin(), sums.end(), [](const Entry &a, const Entry &b) { return a.ns > b.ns; });
+  for (size_t i = 0; i < sums.size() && i < 24; ++i)
+    line += fmt::format("\n  sum {} {:.1f} ms x{} | {} (t{})", sums[i].kind, double(sums[i].ns) / 1e6, sums[i].count, sums[i].name,
+                        sums[i].thread);
+  for (size_t i = 0; i < waits.size() && i < 40; ++i) {
+    const Entry &w = waits[i];
+    line += fmt::format("\n  wait {} {:.1f} ms x{} | {} (t{}) at {:08X} <- {:08X} on {}", w.kind, double(w.ns) / 1e6, w.count,
+                        w.name, w.thread, w.lr1, w.lr2, w.object);
+    std::vector<const Entry *> by;
+    for (const auto &g : signals)
+      if (g.object == w.object)
+        by.push_back(&g);
+    std::sort(by.begin(), by.end(), [](const Entry *a, const Entry *b) { return a->count > b->count; });
+    for (size_t j = 0; j < by.size() && j < 3; ++j)
+      line += fmt::format("\n      signalled x{} by {} (t{}) at {:08X} <- {:08X}", by[j]->count, by[j]->name,
+                          by[j]->thread, by[j]->lr1, by[j]->lr2);
+  }
+  REXLOG_INFO("[kernel_wait_census] the guest's blocking waits in the last 10 s, longest first:{}", line);
+}
+// da2-nx (2026-12-23): the census saw NtWaitForSingleObjectEx alone; this game's update thread had 41 ms a frame that no
+// line explained. A scope around each of the other calls that block, and around a critical section's slow path (xboxkrnl_rtl.cpp).
+struct Scope {
+  const void *object;
+  char kind;
+  uint64_t t0;
+  Scope(const void *o, char k, bool blocks = true) : object(o), kind(k), t0(On() && blocks ? NowNs() : 0) {}
+  ~Scope() {
+    if (!t0)
+      return;
+    const uint64_t t1 = NowNs();
+    Add(g_waits, object, t1 - t0, kind);
+    Report(t1);
+  }
+};
+void NoteWait(const void *object, uint64_t ns, char kind) { Add(g_waits, object, ns, kind); }
+void NoteSignal(const void *object, char kind) { Add(g_signals, object, 0, kind); }
+}  // namespace wait_census
+
 u32 KeDelayExecutionThread_entry(u32 processor_mode, u32 alertable, mapped_u64 interval_ptr) {
   rex::kernel::RunGuestBlockHook();  // ssasr-nx (the thread batch F3): a held draw run published first
   XThread* thread = XThread::GetCurrentThread();
@@ -469,6 +619,7 @@ u32 KeDelayExecutionThread_entry(u32 processor_mode, u32 alertable, mapped_u64 i
     thread->DeliverAPCs();
   }
 
+  wait_census::Scope census(nullptr, 'D');
   X_STATUS result = thread->Delay(processor_mode, alertable, *interval_ptr);
 
   if (alertable && result == X_STATUS_USER_APC) {
@@ -551,124 +702,6 @@ void KeInitializeEvent_entry(ppc_ptr_t<X_KEVENT> event_ptr, u32 event_type, u32 
     return;
   }
 }
-
-// Port 678 (prototype-nx, 2026-12-06, the goal of 30 fps at 50 % crowd: the draw thread waits ~17 ms a frame on other
-// threads): a census of the guest's blocking waits and of who signals what. Every 10 s: the waits by thread, caller (two return
-// addresses up the guest stack) and object, with their time, and for the objects waited on longest, the threads and
-// callers that signalled them. Diagnostic only: the waits and signals run as before.
-REXCVAR_DEFINE_BOOL(prototype_kernel_wait_census, false, "Threading",
-                    "Port 678 (prototype-nx; diagnostic, off): log every 10 s the guest's blocking waits (thread, caller, object, time) and who signals those "
-                    "objects")
-    .lifecycle(rex::cvar::Lifecycle::kInitOnly);
-namespace wait_census {
-struct Entry {
-  uint64_t key = 0;   // thread id << 48 ^ caller << 16 ^ object
-  uint32_t thread = 0, lr1 = 0, lr2 = 0;
-  const void *object = nullptr;
-  uint64_t count = 0, ns = 0;
-  std::string name;
-};
-std::mutex g_mutex;
-std::vector<Entry> g_waits, g_signals;
-uint64_t g_next_report_ns = 0;
-bool On() {
-  static const bool on = REXCVAR_GET(prototype_kernel_wait_census);
-  return on;
-}
-uint64_t NowNs() {
-  return uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(
-                      std::chrono::steady_clock::now().time_since_epoch())
-                      .count());
-}
-// The caller of the kernel import's wrapper and its caller: the guest back chain (0(r1)) and each frame's saved LR at
-// -8 of the frame above it (the 360 compiler's prologue).
-void Callers(uint32_t &lr1, uint32_t &lr2, uint32_t &tid, std::string *name) {
-  lr1 = lr2 = 0;
-  tid = 0;
-  if (!XThread::IsInThread())  // a host thread (GetCurrentThread asserts there)
-    return;
-  auto *thread = XThread::GetCurrentThread();
-  if (!thread || !thread->is_guest_thread())
-    return;
-  tid = thread->thread_id();
-  if (name)
-    *name = thread->name();
-  if (!thread->thread_state() || !thread->thread_state()->context())
-    return;
-  auto *ctx = thread->thread_state()->context();
-  auto *mem = REX_KERNEL_MEMORY();
-  // Only inside this thread's own stack, above its stack pointer (run103: the outermost frame's back chain is the
-  // stack's top, an unmapped page above it).
-  const uint32_t lo = uint32_t(ctx->r1.u32), hi = thread->guest_stack_top();
-  const auto read = [&](uint32_t va) -> uint32_t {
-    if (va < lo || hi == 0 || va > hi || hi - va < 4)  // (no va + 4: it wraps near 4 GiB)
-      return 0;
-    return rex::byte_swap(*reinterpret_cast<const uint32_t *>(mem->TranslateVirtual(va)));
-  };
-  lr1 = uint32_t(ctx->lr);
-  const uint32_t f1 = read(uint32_t(ctx->r1.u32));
-  const uint32_t f2 = f1 ? read(f1) : 0;
-  lr2 = f2 ? read(f2 - 8) : 0;
-  if (f1 && !lr2)
-    lr2 = read(f1 - 8);
-}
-void Add(std::vector<Entry> &table, const void *object, uint64_t ns) {
-  uint32_t lr1, lr2, tid;
-  std::string name;
-  Callers(lr1, lr2, tid, &name);
-  const uint64_t key = (uint64_t(tid) << 48) ^ (uint64_t(lr1) << 16) ^ (uint64_t(lr2) * 0x9E3779B1u) ^
-                       uint64_t(reinterpret_cast<uintptr_t>(object));
-  std::lock_guard lock(g_mutex);
-  for (auto &e : table)
-    if (e.key == key) {
-      ++e.count;
-      e.ns += ns;
-      return;
-    }
-  if (table.size() >= 4096)
-    return;
-  Entry e;
-  e.key = key;
-  e.thread = tid;
-  e.lr1 = lr1;
-  e.lr2 = lr2;
-  e.object = object;
-  e.count = 1;
-  e.ns = ns;
-  e.name = std::move(name);
-  table.push_back(std::move(e));
-}
-void Report(uint64_t now) {
-  std::vector<Entry> waits, signals;
-  {
-    std::lock_guard lock(g_mutex);
-    if (now < g_next_report_ns)
-      return;
-    const bool first = g_next_report_ns == 0;
-    g_next_report_ns = now + 10000000000ull;
-    waits.swap(g_waits);
-    signals.swap(g_signals);
-    if (first)
-      return;
-  }
-  std::sort(waits.begin(), waits.end(), [](const Entry &a, const Entry &b) { return a.ns > b.ns; });
-  std::string line;
-  for (size_t i = 0; i < waits.size() && i < 24; ++i) {
-    const Entry &w = waits[i];
-    line += fmt::format("\n  wait {:.1f} ms x{} | {} (t{}) at {:08X} <- {:08X} on {}", double(w.ns) / 1e6, w.count,
-                        w.name, w.thread, w.lr1, w.lr2, w.object);
-    std::vector<const Entry *> by;
-    for (const auto &g : signals)
-      if (g.object == w.object)
-        by.push_back(&g);
-    std::sort(by.begin(), by.end(), [](const Entry *a, const Entry *b) { return a->count > b->count; });
-    for (size_t j = 0; j < by.size() && j < 3; ++j)
-      line += fmt::format("\n      signalled x{} by {} (t{}) at {:08X} <- {:08X}", by[j]->count, by[j]->name,
-                          by[j]->thread, by[j]->lr1, by[j]->lr2);
-  }
-  REXLOG_INFO("[kernel_wait_census] the guest's blocking waits in the last 10 s, longest first:{}", line);
-}
-}  // namespace wait_census
 
 uint32_t xeKeSetEvent(X_KEVENT* event_ptr, uint32_t increment, uint32_t wait) {
   auto ev = XObject::GetNativeObject<XEvent>(REX_KERNEL_STATE(), event_ptr);
@@ -1083,6 +1116,11 @@ u32 KeWaitForSingleObject_entry(mapped_void object_ptr, u32 wait_reason, u32 pro
   // object_ptr.guest_address(), (uint32_t)wait_reason,
   //(uint32_t)processor_mode, (uint32_t)alertable,
   // timeout_ptr ? (int64_t)timeout : -1);
+  const void *census_object = nullptr;
+  if (wait_census::On())
+    if (auto o = XObject::GetNativeObject<XObject>(REX_KERNEL_STATE(), object_ptr))
+      census_object = o.get();
+  wait_census::Scope census(census_object, 'K', !timeout_ptr || timeout != 0);
   auto result = xeKeWaitForSingleObject(object_ptr, wait_reason, processor_mode, alertable,
                                         timeout_ptr ? &timeout : nullptr);
   // REXKRNL_IMPORT_RESULT("KeWaitForSingleObject", "{:#x}", result);
@@ -1267,6 +1305,7 @@ u32 KeWaitForMultipleObjects_entry(u32 count, mapped_u32 objects_ptr, u32 wait_t
   }
 
   uint64_t timeout = timeout_ptr ? static_cast<uint64_t>(*timeout_ptr) : 0u;
+  wait_census::Scope census(count ? objects[0].get() : nullptr, 'M', !timeout_ptr || timeout != 0);
   X_STATUS result = XObject::WaitMultiple(
       count, reinterpret_cast<XObject**>(objects), wait_type, wait_reason,
       processor_mode, alertable, timeout_ptr ? &timeout : nullptr);
@@ -1325,6 +1364,7 @@ uint32_t xeNtWaitForMultipleObjectsEx(uint32_t count, rex::be<uint32_t>* handles
 u32 NtWaitForMultipleObjectsEx_entry(u32 count, mapped_u32 handles, u32 wait_type, u32 wait_mode,
                                      u32 alertable, mapped_u64 timeout_ptr) {
   uint64_t timeout = timeout_ptr ? static_cast<uint64_t>(*timeout_ptr) : 0u;
+  wait_census::Scope census(reinterpret_cast<const void *>(uintptr_t(count ? uint32_t(handles[0]) : 0u)), 'M', !timeout_ptr || timeout != 0);
   return xeNtWaitForMultipleObjectsEx(count, handles, wait_type, wait_mode, alertable,
                                       timeout_ptr ? &timeout : nullptr);
 }
@@ -1350,6 +1390,7 @@ u32 NtSignalAndWaitForSingleObjectEx_entry(u32 signal_handle, u32 wait_handle, u
   auto wait_object = REX_KERNEL_OBJECTS()->LookupObject<XObject>(wait_handle);
   if (signal_object && wait_object) {
     uint64_t timeout = timeout_ptr ? static_cast<uint64_t>(*timeout_ptr) : 0u;
+    wait_census::Scope census(wait_object.get(), 'S');
     result = XObject::SignalAndWait(signal_object.get(), wait_object.get(), 3, 1, alertable,
                                     timeout_ptr ? &timeout : nullptr);
   } else {

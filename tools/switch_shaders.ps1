@@ -14,10 +14,12 @@
 # /switch/katamari_nx/deko3d_glsl.bin), step 3 left out (the NRO's own shader cache stays the default set's).
 # pgr3-nx (2026-12-01): -Original writes the shaders as translated without tools/pgr3_no_fallthrough.py into
 # out/deko3d_shaders_original and packages nothing (the blown-up GLSL, for testing uam on it: docs/pgr3-notes.md).
+# shadow-nx (2026-12-12): -NoUam makes the GLSL package without compiling each shader with the PC uam (a check
+# only: the package is the GLSL; the device and tools/deko3d_variant_cache.py compile the variants).
 # Port 918 (evil_within-nx dbd9f88a): -PcBuild <folder> = the PC build folder whose translator and shader cache tool are used (default
 # app\out\pc, as before); a build made elsewhere (another drive, a build server's copy) is given here. $py: $env:PY, else
 # C:\Python314 when it is there, else python from the path.
-param([switch]$NoCentroid, [switch]$Original, [string]$PcBuild = "")
+param([switch]$NoCentroid, [switch]$Original, [string]$PcBuild = "", [switch]$NoUam)
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 # mua-nx (2026-12-04): PY in the environment picks the Python (this PC has no 3.14; 3.11 has xxhash and zstandard).
@@ -25,7 +27,7 @@ $py = if ($env:PY) { $env:PY } elseif (Test-Path "C:\Python314\python.exe") { "C
 $pcDir = if ($PcBuild) { $PcBuild } else { Join-Path $root "app\out\pc" }  # port 918
 $exe = Join-Path $pcDir "xenos_recomp\build\XenosRecomp\XenosRecomp.exe"
 $common = Join-Path $root "app\thirdparty\reblue-XenosRecomp\XenosRecomp\shader_common.h"
-$dump = Join-Path $root "out\renut_shader_dump"
+$dump = Join-Path $root "app\shaders"
 $work = Join-Path $root $(if ($Original) { "out\deko3d_shaders_original" } elseif ($NoCentroid) { "out\deko3d_shaders_nocentroid" } else { "out\deko3d_shaders" })
 $pkg = $(if ($NoCentroid) { "app\out\renut_switch_nocentroid" } else { "app\out\renut_switch" })
 if ($NoCentroid) { $env:BANJO_CENTROID = "0" } else { Remove-Item Env:\BANJO_CENTROID -ErrorAction SilentlyContinue }
@@ -60,7 +62,7 @@ if ($LASTEXITCODE -ne 0) { throw "XenosRecomp (deko3d SPIR-V) failed" }
 Remove-Item Env:\BANJO_HLSL_OVERRIDE; Remove-Item Env:\BANJO_DEKO3D_SPIRV_DIR
 Push-Location $root
 try {
-    if ($Original) {  # pgr3-nx: the GLSL only (uam stalls or crashes on the blown-up shaders: what -Original is for)
+    if ($Original -or $NoUam) {  # pgr3-nx: the GLSL only (uam stalls or crashes on the blown-up shaders: what -Original is for)
         & $py tools\deko3d_shaders.py --spirv $spirv --out $work --no-uam
     } else {
         & $py tools\deko3d_shaders.py --spirv $spirv --out $work

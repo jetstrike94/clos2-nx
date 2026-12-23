@@ -15,7 +15,7 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from make_katamari_tomls import apply  # noqa: E402
+from make_clos2_tomls import apply  # noqa: E402
 
 TABLE = re.compile(r'^\s*\[([^\]]+)\]\s*(?:#.*)?$')
 KEY = re.compile(r'^\s*([A-Za-z0-9_]+)\s*=')

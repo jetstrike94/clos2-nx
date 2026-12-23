@@ -117,20 +117,30 @@ constexpr uint32_t kStaleReaderSlots = 4096;
 std::atomic<uintptr_t> g_stale_reader_pc[kStaleReaderSlots];
 std::atomic<uint64_t> g_stale_reader_n[kStaleReaderSlots];
 std::atomic<uint64_t> g_stale_reader_lost{0};
-void NoteStaleReader(uintptr_t pc) {
+// da2-nx (2026-12-23): true for a site's first read: RexStaleHit then logs who called (a reader that takes a pointer says
+// nothing by itself: a data-file handle nobody had filled was found so).
+bool NoteStaleReader(uintptr_t pc) {
   uint32_t i = uint32_t((pc * 0x9E3779B97F4A7C15ull) >> 52) & (kStaleReaderSlots - 1);
   for (uint32_t k = 0; k < 64; ++k, i = (i + 1) & (kStaleReaderSlots - 1)) {
     uintptr_t seen = g_stale_reader_pc[i].load(std::memory_order_relaxed);
-    if (seen == 0 && g_stale_reader_pc[i].compare_exchange_strong(seen, pc, std::memory_order_relaxed))
+    bool first = false;
+    if (seen == 0 && g_stale_reader_pc[i].compare_exchange_strong(seen, pc, std::memory_order_relaxed)) {
       seen = pc;
+      first = true;
+    }
     if (seen == pc) {
       g_stale_reader_n[i].fetch_add(1, std::memory_order_relaxed);
-      return;
+      return first;
     }
   }
   g_stale_reader_lost.fetch_add(1, std::memory_order_relaxed);
+  return false;
 }
 }  // namespace
+#if defined(_WIN32)
+extern "C" __declspec(dllimport) unsigned short __stdcall RtlCaptureStackBackTrace(unsigned long, unsigned long, void**,
+                                                                                  unsigned long*);
+#endif
 extern "C" void RexStaleHit(uint32_t ea, uint64_t value, int width);
 void StaleReadersReport() {
   struct Row {
@@ -145,14 +155,23 @@ void StaleReadersReport() {
     return;
   std::sort(rows.begin(), rows.end(), [](const Row &a, const Row &b) { return a.n > b.n; });
   std::string top;
-  for (size_t i = 0; i < rows.size() && i < 40; ++i)
+  for (size_t i = 0; i < rows.size(); ++i)  // da2-nx: every site (it was the first 40): each has to be classified
     top += fmt::format(" {:#x} x{};", rows[i].pc, rows[i].n);
   // The anchor: RexStaleHit's own address (its symbol's address in renut.pdb gives the image's offset).
   REXLOG_INFO("[census] ssasr stale readers (cumulative, {} sites, {} not kept; RexStaleHit at {:#x}): {}", rows.size(),
               g_stale_reader_lost.load(std::memory_order_relaxed), reinterpret_cast<uintptr_t>(&RexStaleHit), top);
 }
 extern "C" [[gnu::noinline]] void RexStaleHit(uint32_t ea, uint64_t value, int width) {
-  NoteStaleReader(reinterpret_cast<uintptr_t>(__builtin_return_address(0)));
+  if (NoteStaleReader(reinterpret_cast<uintptr_t>(__builtin_return_address(0)))) {
+#if defined(_WIN32)
+    void* frames[10];
+    const int count = RtlCaptureStackBackTrace(1, 10, frames, nullptr);
+    std::string stack;
+    for (int i = 0; i < count; ++i)
+      stack += fmt::format(" {:#x}", reinterpret_cast<uintptr_t>(frames[i]));
+    REXLOG_INFO("[census] ssasr stale first read of a site, {:#010x}:{}", ea, stack);
+#endif
+  }
   static std::atomic<uint64_t> hits{0};
   const uint64_t n = hits.fetch_add(1, std::memory_order_relaxed) + 1;
   if (n <= 40 || n % 10000 == 0)

@@ -1,6 +1,7 @@
 # banjo-nx: pixel history of the main scene target in a RenderDoc capture (run inside qrenderdoc).
 #   RDC_IN = capture, RDC_OUT = folder for history.txt, RDC_PIXELS = "x:y;x:y" (in the scene target's pixels)
-# The scene target is the colour target of the pass with the most draws. For each pixel, every event that touched
+# The scene target is the colour target of the pass with the most draws. da2-nx: RDC_TARGET = another colour target's number
+# (as rdc_passes.py lists them). For each pixel, every event that touched
 # it is listed with the GPU label in front of the draw (masseffect_native_gpu_labels: (VS << 16) | PS numbers),
 # the shader output and the value after the event.
 import os
@@ -49,7 +50,7 @@ try:
     for a in actions:
         if a.flags & rd.ActionFlags.Drawcall and len(a.outputs) and a.outputs[0] != rd.ResourceId.Null():
             counts[a.outputs[0]] = counts.get(a.outputs[0], 0) + 1
-    target = max(counts, key=counts.get)
+    target = next((c for c in counts if str(int(c)) == os.environ.get("RDC_TARGET", "")), max(counts, key=counts.get))
     tex = {t.resourceId: t for t in controller.GetTextures()}[target]
     say("scene target", int(target), "%dx%d" % (tex.width, tex.height), tex.format.Name(), "draws", counts[target])
     for item in PIXELS.split(";"):

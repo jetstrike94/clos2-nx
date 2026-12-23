@@ -126,6 +126,24 @@ def parse(profile, elf, from_report):
     return per_func, per_thread, totals
 
 
+def parse_pc(path, from_report):
+    """da2-nx (2026-12-22): a PC profile's samples (banjo_pc_profile_s, logs/pc_profile.log: tools/pc_hot_functions.py's
+    format) by generated function, all threads. The PC's hot spots are not the console's, but a copy is the same code."""
+    window, thread, out = 0, False, collections.Counter()
+    for line in open(path, encoding='utf-8', errors='replace'):
+        if line.startswith('== pc profile window'):
+            window, thread = window + 1, False
+        elif line.startswith('== all threads'):
+            thread = False
+        elif line.startswith('thread '):
+            thread = window > from_report
+        elif thread:
+            m = re.match(r'\s+[\d.]+%\s+\S*!(?:__imp__)?(sub_[0-9A-F]{8})(?:\+\S+)? x(\d+)$', line)
+            if m:
+                out[m.group(1)] += int(m.group(2))
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('pairs', nargs='*', help='PROFILE ELF [PROFILE ELF ...]')
@@ -143,6 +161,7 @@ def main():
     # grows under four times the caps (localize_native.py: closure 6000 lines, a member's tree 1200) gets those caps on
     # its line (closure=24000 member=4800): its members inline instead of staying real calls. 0: off.
     ap.add_argument('--pgo-closure-share', type=float, default=0.0005)
+    ap.add_argument('--pc', action='append', default=[], help='a PC profile (logs/pc_profile.log), da2-nx')
     ap.add_argument('--from-report', type=int, default=0, help='skip the first N 10-s reports of each profile')
     ap.add_argument('--top', type=int, default=30)
     ap.add_argument('--threads', type=int, default=6, help='threads shown (the busiest)')
@@ -159,8 +178,8 @@ def main():
     ap.add_argument('--small-keep-samples', type=int, default=50,
                     help='... unless they have at least this many console samples')
     a = ap.parse_args()
-    if len(a.pairs) % 2 or not (a.pairs or a.pgo):
-        ap.error('PROFILE ELF pairs (or --pgo)')
+    if len(a.pairs) % 2 or not (a.pairs or a.pgo or a.pc):
+        ap.error('PROFILE ELF pairs (or --pgo, --pc)')
     per_func = collections.Counter()
     per_thread = collections.defaultdict(collections.Counter)
     totals = collections.Counter()
@@ -170,6 +189,8 @@ def main():
         for th, c in t.items():
             per_thread[th].update(c)
         totals.update(s)
+    for path in a.pc:
+        per_func.update(parse_pc(path, a.from_report))
     for th, n in totals.most_common(a.threads):
         kinds = collections.Counter()
         for (kind, _), c in per_thread[th].items():
@@ -294,6 +315,9 @@ def main():
         out = {m.group(1).upper() for l in lines for m in [re.match(r'#\s*out:\s*([0-9A-Fa-f]{8})\b', l)] if m}
         left['kept out by a "# out:" line'] += sum(1 for r in rows if r[0][4:].upper() in out)
         rows = [r for r in rows if r[0][4:].upper() not in have and r[0][4:].upper() not in out]
+    if a.pc:
+        lines.append('# From the PC profiles ' + ', '.join(shown(p) for p in a.pc) + ' as well (their samples counted as '
+                     'console samples).')
     if a.pgo and any(share.get(r[0]) for r in rows):
         small = (f'; under {a.min_instructions} instructions from {100 * a.pgo_small_keep_share:g} %'
                  if a.min_instructions else '')

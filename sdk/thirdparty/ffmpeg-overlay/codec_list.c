@@ -14,6 +14,9 @@ static const AVCodec* const codec_list[] = {
 #if CONFIG_XMAFRAMES_DECODER
     &ff_xmaframes_decoder,
 #endif
+#if CONFIG_BINK_DECODER  // da2-nx (2026-12-22)
+    &ff_bink_decoder,
+#endif
 #if CONFIG_WMV3_DECODER
     &ff_wmv3_decoder,
 #endif

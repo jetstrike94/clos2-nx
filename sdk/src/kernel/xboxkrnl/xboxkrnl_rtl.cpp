@@ -45,6 +45,14 @@ REXCVAR_DECLARE(bool, kernel_stale_stash_check);  // port 534: system/xobject.cp
 namespace rex::kernel::xboxkrnl {
 using namespace rex::system;
 
+// xboxkrnl_threading.cpp (prototype_kernel_wait_census). da2-nx: a critical section's slow path is a wait too.
+namespace wait_census {
+bool On();
+uint64_t NowNs();
+void NoteWait(const void* object, uint64_t ns, char kind);
+void NoteSignal(const void* object, char kind);
+}  // namespace wait_census
+
 // https://msdn.microsoft.com/en-us/library/ff561778
 u32 RtlCompareMemory_entry(mapped_void source1, mapped_void source2, u32 length) {
   uint8_t* p1 = source1;
@@ -464,6 +472,7 @@ std::atomic<uint64_t> g_critical_section_config{0};
   return GuestCriticalSectionConfig{(word & 2u) != 0, uint32_t(word >> 32), (word & 4u) != 0};
 }
 inline void WakeCriticalSectionWaiter(X_RTL_CRITICAL_SECTION* cs) {
+  if (wait_census::On()) wait_census::NoteSignal(cs, 'L');  // da2-nx: who held a section somebody waits for
 #if defined(__SWITCH__)
   auto* signal_word = reinterpret_cast<volatile uint32_t*>(&cs->header.signal_state);
   if (GuestCriticalSection().direct_futex &&
@@ -654,6 +663,7 @@ static void xeEnterCriticalSection(X_RTL_CRITICAL_SECTION* cs, uint32_t cur_thre
   if (rex::thread::atomic_inc(&cs->lock_count) != 0) {
     // Create a full waiter.
     REX_SYS_COUNT(rex::syscount::kCritSecWait, 1);
+    const uint64_t census_t0 = wait_census::On() ? wait_census::NowNs() : 0;  // da2-nx
     CritSecWaitBegin(cs);  // port 678 (prototype-nx): for the stall watchdog, on both Switch paths and the others
 #if defined(__SWITCH__)
     auto* signal_word = reinterpret_cast<volatile uint32_t*>(&cs->header.signal_state);
@@ -679,6 +689,7 @@ static void xeEnterCriticalSection(X_RTL_CRITICAL_SECTION* cs, uint32_t cur_thre
     xeKeWaitForSingleObject(reinterpret_cast<void*>(cs), 8, 0, 0, nullptr);
 #endif
     CritSecWaitEnd();
+    if (census_t0) wait_census::NoteWait(cs, wait_census::NowNs() - census_t0, 'L');
   }
 
   assert_true(cs->owning_thread == 0);

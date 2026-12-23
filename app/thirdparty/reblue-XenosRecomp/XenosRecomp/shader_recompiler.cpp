@@ -523,6 +523,13 @@ void ShaderRecompiler::printDstSwizzle01(uint32_t dstRegister, uint32_t dstSwizz
 void ShaderRecompiler::recompile(const VertexFetchInstruction& instr, uint32_t address)
 {
 #ifdef RENUT_RECOMP
+    for (size_t i = 0; i < 4; i++)  // da2-nx (fetchedLanes)
+    {
+        const auto swizzle = getDestSwizzle(instr.dstSwizzle, i);
+        if (swizzle != FetchDestinationSwizzle::Keep)
+            fetchedLanes[instr.dstRegister & 0x7F][i] =
+                swizzle <= FetchDestinationSwizzle::W ? uint8_t(uint32_t(swizzle) + 1) : uint8_t(0);
+    }
     if (!instr.isMiniFetch)
     {
         lastFullVertexFetch = instr;
@@ -1356,8 +1363,81 @@ static std::string XenosMul(const std::string& a, const std::string& b) {
     return fmt::format("renutXMul({}, {})", a, b);
 }
 
+// da2-nx (2026-12-22): a dot product's lanes always in one order. The Xenos adds the products of a DP3 / DP4 at once, so the
+// order the compiler wrote them in does not show; a host's dot adds them one after another and rounds each time, so
+// dp4(r.wzxy, 1) and dp4(r.zxyw, 1) can differ in the last bit. Dragon Age II sums a vertex's four bone weights in one
+// order in its depth pass's shader and in another in its colour pass's: the scaled positions differed and beards failed
+// LESSEQUAL against their own depth (bald triangles). Neither `precise` (port 684) nor GLSL's invariant can help: the
+// expressions are different.
+// The lanes of a constant decide (a matrix row's x, y, z, w mean the same in every shader; the register's do not: one
+// shader keeps the position in xyz, another in yzw, and an order by the register's lanes takes apart what the compiler
+// wrote alike). A constant with one lane for all (a plain sum: dp4(r, 1)): the lanes of the vertex fetch the register
+// still holds (one shader loads its weights as they are, another rotated), else the register's. Two registers: as
+// written. RENUT_RECOMP_DOT_ORDER=0 in the translator's environment: the compiler's order everywhere, as before.
+static bool DotOrder() {
+    static const bool on = [] {
+        const char* v = std::getenv("RENUT_RECOMP_DOT_ORDER");
+        return !(v != nullptr && v[0] == '0');
+    }();
+    return on;
+}
+using FetchedLanes = std::array<std::array<uint8_t, 4>, 128>;
+static void OrderDotLanes(std::string& a, std::string& b, const FetchedLanes& fetched) {
+    if (!DotOrder())
+        return;
+    // An operand ends in ".<lanes>" or ".<lanes>)" (abs): where its lanes start, and how many.
+    auto lanes = [](const std::string& s, size_t& at) -> size_t {
+        const size_t dot = s.rfind('.');
+        if (dot == std::string::npos)
+            return 0;
+        at = dot + 1;
+        size_t n = 0;
+        while (at + n < s.size() && std::string_view("xyzw").find(s[at + n]) != std::string_view::npos)
+            ++n;
+        const size_t end = at + n;
+        return end == s.size() || (end + 1 == s.size() && s[end] == ')') ? n : 0;
+    };
+    // A temporary: r<number>, behind its sign and abs.
+    auto temporary = [](const std::string& s) {
+        size_t k = !s.empty() && s[0] == '-' ? 1 : 0;
+        if (s.compare(k, 4, "abs(") == 0)
+            k += 4;
+        return k + 1 < s.size() && s[k] == 'r' && s[k + 1] >= '0' && s[k + 1] <= '9';
+    };
+    size_t at_a = 0, at_b = 0;
+    const size_t n = lanes(a, at_a);
+    if (n < 2 || n > 4 || lanes(b, at_b) != n || temporary(a) == temporary(b))
+        return;
+    const bool constant_a = !temporary(a);
+    const std::string constant = constant_a ? a.substr(at_a, n) : b.substr(at_b, n);
+    const std::string reg = constant_a ? b.substr(at_b, n) : a.substr(at_a, n);
+    const bool sum = constant.find_first_not_of(constant[0]) == std::string::npos;
+    std::string by = sum ? reg : constant;
+    if (sum) {
+        const std::string& s = constant_a ? b : a;
+        const auto& from = fetched[size_t(std::atoi(s.c_str() + s.find('r') + 1)) & 0x7F];
+        std::string fetch_lanes;
+        for (size_t i = 0; i < n; ++i)
+            if (const uint8_t lane = from[reg[i] == 'w' ? 3 : reg[i] - 'x'])
+                fetch_lanes += "xyzw"[lane - 1];
+        if (fetch_lanes.size() == n)
+            by = fetch_lanes;
+    }
+    auto index = [](char c) { return c == 'w' ? 3 : c - 'x'; };
+    std::array<size_t, 4> order{ 0, 1, 2, 3 };
+    // An insertion sort: at most four, equal lanes keep their order.
+    for (size_t i = 1; i < n; ++i)
+        for (size_t k = i; k > 0 && index(by[order[k]]) < index(by[order[k - 1]]); --k)
+            std::swap(order[k], order[k - 1]);
+    for (size_t i = 0; i < n; ++i) {
+        (constant_a ? a[at_a + i] : b[at_b + i]) = constant[order[i]];
+        (constant_a ? b[at_b + i] : a[at_a + i]) = reg[order[i]];
+    }
+}
+
 // dot(a, b) in the Xenos' rule, each product's (a plain dot for a == b).
-static std::string XenosDot(const std::string& a, const std::string& b) {
+static std::string XenosDot(std::string a, std::string b, const FetchedLanes& fetched) {
+    OrderDotLanes(a, b, fetched);
     if (!XenosMulOn() || a == b)
         return fmt::format("dot({}, {})", a, b);
     return fmt::format("renutXDot({}, {})", a, b);
@@ -1384,6 +1464,20 @@ void ShaderRecompiler::recompile(const AluInstruction& instr)
         return;
     }
 #endif
+    // da2-nx (fetchedLanes): what the operands hold, and the lanes this instruction writes.
+    const FetchedLanes fetchedBefore = fetchedLanes;
+    if (!instr.exportData)
+    {
+        if ((instr.vectorDestRelative && instr.vectorWriteMask != 0) || (instr.scalarDestRelative && instr.scalarWriteMask != 0))
+            fetchedLanes = {};
+        for (size_t i = 0; i < 4; i++)
+        {
+            if ((instr.vectorWriteMask >> i) & 1)
+                fetchedLanes[instr.vectorDest & 0x7F][i] = 0;
+            if ((instr.scalarWriteMask >> i) & 1)
+                fetchedLanes[instr.scalarDest & 0x7F][i] = 0;
+        }
+    }
 
     if (instr.isPredicated)
     {
@@ -1974,11 +2068,11 @@ void ShaderRecompiler::recompile(const AluInstruction& instr)
 
         case AluVectorOpcode::Dp4:  // port 612: each product as Mul's (XenosDot)
         case AluVectorOpcode::Dp3:
-            out += XenosDot(op(VECTOR_0), op(VECTOR_1));
+            out += XenosDot(op(VECTOR_0), op(VECTOR_1), fetchedBefore);
             break;
 
         case AluVectorOpcode::Dp2Add:
-            print("{} + {}", XenosDot(op(VECTOR_0), op(VECTOR_1)), op(VECTOR_2));
+            print("{} + {}", XenosDot(op(VECTOR_0), op(VECTOR_1), fetchedBefore), op(VECTOR_2));
             break;
 
         case AluVectorOpcode::Cube:
@@ -3515,6 +3609,11 @@ void ShaderRecompiler::recompile(const uint8_t* shaderData, const std::string_vi
             {
                 if ((execSequence >> (2 * n)) & 1)
                     continue;  // a fetch
+                // dmc4-nx (2026-12-17): read only inside the microcode. A safety net: a wrong dump (headers with other
+                // bytes as their code) named addresses past the buffer and crashed the build at a random shader. No
+                // shader of a good dump gets here.
+                if ((execAddress + n + 1) * 12 > shader->size)
+                    break;
                 const be<uint32_t>* alu = code + (execAddress + n) * 3;
                 const uint32_t scalarOp = uint32_t(alu[0]) >> 26, vectorOp = (uint32_t(alu[2]) >> 24) & 31;
                 if ((scalarOp >= uint32_t(AluScalarOpcode::SetpEq) && scalarOp <= uint32_t(AluScalarOpcode::SetpRstr)) ||

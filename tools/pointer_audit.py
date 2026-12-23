@@ -39,7 +39,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MODULES = {
     # name: (image dump, base, code range lo, hi, gen dir). Peggle 2 has one module (REX_CODE_BASE/SIZE of the
     # generated peggle2_pch.h); a guest DLL would get its own entry here.
-    'default': ('out/default_image.bin', 0x82000000, 0x82140000, 0x828AF6A8, 'app/generated/default'),
+    # clos2-nx (2026-12-24): this game's image and code range (.text to the end of RADCODE).
+    'default': ('out/renut_image.bin', 0x82000000, 0x821B0000, 0x82CA0000, 'app/generated'),
 }
 
 

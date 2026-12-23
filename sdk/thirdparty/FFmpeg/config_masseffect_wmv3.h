@@ -5,6 +5,9 @@
  * h263_decoder h264qpel intrax8 mpegvideo vc1dsp", and in turn h263_decoder, mpegvideo, intrax8,
  * vc1dsp, me_cmp, mpeg_er and error_resilience. config.h includes it after each platform's header.
  */
+/* da2-nx (2026-12-22): Bink 1 video (binkvideo selects blockdsp and hpeldsp, on below). */
+#undef CONFIG_BINK_DECODER
+#define CONFIG_BINK_DECODER 1
 #undef CONFIG_WMV3_DECODER
 #define CONFIG_WMV3_DECODER 1
 #undef CONFIG_VC1_DECODER

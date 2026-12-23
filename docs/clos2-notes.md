@@ -1,0 +1,69 @@
+# clos2-nx: notes on Castlevania: Lords of Shadow 2 (Xbox 360)
+
+What this port found and decided about the game. Addresses are guest addresses of the executable **with its title update**.
+Progress by time is in clos2-progress.md, the not-exact switches in clos2-near-exact.md.
+
+## 1. The game and its files (2026-12-24)
+
+- Title ID **4B4E084D** (Konami), media ID 2996007C, disc 0.0.0.4, title update **0.0.1.4**. `Game.exe`, base 0x82000000,
+  image 0xEB0000 bytes. MercuryEngine 3 (MercurySteam). The brief's 434307DF is Devil May Cry 4's title ID.
+- The brief's `000D0000` package holds one ISO, extracted to `E:/Lords of Shadows 2/game` (tools/extract_iso.py). The title update's
+  `default.xexp` lies beside `default.xex` there, and the build is made on the updated code. Every address of the disc's code is
+  different, so nothing found on the disc image may be reused.
+- One downloadable content package (`dlc/38092AB4...`: Revelations and the outfits), extracted.
+- Data: `Data00.packed` (2.94 GB), `Data01`, `Music`, `English` and 645 Bink movies.
+- Sections: .rdata 82000600, .pdata 82160400 (35,132 functions), BINKCONS 821A4E00, .text 821B0000-82C86A34, BINK 82C86C00, RADCODE 82C99C00,
+  BINKBSS 82CA0000, .data 82CA6000, .tls 82DFC600.
+- XDK libraries **2.0.21256**: D3D9, D3DX9 (with the HLSL compiler), XGRAPHC, XAUDIO2, XAPOBA, XWMAD, XMCORE, XMIC, XMP, XNET, XONLINE.
+  Shadow of Mordor (shadow-nx) has the same version, so its hooks and device layout were the reference.
+
+## 2. Paths of the brief that differ on this PC
+
+- The base is `D:/renut-ultimate/base/renut_nx_ultimate_base`, the installer template
+  `D:/renut-ultimate/installer/renut_nx_ultimate_installer`; `D:/Banjo kazooie port` is empty (its documents are in the base's docs).
+- `ryu-data/katamari` does not exist; `ryu-data/clos2` is made from a sibling port's system folders, keys and firmware.
+- `app/assets` is a junction to `E:/Lords of Shadows 2/game`; nothing of the game is in the repository.
+
+## 3. The hook map
+
+Tools: `tools/xdk_twin_match.py` (the same instructions as Shadow's function once addresses and branch targets are masked),
+`tools/renut_hook_map_clos2.txt` (every address with its evidence), `tools/renut_hook_remap_clos2.py` (writes the hook lines),
+`tools/clos2_hook_args.py` (the argument registers each function reads against the hook's: 0 functions read more than their hook takes, but
+for SetTexture's and SetStreamSource's last argument, a mask of dirty bits the native setters do not need, as in Shadow).
+
+- 85 of Shadow's 102 functions have exactly one twin; 105 hooks by hand and 222 state setters and getters from the tables (render states
+  82CB57B0, sampler states 82CB5C70, 12 bytes each: getter, setter, default).
+- **Shadow's "GetSurfaceLevel" is the volume form.** 8267A298 allocates 32 bytes (a D3DVolume); D3DTexture_GetSurfaceLevel is 8267A0E0
+  (48 bytes, a D3DSurface).
+- **Lock functions** with the unused second argument (82689A50, 82679948, 82679A20): bound with the `_unused_hook` forms.
+- **D3DDevice_SetSurfaces** 8267DE28 (four calls, 827D22E4-827D259C): depth and four targets at once. The base had no hook for it;
+  `D3DDevice_SetSurfaces_hook` in hooks/state.cpp.
+- **Queries**: CreateQuery 8268FF58, Release 8268E1A8, Issue 8268E330, GetData 8268E5E0; the object is the layout the base's hooks read.
+  Conditional survey and rendering (8268D250-8268D5A8) only write ring packets: everything stays visible.
+- **The wait before Swap.** The game's frame end (827D2848) inserts a fence, then sleeps in 1 ms steps until GetSwapStatus (82687A58) says no
+  swap is waiting for the display, resolves into one of two front buffers and swaps. A vertical blank callback (827D1B30) holds each swap for
+  an interval of refreshes read from the game's settings (82CCBAF8). No interrupt runs under Renut, so D3DDevice_Swap_hook also sets the count
+  of shown swaps (+0x4250). The game's own refresh interval is therefore not applied: the frame cap is the renderer's.
+- No command buffers are recorded. BeginExport / EndExport run only inside D3D's Swap, which is replaced.
+- Guest functions called by the renderer: GetCurrentThreadId 826A2220, XMemFree **82257D20** (the game's own; its XMemAlloc is 82257BC0, and
+  D3D's 18 allocations go there).
+
+## 4. The device layout
+
+`tools/clos2_device_remap.py`: 184 places in 10 files, every rule equal to Shadow's, plus the export state (+0x3650..0x3658, seen in
+BeginExport 82689258). Data words: VdGlobalDevice slot 820008F4, device caps 82087860, format table 82086CB8, full viewport 82086D38,
+kGameNoLargePagesVa 82D41CD0, kHiZOwnerVa 82D406F8.
+
+A base handoff patch carried Dragon Age II's numbers into `render/draw.h` (0x2EAC, 0x2FB0, 0x3234): put back before the remap.
+
+## 5. Code generation
+
+- setjmp 82961ED0, longjmp 829621A0 (identical code to Shadow's; 8 and 22 callers).
+- Three leaf functions without .pdata are declared by hand (821C21B0, 824F54F0, 8225DC80): each is branched to from outside.
+- `tools/pointer_fixpoint.py` declared the functions reached only through stored or built pointers (app/overrides.toml, with evidence).
+
+## 6. Movies
+
+645 Bink 1 files in game and dlc: 496 at 1280x720 15 fps without sound, 137 at 512x384 30 fps marked grayscale (flags 0x20000), the
+rest 25-30 fps with sound. The decoder is linked in (BINK section); its plane decoder's caller is 82C93270, where
+`app/src/cpu/clos2_bink_ffmpeg.cpp` can put FFmpeg's decoder. Off by default until both decoders' pictures are compared.

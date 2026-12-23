@@ -284,6 +284,7 @@ def main():
     # copies know only that); tools/ssasr_loose_barriers.py marks them again at the end.
     run(tool('ssasr_loose_barriers.py'), '--gen', gen, '--restore')
     run(tool('ssasr_stale_census.py'), '--gen', gen, '--restore')  # batch 4: its _R exit restores back too
+    run(tool('volatile_rereads.py'), '--gen', gen, '--undo')  # da2-nx: put back below
     run(tool('loop_barriers.py'), gen)
     run(tool('pch_cold_traps.py'), pch)
     # Undo and redo in one pass: a function hooked since the last run (a new native) must be called through its hook
@@ -293,6 +294,11 @@ def main():
     # blur-nx (2026-11-16, the 15 ms batch, #164 / #165): sync, lwsync and eieio with the PowerPC's orderings (lwsync
     # `dmb ishld` + `dmb ishst`, eieio `dmb ishst` on AArch64; g_rex_guest_fence_full puts the full fence back).
     run(tool('guest_fences.py'), '--gen', gen)
+    # da2-nx (2026-12-22): REQUIRED with pch_no_volatile.py too: a word the guest reads twice in a row is read twice (the
+    # host's compiler merged them: Dragon Age II's render job left a draw command over and the next frame ran a stale one),
+    # and the lwsyncs of app/config/guest_order.txt (this game's places the A57 must keep in order).
+    run(tool('volatile_rereads.py'), '--gen', gen, '--order',
+        '' if module_run else os.path.join(APP, 'config', 'guest_order.txt'))
     run(tool('flush_mode_flow.py'), '--redo', '--gen', gen, '--image', IMAGE, '--tomls', *HOOK_TOMLS)
     run(tool('vec_byteswap.py'), '--gen', gen)
     run(tool('pch_neon_shuffles.py'), pch)

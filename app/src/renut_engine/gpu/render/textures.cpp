@@ -85,6 +85,11 @@ REXCVAR_DEFINE_BOOL(renut_static_linear_textures, true, "Renut",
                     "frame. Only in a build without store cards (with them, unchanged pages are not hashed at all). "
                     "Not exact: a CPU write the samples miss shows up to 16 frames late (a glyph atlas, a decal "
                     "map); false = the whole hash every frame, as before");
+REXCVAR_DEFINE_BOOL(renut_unlock_recheck, true, "Renut",
+                    "A texture the CPU locked and unlocked after this frame's check of it is checked again before the "
+                    "next draw (exact: the 360's GPU reads the memory as it is at the draw; Dragon Age II's new letters came "
+                    "a frame late). false: at the next frame, as before")
+    .lifecycle(rex::cvar::Lifecycle::kInitOnly);
 REXCVAR_DEFINE_BOOL(renut_lock_textures_always_checked, true, "Banjo/Renut",
                     "A texture the CPU locked is hash-checked at every bind, not only in the 8 frames after an unlock "
                     "(Fable 2 NX: video planes written without a lock flickered). Cheap with the store cards on. false: "
@@ -271,6 +276,8 @@ uint64_t g_frame = 1;
 // looked (NoteTextureUnlocked; any thread, hence the lock of its own).
 std::mutex g_unlocked_mutex;
 std::vector<u32> g_unlocked;
+// da2-nx (2026-12-22, renut_unlock_recheck): of those, the linear textures already checked in this frame.
+std::vector<u32> g_recheck;
 
 // The bindless table filling up (past kEvictPressureSlots of its slots), or
 // video memory nearing the budget the OS gives the process (past
@@ -2152,6 +2159,8 @@ void ApplyUnlocksLocked() {
       it->second->unlocked = true;
       it->second->unlock_frame = g_frame;
       it->second->lock_driven = true;
+      if (it->second->checked_frame == g_frame && !it->second->gpu_written)
+        g_recheck.push_back(va);  // da2-nx (renut_unlock_recheck)
     }
   }
 }
@@ -2956,8 +2965,59 @@ void NoteTextureUnlockRange(u32 resource) {
 void NoteTextureUnlocked(u32 resource_va, bool lock_range) {
   if (lock_range)  // port 459: only a texture's or surface's lock has a range (LockResource)
     NoteTextureUnlockRange(resource_va);  // port 407
-  std::lock_guard lock(g_unlocked_mutex);
-  g_unlocked.push_back(resource_va);
+  {
+    std::lock_guard lock(g_unlocked_mutex);
+    g_unlocked.push_back(resource_va);
+  }
+  g_unlock_notes.fetch_add(1, std::memory_order_release);
+}
+
+std::atomic<uint32_t> g_unlock_notes{0};
+
+// da2-nx (2026-12-22, renut_unlock_recheck): see textures.h. The header's own fetch, as a bind of it takes; a texture bound
+// by other words and one the GPU wrote keep their check at the next frame.
+void RecheckUnlockedTexturesLocked() {
+  static const bool on = REXCVAR_GET(renut_unlock_recheck);
+  ApplyUnlocksLocked();
+  if (!on || g_recheck.empty()) {
+    g_recheck.clear();
+    return;
+  }
+  std::vector<u32> list;
+  list.swap(g_recheck);
+  static uint64_t looked = 0, uploaded = 0, tiled = 0, other = 0;
+  for (size_t i = 0; i < list.size(); ++i) {
+    if (std::find(list.begin(), list.begin() + i, list[i]) != list.begin() + i)
+      continue;
+    const auto it = g_textures.find(list[i]);
+    if (it == g_textures.end() || !it->second || !it->second->texture)
+      continue;
+    HostTexture &t = *it->second;
+    const TextureFetch fetch = TextureFetch::FromHeader(GuestPtr<const d3d::BaseTexture>(list[i])->Format);
+    if (!fetch.IsTexture() || t.gpu_written || t.checked_frame != g_frame || !t.unlocked) {
+      ++other;
+      continue;
+    }
+    const uint64_t before = t.content_hash;
+    if (fetch.Tiled()) {
+      // As BindTextureLocked's check of a tiled texture (the lock's range makes CheckedHash take the whole hash, port 407).
+      ++tiled;
+      const uint64_t hash = CheckedHash(fetch, t, true);
+      if (!t.uploaded || hash != t.content_hash) {
+        t.content_hash = hash;
+        t.uploaded = Upload(t, fetch, false);
+      }
+      t.unlocked = false;
+    } else {
+      RefreshLinearLocked(t, fetch);
+    }
+    TransitionTextureLocked(&t, plume::RenderTextureLayout::SHADER_READ);
+    ++looked;
+    uploaded += t.content_hash != before;
+    if ((looked & (looked - 1)) == 0)
+      RGPU_INFO("[renut] renut_unlock_recheck: {} textures checked again within a frame ({} tiled), {} had changed, {} left "
+                "out (the last {:08X}, {}x{})", looked, tiled, uploaded, other, list[i], t.width, t.height);
+  }
 }
 
 void FlushTextureFillsLocked() {

@@ -10,7 +10,7 @@
 # The shader containers its shader cache is built from: Renut's own dump of default.xex and the bundles
 # (tools/dump_shaders.py of a Renut checkout; banjo-nx's harvest has wrapped containers Renut's XenosRecomp does not
 # take). A normal variable, so it shadows gpu.cmake's cache entry.
-set(RENUT_SHADER_DUMP_DIR "${CMAKE_SOURCE_DIR}/../out/renut_shader_dump")
+set(RENUT_SHADER_DUMP_DIR "${CMAKE_SOURCE_DIR}/shaders")  # clos2-nx: every container of the disc, update and DLC
 set(RENUT_ASSETS_DIR "${CMAKE_SOURCE_DIR}/assets" CACHE PATH "Game assets (default.xex and Bundle/)")
 
 # Renut's XenosRecomp is built as an ExternalProject (gpu.cmake): it gets this build's whole host toolchain, not only
@@ -83,8 +83,9 @@ if(REXGLUE_PLATFORM_SWITCH)
         endif()
         target_sources(${TARGET} PRIVATE "${BANJO_RENUT_SHADER_CACHE_CPP}")
         # Port 981: its .incbin names the SPIR-V blob relative to app/ (tools/renut_switch_shader_cache.py).
+        # da2-nx (2026-12-23): not in LTO, nor the GLSL package below: an LTO link assembles the .incbin without that -I.
         set_source_files_properties("${BANJO_RENUT_SHADER_CACHE_CPP}" PROPERTIES SKIP_PRECOMPILE_HEADERS ON
-                                    COMPILE_OPTIONS "-Wa,-I${CMAKE_SOURCE_DIR}")
+                                    COMPILE_OPTIONS "-Wa,-I${CMAKE_SOURCE_DIR};-fno-lto")
     endfunction()
 endif()
 
@@ -115,7 +116,7 @@ if(REXGLUE_PLATFORM_SWITCH)
         target_sources(banjo_renut_gpu PRIVATE "${BANJO_DEKO3D_GLSL_CPP}")
         # Port 981: its .incbin names deko3d_glsl.bin relative to app/ (tools/deko3d_shader_package.py).
         set_source_files_properties("${BANJO_DEKO3D_GLSL_CPP}" PROPERTIES SKIP_PRECOMPILE_HEADERS ON
-                                    COMPILE_OPTIONS "-Wa,-I${CMAKE_SOURCE_DIR}")
+                                    COMPILE_OPTIONS "-Wa,-I${CMAKE_SOURCE_DIR};-fno-lto")
     elseif(BANJO_RENUT_RELEASE_SHADERS)
         message(STATUS "banjo: no GLSL package in the NRO (BANJO_RENUT_RELEASE_SHADERS): deko3d_glsl.bin beside it")
     else()

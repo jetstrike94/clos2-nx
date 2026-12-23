@@ -13,6 +13,7 @@
 
 #include "renut_engine/gpu/render/texture_int_rule.h"  // port 569: TextureIntHost
 
+#include <atomic>  // da2-nx (2026-12-22): g_unlock_notes
 #include <cstdint>
 #include <memory>
 #include <string>  // blur-nx (2026-11-17): ResolveRemakeReport
@@ -264,6 +265,19 @@ inline uint64_t TextureFrameLocked() { return g_texture_frame; }
 // thread; does not need State().mutex.
 // Port 459: lock_range false: not a texture or surface (no lock range to end; the 64-entry scan left out).
 void NoteTextureUnlocked(u32 resource_va, bool lock_range = true);
+// da2-nx (2026-12-22, renut_unlock_recheck): before each draw. The content of a texture is checked once a frame, at
+// its first bind; one the CPU unlocked since is checked again here (a font sheet that gets new letters between two draws of
+// one frame: Dragon Age II's messages lacked them for a frame).
+extern std::atomic<uint32_t> g_unlock_notes;
+void RecheckUnlockedTexturesLocked();
+inline void RecheckUnlockedLocked() {
+  static uint32_t seen = 0;
+  const uint32_t now = g_unlock_notes.load(std::memory_order_acquire);
+  if (now != seen) [[unlikely]] {
+    seen = now;
+    RecheckUnlockedTexturesLocked();
+  }
+}
 
 // Port 407 (Fable 2 NX's of 2026-11-14; renut_lock_whole_hash): a texture or surface lock's guest range, by serial. A
 // tiled texture whose guest extent a lock overlapped since its last check is hashed whole (ContentHash) instead of by

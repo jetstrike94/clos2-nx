@@ -1847,6 +1847,21 @@ void AbApply(int target, bool on) {
 #if !defined(SSASR_NO_AB)
   g_ab_off.store(on ? 0 : target, std::memory_order_relaxed);
   g_ab_off_plain = on ? 0 : target;  // banjo-nx (2026-11-20, batch #3)
+#if defined(PLUME_DEKO3D)
+  {  // da2-nx (2026-12-23): plume's ablation bits here, at every half. draw.cpp sets them in the post hand-over alone, which a
+     // game whose passes it does not prove never enters (Dragon Age II: pgr3_gpu_diag_nofill = 2 and A/B 434-449 did nothing).
+    const int off = on ? 0 : target;
+    // By name: draw.cpp defines them in its unnamed namespace.
+    static const int nofill = REXCVAR_QUERY(int32_t, pgr3_gpu_diag_nofill);
+    static const uint32_t ablate = uint32_t(REXCVAR_QUERY(int32_t, pgr3_diag_ablate));
+    uint32_t bits = ablate;
+    bits |= off >= 434 && off <= 440 ? 1u << (off - 434) : off >= 442 && off <= 449 ? 1u << (off - 434) : 0u;
+    if (nofill == 3 || (nofill == 2 && off == 432))
+      bits |= 0x10000u;  // one triangle a draw
+    if (bits || plume::g_deko3dAblate)
+      plume::g_deko3dAblate = bits;
+  }
+#endif
   rex_pf_ab_off_ = !on && target >= 630 && target <= 639 ? target - 629 : 0;  // port 798: a prefetch rule group
   rex_runahead_ab_off_ = !on && target == 660 ? 1 : 0;                           // T14: the run-ahead helper's asks
 #else
@@ -2327,7 +2342,8 @@ void StatsGameFrame() {
       REXLOG_WARN("[renut] fetch data: {} of {} draws with an offset, slot or size off 16 bytes (the aw4 loads read "
                   "the wrong words there)", off, checked);
   }
-  if (const uint64_t n = g_exp_adjust[0].exchange(0, std::memory_order_relaxed)) {
+  // da2-nx (2026-12-22): only where the shaders do not apply it (sasrt_renut_texture_exp_adjust off; port 25 does).
+  if (const uint64_t n = g_exp_adjust[0].exchange(0, std::memory_order_relaxed); n && !REXCVAR_QUERY(bool, sasrt_renut_texture_exp_adjust)) {
     const uint64_t neg = g_exp_adjust[1].exchange(0, std::memory_order_relaxed);
     const uint64_t pos = g_exp_adjust[2].exchange(0, std::memory_order_relaxed);
     REXLOG_WARN("[renut] exponent adjust: {} texture binds with a fetch exponent adjust ({} negative, {} positive), "

@@ -76,6 +76,9 @@ struct ShaderRecompiler : StringBuffer
     // from the vertex index) reads memory rather than the per-vertex input layout. Vertex fetch
     // results do not count: the fetches of a clause all index by the value they start with.
     bool vertexIndexOverwritten = false;
+    // da2-nx (2026-12-22, OrderDotLanes): which lane of a vertex fetch each register lane still holds (1 to 4; 0: anything
+    // else). It only picks an order of additions, so a wrong guess behind a jump cannot change what is computed.
+    std::array<std::array<uint8_t, 4>, 128> fetchedLanes{};
     // Whether the last full vertex fetch (whose index mini fetches reuse) indexed by the vertex index.
     bool lastFullFetchByVertexIndex = true;
     // Whether the last full vertex fetch has its constant, stride and format in the microcode

@@ -1,2 +1,5 @@
 /assets
 /generated
+# clos2-nx: shaders dumped from the game files (game data)
+shaders/
+!src/renut_engine/gpu/shaders/
