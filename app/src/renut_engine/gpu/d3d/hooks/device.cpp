@@ -683,6 +683,17 @@ u32 D3DDevice_SetRingBufferParameters_hook(u32 /*device*/, u32 /*parameters*/) {
   return 0;  // S_OK
 }
 
+// clos2-nx (2026-12-24): HRESULT D3DDevice_QueryBufferSpace(D3DDevice*, DWORD *pUsed, DWORD *pRemaining) [0x8268A2F0]. The game
+// asks before each Present (827D2054) and keeps the answer for a debug text only (827A9D80). The library's own body asks the
+// recording command buffer's allocator, which Renut never makes: a call through a null pointer on the first frame of the menu.
+u32 D3DDevice_QueryBufferSpace_hook(u32 /*device*/, mapped_u32 used, mapped_u32 remaining) {
+  if (used)
+    *used = 0;
+  if (remaining)
+    *remaining = 2 * 1024 * 1024;  // the library's own default for the secondary ring
+  return 0;  // S_OK
+}
+
 // sasrt-nx (2026-12-03, Carrier Zone: the game thread waited on fences 160-800 ms a second, ~1 a frame; Ocean View and
 // Snaking Skies ~7 a second): sasrt_diag_fence_callers groups the waits that waited by the blocker type and the guest's
 // return address with the two callers above it (the stack's back chain), and every 10 s logs the costliest.
@@ -1563,6 +1574,7 @@ BANJO_RENUT_UNHOOKED_HOOK(sub_8255A200, BeginRingManual_hook); // D3D_CDevice_Be
 BANJO_RENUT_HOOK(sub_8268AC70, RingBufferDeviceAllocate_hook); // D3D_RingBufferDeviceAllocate  // clos2-nx: Katamari sub_824DF3F0, twin of Shadow's 82C26338, 140 instructions, one match
 BANJO_RENUT_UNHOOKED_HOOK(sub_821FC318, AllocateInlineData_hook); // D3D_CDevice_AllocateInlineData  // clos2-nx: not hooked (unhooked in the base too)
 BANJO_RENUT_HOOK(sub_8268C660, D3DDevice_SetRingBufferParameters_hook); // D3DDevice_SetRingBufferParameters  // clos2-nx: Katamari sub_824E05E8, twin of Shadow's 82C27D78, 242 instructions, one match
+BANJO_RENUT_HOOK(sub_8268A2F0, D3DDevice_QueryBufferSpace_hook); // D3DDevice_QueryBufferSpace  // clos2-nx: the body that reads +13600 / +13920 (the recorded buffer), one caller 827D2054
 BANJO_RENUT_HOOK(sub_82687FB0, D3DDevice_Swap_hook); // D3DDevice_Swap  // clos2-nx: Katamari sub_824E8E90, twin of Shadow's 82C31290, 474 instructions, one match
 BANJO_RENUT_UNHOOKED_HOOK_SHARED(sub_82640818, D3DDevice_BeginCommandBuffer_hook); // D3DDevice_BeginCommandBuffer  // clos2-nx: not hooked (unhooked in the base too)
 BANJO_RENUT_UNHOOKED_HOOK(sub_82640DE8, D3DDevice_EndCommandBuffer_hook); // D3DDevice_EndCommandBuffer  // clos2-nx: not hooked (unhooked in the base too)
