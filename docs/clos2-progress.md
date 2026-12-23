@@ -21,3 +21,8 @@
 - 03:28 PC version built and linked. First boot: the intro movies; a null call in D3DDevice_QueryBufferSpace, now answered by the port.
 - 03:30 Second boot: title, brightness screen, saving, the menu book.
 - 03:35 First gameplay (the throne room and its tutorial) on the PC, 30 fps cap, every self-check at 0 differences.
+- 03:39 Switch version built (441 steps, no error) and linked for the emulator.
+- 03:43 First two Ryujinx starts: the game launched itself again after 14.5 s. The new caller log named its own check, `GetThreadPriority(m_hThread)==THREAD_PRIORITY_NORMAL` in CThread::Create: the kernel's answer was the Switch's priority. Fixed (`thread_query_guest_priority`, handoffs 04 and 05).
+- 03:47 Ryujinx: movies, title, menus, the opening scene, the throne room; about 30 fps at the 30 fps cap.
+- 03:50 First picture difference: a fan of light shafts around the throne room's door, strong in Ryujinx, faint on the PC. RenderDoc captures of both.
+- 04:08 The light shafts: RenderDoc on both sides; Ryujinx fills only the first of 32 slices of the game's noise volume. Not a port fault (notes, section 13).

@@ -7,7 +7,9 @@
                                                     pictures (one every 2 s) side by side in out/live.png
   play.py sheet [n]                                 the pictures alone
 Buttons: A B X Y LB RB LT RT START BACK UP DOWN LEFT RIGHT joined by +; the left stick < > ^ v, the camera ( ) [ ] (left,
-right, up, down); "-" is nothing. DA2_SD=<the emulator SD's da2-nx folder>: the emulator's pad and pictures instead.
+right, up, down); "-" is nothing. clos2-nx (2026-12-24): renut_vsync off, because with the
+PC's screen asleep every present takes 500 ms (3.8 fps).
+ DA2_SD=<the emulator SD's da2-nx folder>: the emulator's pad and pictures instead.
 """
 import os
 import pathlib
@@ -68,7 +70,7 @@ def start(name, seconds, extra):
     pad()
     given = {a.split('=')[0] for a in extra}
     keys = ['--audio_mute=true', '--window_start_minimized=false', '--fullscreen=false', '--log_file_writer=false',
-            f'--user_data_root={R / "out" / "pc_user"}', '--renut_gpu_backend=vulkan', '--nfsmw_captura_cada_s=2',
+            f'--user_data_root={R / "out" / "pc_user"}', '--renut_gpu_backend=vulkan', '--renut_vsync=false', '--nfsmw_captura_cada_s=2',
             '--nfsmw_captura_max=1000', '--input_script=99999:A', f'--game_data_root={R.parent / "game"}',
             f'--update_data_root={R.parent / "update"}']
     args = [str(PC / 'renut.exe'), f'--log_file={log}', f'--input_live_file={PAD}',

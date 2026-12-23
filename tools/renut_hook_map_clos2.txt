@@ -120,3 +120,4 @@ D3DDevice_SetVertexShaderConstantI  82681E70  the integers at the device, after 
 D3DDevice_SetPixelShaderConstantI  82681EC8  the pixel form
 D3DResource_GetDevice  82688A88  VdGlobalDevice, AddRef
 D3DDevice_BlockOnFence  8268AFD0  (fence): the global device, then CDevice::BlockOnFence 8268AEA0
+D3DDevice_QueryBufferSpace  8268A2F0  one caller (827D2054, statistics): the used and remaining bytes of the recording command buffer's allocator, which Renut never makes; answered 0 used, 2 MB left

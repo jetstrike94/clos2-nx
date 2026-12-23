@@ -17,7 +17,7 @@ $log = Join-Path $out "$Name.log"
 Remove-Item $log -ErrorAction SilentlyContinue
 $args = @("capture", "-d", $dir, "-c", (Join-Path $out "pc"), $exe,
           "--log_file=$log", "--audio_mute=true", "--window_start_minimized=false", "--fullscreen=false",
-          "--game_data_root=$Game", "--update_data_root=$(Split-Path $Game)/update", "--user_data_root=$root/$User", "--renut_gpu_backend=vulkan",
+          "--game_data_root=$Game", "--update_data_root=$(Split-Path $Game)/update", "--user_data_root=$root/$User", "--renut_gpu_backend=vulkan", "--renut_vsync=false",
           "--log_file_writer=false") + @($Extra -split ' ' | Where-Object { $_ })
 $args = @($args | ForEach-Object { if ($_ -match ' ' -and $_ -notmatch '^".*"$') { '"' + $_ + '"' } else { $_ } })
 # dmc4-nx (2026-12-18): RenderDoc's Vulkan layer named for this process only: where RenderDoc was never registered as an

@@ -121,3 +121,34 @@ defaults (on).
 - Before each Swap the game waits until `D3DDevice_GetSwapStatus` (82687A58) says that no swap is pending (827D28B8). On the 360
   the vertical blank interrupt counts the shown swaps at device + 0x4250. The port's Swap hook sets that word equal to the
   count of swaps asked for: the render thread's own limit on frames ahead paces the game.
+
+## 12. First boots (2026-12-24)
+
+- **PC:** `D3DDevice_QueryBufferSpace` (8268A2F0) reads the allocator of the command buffer being recorded. Renut makes none, so
+  the game called address 0 after its movies. Its only caller (827D2054) shows the numbers in a statistics page. The hook answers
+  0 bytes used and 2 MB left.
+- **Switch:** the game ended itself 14.5 s after its start, in `CThread::Create`'s own check
+  `GetThreadPriority(m_hThread)==THREAD_PRIORITY_NORMAL`. `KeQueryBasePriorityThread` gave the host thread's priority; it now
+  gives the increment the game set (`thread_query_guest_priority`, on).
+- A failed check of the game (`8225B760`) writes its text into a stack buffer, then launches `game:\\default.xex` again
+  (826A1DE0). `XamLoaderLaunchTitle` now logs its callers and that text: look for `[loader] text on its stack` first when the
+  game ends by itself.
+- The game plays its movies with its own Bink code, on both.
+- It says "highly recommended you install the game to the Xbox 360 Hard Drive" at the first start: it sees a disc. Not a fault.
+
+
+## 13. Light shafts stronger in Ryujinx: the emulator, not the port (RenderDoc, 2026-12-24)
+
+**Seen:** the light shafts of the throne room are about 1.3 to 2 times as bright in Ryujinx as on the PC, without their fine grain.
+**Draws:** the two shaft draws (1,968 and 2,004 vertices, vertex shader 87B8C869D9C492A2, pixel shader 9F2AD8946B09F1B4; PC event
+1245, emulator event 2989). Vertices, constants and the first texture are the same on both.
+**Cause:** the shader dims the shafts by `1 - noise x w`, the noise from a 32x32x32 volume texture of six mip levels that the game
+fills with random numbers. In Ryujinx slices 1 to 31 are zero (`tools/rdc_slices.py`): its copy engine ignores the slice number.
+The port sends the whole volume in one copy, which the console's engine takes. The base's workaround (fix 12,
+`sasrt_renut_deko3d_volume_as_array`) covers volumes of one level only.
+**So:** nothing to change. On the console, look at the shafts of the first room once: faint and grainy, as on the PC, is right.
+
+## 14. The PC build and a sleeping screen
+
+With the PC's screen asleep each present takes 500 ms: 3.8 fps, all of it in Swap's frames-ahead wait. The test scripts start the
+PC build with `renut_vsync` off (`tools/play.py`, `run_pc.ps1`, `run_pc_rdc.ps1`).
