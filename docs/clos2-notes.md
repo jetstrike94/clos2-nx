@@ -107,3 +107,17 @@ files are decoded by the game's own code (recompiled), at rates where Opus would
 
 tools/cc_exit_census.py: 18,276 indirect call sites, 16 read a register the exit bound calls dead, all of them r0 (the debug trap
 `twi 31,r0,22`, which only logs).
+
+Left out of the exit census are those traps (`twi 31,r0,22`, a debug service the port never runs); without them no register is
+read after an indirect call that the convention does not promise: 0 of 18,276 sites. The entry census says "none": no function
+reached through a pointer reads v0 or v32-v63 before writing it. `SASRT_REG_LIVENESS_EXIT_ABI` and `HOOKS_ABI` stay at their
+defaults (on).
+
+## 11. Frame pacing and the vertical blank
+
+- The game's own refresh interval is the word 82CCBAF8 (1 by default), taken from its settings "XBVSyncMode" (default 1) and
+  "XBVSyncTearing" (default 0) when the device is made (827D2940) and reset (827D30BC). There is also a "LimitFPS" setting
+  (827AF648: 0 by default, so off).
+- Before each Swap the game waits until `D3DDevice_GetSwapStatus` (82687A58) says that no swap is pending (827D28B8). On the 360
+  the vertical blank interrupt counts the shown swaps at device + 0x4250. The port's Swap hook sets that word equal to the
+  count of swaps asked for: the render thread's own limit on frames ahead paces the game.
