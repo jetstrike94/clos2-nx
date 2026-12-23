@@ -1,0 +1,87 @@
+# Lords of Shadow 2: what is not exact, counted on this game
+
+From one census run on the PC (`tools/cg13_census.ps1` with the porting prompt's keys): `out/pc_runs/census1`, 2026-12-24, 04:06 to
+04:31, 1,496 s of game time at a full 30 frames a second. Scenes: the title and menus, the throne room of the first chapter (its
+fights, the block, counter and feeding lessons, several deaths and reloads). **Nothing after the throne room is counted yet.**
+Switches: docs/off-by-default.md and the porting prompt's step 7. "Cleared" means the census allows it; "on" means built or set so.
+
+## Checks that must be 0
+
+| Check | Looked at | Differences |
+|---|---|---|
+| Delta layout guard | 32 looks, 4,096 marked groups, 471 changed | 0 unmarked; retired |
+| r1 mirror | 12,483,701,372 calls | 0 |
+| Stack forwards against the real load | 686,925,747 | 0 |
+| Call reload forwards against the real load | 8,648,374 | 0 |
+| Flush-mode checks proven redundant | 5,146,207,912 | 0 had to switch |
+| Loads folded to read-only constants | 1,884,472,351 | 0 |
+| Critical section owners from the PCR | 28,518,682 | 0 |
+
+The same checks in a second run (`prof1`, the profile run in the same room, about 30 minutes): r1 mirror 4.87 billion calls, stack
+forwards 274.6 million, call reload forwards 3.4 million at the time they were read: 0 differences.
+
+Merged vector loads, late forms, the elided stack stores and the poison race need builds of their own: see "Still to do".
+
+## One flush mode (CG-13, `BLUR_FPCR_ONE_MODE`, on in the Switch build)
+
+About 303,000 mode switches and 152,000 FPU regions a second. 103 of the first 105 windows met denormals: at most 3,330 regions and
+13 cold paths a second. Only three places in the game's own code made them (counts of those 105 windows); everything else in the list
+was the port's own check at the start:
+
+| Site | Regions | What it does with the value |
+|---|---|---|
+| sub_8223A130 | 1,699,371 (96.7 %) | the product of two 4x4 matrices: sums of products, stored for vector code |
+| sub_8227C080 | 43,784 | sine and cosine of angles into a rotation |
+| sub_82535758 | 347 | a step of the physics |
+
+The three were read in the code. None divides by the flushed value, takes a root of it or compares it, and what they store goes
+into vector multiplies, which flush denormals on the Xbox as well. **Verdict: keep the one flush mode.** Read from the code, not
+proven by a comparison of two runs.
+
+## The switches
+
+| Switch | Census (whole run) | Verdict |
+|---|---|---|
+| near-exact #1, signalling NaNs at float copy stores | 0 | cleared, not built |
+| #2, NaNs into float-to-integer conversions | 0 | cleared, not built |
+| #5, integer compares copying XER[SO] = 1 | 0 | cleared, not built |
+| #17, divisions by zero, INT_MIN / -1 | 0 | cleared, not built |
+| #41, float compares with a NaN | 0 | cleared, not built |
+| #42, vector max / min with a differing lane | 278,393 of 263,692,214 (0.1 %) | **off** |
+| #32, words written by guest compare-and-swaps | 144 words, 113 by one thread only | nothing decided |
+| Denormal flush of float copies (`REX_SSASR_PURE_FLUSH`) | 5,077,383 | **off** |
+| Relaxed floats (`SSASR_RELAXED_FLOATS`) | 8 of 5,036,809,178 single operations have an input that is not a single; for those 8 the relaxed result was the same | off: the user's decision. In this room it changes nothing |
+| FPSCR rounding mode | written 2,174 times, always to nearest | nothing to do |
+| `kernel_handle_lookup_striped` | about 2,800 to 3,400 lookups a second, 1 or 2 found the lock taken | on: census fine. Small effect at this rate |
+| `kernel_critsec_direct_futex` (Switch only) | 4 to 11 waits a second | off: under what it needs |
+| `thread_mutant_acquire_fast` | 0 to 6 mutant waits a second | off: under the 1,000 it needs |
+| `thread_event_pulse_exact` | 0 PulseEvent, 0 SignalObjectAndWait | off, nothing to act on |
+| `sasrt_gpu_skip_cull_both` | 0 pipelines cull both sides | not decided: one scene |
+| `renut_edram_stencil` | not live on the PC (deko3d only) | not decided |
+| `BLUR_NX_R1_ASSUME` | would raise the functions known to keep r1 from 27,688 to 52,165 | off: only `r1_local.py` reads that set, and its list is empty here, so it changes no code |
+| `BLUR_LOCALIZE_ABI_TRUST` | `python tools/abi_breakers.py`: 119 of 52,561 functions change a preserved register they did not save | **off**: the promise it trusts is not kept here |
+
+The cleared ones (#1, #2, #5, #17, #41) are cleared by one room. They stay unbuilt until later scenes are counted as well: a NaN that
+turns up in chapter 5 would be changed without anyone noticing. `BLUR_NX_ONLY` / `BLUR_NX_SKIP` build them one by one.
+
+## The log lines of steps 7 l and m
+
+| Line | Found | Verdict |
+|---|---|---|
+| "changed with no mark" (the device's chunks), "marked compare ... SetFVF's" | 0 | nothing to do |
+| "MmSetAddressProtect" (read-only requests) | 0 | `guest_readonly_as_readwrite` stays off |
+| "renut_fetch_spec_hi_fallback", surface epoch raises | 0 | nothing to do |
+| Vertex inputs or interpolators without a location | 0 | the colour switches stay off |
+| "thread on no core", spin locks with another thread's r13 | 0 | nothing to do |
+| Staged draws (N18) | 82,200 draws, 300 with a state tag, none alone | nothing to narrow |
+| Ring draw runs | 29,833 runs of 197,823 draws | as the base has it |
+| The device's threads | 1 device, 1 thread | `banjo_renut_deferred_chain` may be tried, with its verify |
+
+## Still to do
+
+| Check | State |
+|---|---|
+| Merged vector loads, late forms, elided stack stores (d) | need a check build (app/out/pc_check) |
+| The poison race (i) | needs the PC build of the second code pass |
+| Loose loop barriers, NaN signs (e, f: `SSASR_NON_EXACT`) | need a Switch build of their own |
+| Every scene after the throne room | not counted |

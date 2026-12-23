@@ -5,7 +5,7 @@ instruction (tools/natives_find.py, "found"), and that hold no address of their 
 Writes app/src/cpu/hot/sdk/clos2_library_natives.h (each source header's helpers and the chosen natives, the helpers in a
 namespace of this port's own, so two ports' helpers of one name do not meet) and app/src/cpu/hot/hand.txt. The
 sine's constants are this game's (read from its instructions; SINE below). Switches: katamari_sdk_natives_off's groups
-(1 C runtime, 2 maths, 32 Direct3D-side), the in-run A/B 661, and CMake RENUT_CLOS2_LIBRARY_NATIVES.
+(1 C runtime, 2 maths, 32 Direct3D-side).
 
   python tools/clos2_library_natives.py
 """

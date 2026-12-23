@@ -462,7 +462,7 @@ REXCVAR_DEFINE_STRING(banjo_renut_ui_follow_ps, "", "Banjo/Enhancements",
                       "copy to the front buffer's target). The draw must write the whole target. Empty (the default): "
                       "off. Katamari: 1A1FE07D0DD2A67A")
     .lifecycle(rex::cvar::Lifecycle::kInitOnly);
-REXCVAR_DEFINE_STRING(banjo_renut_smaa_after_ps, "981A6A58F2ABFA42", "Banjo/Enhancements",
+REXCVAR_DEFINE_STRING(banjo_renut_smaa_after_ps, "2704783DB3104059", "Banjo/Enhancements",
                       "banjo_renut_smaa: pixel shaders (16-digit hex hashes, comma separated) whose draw is the frame's "
                       "final composite; SMAA runs on its target right after it, once a frame. N&B: 981A6A58F2ABFA42, "
                       "the bloom and depth-of-field composite before the HUD (emulator trace of 2026-10-21)");

@@ -167,11 +167,21 @@ banjo_deko3d_eager_kicks = true
 # the renderer can tell by itself. The base's defaults stand for the threading keys and the log-decided keys until this game's
 # own census and gameplay logs.
 banjo_renut_smaa = true
+# clos2-nx (docs/clos2-notes.md section 15): the full-screen composite before the HUD.
+banjo_renut_smaa_after_ps = "2704783DB3104059"
+# From the threading census (docs/clos2-near-exact.md): lookups that found the lock taken, every second.
+kernel_handle_lookup_striped = true
+# Decided from this port's own logs (the porting prompt's step 5): the game records no D3D command buffers and no stream was
+# ever redeemed, so these three only cost. sasrt_gpu_skip_inert_draws stays on (800 to 2,500 draws skipped every 10 s).
+ultimate_renut_replay_inherit_same = false
+banjo_renut_tags_check = 256
+banjo_renut_stream_redeem = false
 banjo_renut_fur_shells_percent = 75
 banjo_renut_portrait_fur_shells_percent = 50
 banjo_renut_portrait_msaa_samples = 2
 banjo_renut_render_height_handheld = 720
-banjo_renut_render_height_docked = 1080
+# clos2-nx: the game's own 720 lines on the TV too (pixel-identical by default; the base's 1080 is a separate choice, not tested here).
+banjo_renut_render_height_docked = 720
 banjo_renut_display_height_docked = 1080
 banjo_renut_upscale_filter = 0
 banjo_renut_host_mips = false

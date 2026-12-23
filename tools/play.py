@@ -21,7 +21,7 @@ import time
 R = pathlib.Path(__file__).resolve().parent.parent
 SD = os.environ.get('DA2_SD')
 PC = R / 'app' / 'out' / os.environ.get('DA2_PC', 'pc')  # DA2_PC=pc_miss: another PC build folder
-PAD = pathlib.Path(SD) / 'live_pad.txt' if SD else R / 'out' / 'live_pad.txt'
+PAD = pathlib.Path(SD) / 'live_pad.txt' if SD else R / 'out' / f"live_pad{'_' + os.environ['DA2_PC'] if 'DA2_PC' in os.environ else ''}.txt"  # one pad a PC folder
 CAP = pathlib.Path(SD) / 'capturas' if SD else PC / 'capturas'
 BITS = dict(UP=1, DOWN=2, LEFT=4, RIGHT=8, START=0x10, BACK=0x20, LS=0x40, RS=0x80, LB=0x100, RB=0x200, A=0x1000, B=0x2000,
             X=0x4000, Y=0x8000)
@@ -57,7 +57,7 @@ def sheet(n):
     out = Image.new('RGB', (cols * 640, 361 * ((len(files) + cols - 1) // cols or 1)))
     for i, f in enumerate(files):
         out.paste(Image.open(f).convert('RGB').resize((639, 360)), ((i % cols) * 640, (i // cols) * 361))
-    out.save(R / 'out' / 'live.png')
+    out.save(R / 'out' / (f"live_{os.environ['DA2_PC']}.png" if 'DA2_PC' in os.environ else 'live.png'))
     print([f.name for f in files])
 
 

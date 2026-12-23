@@ -1,2 +1,27 @@
-# clos2-nx: polymorphic indirect call sites without the one-entry cache (tools/indirect_no_cache.py). Katamari's
-# taken out (2026-12-24). <function> <site>  # calls, busiest target's share
+# renut-ultimate (game-code idea 72, tools/indirect_no_cache.py): the polymorphic indirect call sites of a PC
+# census (indirect_throne.txt; at least 100000 calls, the busiest target under 0.5 of them): tools/indirect_calls.py writes them
+# without the one-entry site cache. <function> <site>  # calls, busiest target's share
+828FEB48 0  # 88715507 calls, 12.9 %
+828FEDA8 0  # 59143514 calls, 19.0 %
+828FEF60 0  # 14758473 calls, 13.0 %
+827CA2D8 1  # 13228578 calls, 2.6 %
+8294A730 0  # 9680173 calls, 7.1 %
+826E5E50 0  # 9478839 calls, 48.2 %
+823E94E0 0  # 3044276 calls, 17.7 %
+82265018 0  # 2646140 calls, 5.2 %
+8285CF60 0  # 2529706 calls, 49.5 %
+828FDBF8 0  # 1890237 calls, 1.6 %
+82264BB0 1000  # 1599470 calls, 14.2 %
+82265438 1000  # 1082333 calls, 0.3 %
+827C6BD8 4  # 986003 calls, 31.0 %
+82318D18 0  # 727593 calls, 7.3 %
+82B90268 2  # 574431 calls, 33.5 %
+82675190 1  # 525404 calls, 3.8 %
+82265388 1000  # 476850 calls, 0.1 %
+823E8548 4  # 417848 calls, 24.6 %
+82264EF8 0  # 394496 calls, 5.9 %
+82264C40 1000  # 319840 calls, 0.1 %
+827C6BD8 1  # 309201 calls, 11.0 %
+828A2768 0  # 255013 calls, 0.3 %
+823E8548 1  # 212138 calls, 35.4 %
+82264D28 1000  # 138477 calls, 0.0 %

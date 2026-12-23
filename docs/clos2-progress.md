@@ -26,3 +26,6 @@
 - 03:47 Ryujinx: movies, title, menus, the opening scene, the throne room; about 30 fps at the 30 fps cap.
 - 03:50 First picture difference: a fan of light shafts around the throne room's door, strong in Ryujinx, faint on the PC. RenderDoc captures of both.
 - 04:08 The light shafts: RenderDoc on both sides; Ryujinx fills only the first of 32 slices of the game's noise volume. Not a port fault (notes, section 13).
+- 04:23 Second code pass started: 1,362 machine copies chosen from this game's own profile, 22 library natives with memcpy and memset, the first promotions of indirect calls.
+- 04:31 Census run ended (25 minutes in the throne room): every self-check at 0 differences, no NaN anywhere, one flush mode stays on (docs/clos2-near-exact.md).
+- 04:45 Renderer settings the logs decide are written in (notes, section 15).

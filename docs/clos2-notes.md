@@ -152,3 +152,27 @@ The port sends the whole volume in one copy, which the console's engine takes. T
 
 With the PC's screen asleep each present takes 500 ms: 3.8 fps, all of it in Swap's frames-ahead wait. The test scripts start the
 PC build with `renut_vsync` off (`tools/play.py`, `run_pc.ps1`, `run_pc_rdc.ps1`).
+
+## 15. Settings the logs of the first room decide (2026-12-24)
+
+- **The frame's end** (`banjo_renut_diag_draw_log_s`, frame 2518 in the throne room): motion pass, motion blur, bloom, light shafts,
+  then the final composite, a full-screen draw with pixel shader **2704783DB3104059**, then the HUD (588F9351EA802D51), two overlays
+  and the last copy (3CE60B3347AEC370). `banjo_renut_smaa_after_ps` names the composite, so SMAA runs before the HUD.
+  The game has no anti-aliasing of its own; SMAA is on because the base has it on.
+- **720 lines on the TV as well:** with the composite named, the base would draw gameplay at 1080 lines when docked. This port keeps
+  the game's own 720 (`banjo_renut_render_height_docked = 720`) until a console test says otherwise.
+- **Command buffers:** the game records none, so `ultimate_renut_replay_inherit_same = false` and `banjo_renut_tags_check = 256`
+  save their checks. No stream was redeemed: `banjo_renut_stream_redeem = false`.
+- `sasrt_gpu_skip_inert_draws` stays on: it left out 841 to 2,528 draws every 10 s.
+- **The controller** is read first on the thread that swaps (300 of 300 frames), so `banjo_late_input` stays on.
+- **XMA frame cache:** 92.3 % of the frames came from the cache over 25 minutes (17,080 of 18,496) with its 24 MB full and 1,425
+  frames thrown out. 84 % in the first 15 minutes. Enough as it is.
+- **Sound:** all six channels carry sound (speaker configuration 00010001).
+
+## 16. Playing the first room by script
+
+`tools/play.py` presses buttons and collects pictures; with `DA2_PC=<folder under app/out>` it drives a second copy of the program.
+From the title: START, A, A, A, wait 14 s, START reaches the block lesson of the throne room's checkpoint. Holding LT answers it; the
+counter lesson wants a block just before the hit, then X four to six times at an easy pace. `tools/pc_mem.py PID` finds and holds
+a value in this port's own running game: the scripted fights keep Dracula's health full so that long runs do not end on the death page.
+It is a test tool; nothing of it is in the port.
