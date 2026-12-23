@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""clos2-nx (2026-12-22): the hand-written natives of natives/ whose original is this game's function, instruction for
+"""clos2-nx (2026-12-24, da2-nx's): the hand-written natives of natives/ whose original is this game's function, instruction for
 instruction (tools/natives_find.py, "found"), and that hold no address of their own game and call no guest function.
 
 Writes app/src/cpu/hot/sdk/clos2_library_natives.h (each source header's helpers and the chosen natives, the helpers in a
@@ -18,33 +18,33 @@ N = ROOT / 'natives'
 HOT = ROOT / 'app' / 'src' / 'cpu' / 'hot'
 # here -> (the native, its header, the switch's group, what it is)
 PICK = [
-    ('82AD8E00', '828DAF50', 'pgr4/sdk/pgr4_sdk_crt_natives.h', 0, 'strchr'),
-    ('82AE04D0', '828DB010', 'pgr4/sdk/pgr4_sdk_crt_natives.h', 0, 'strrchr'),
-    ('82ADDB90', '828DAF00', 'pgr4/sdk/pgr4_sdk_crt_natives.h', 0, 'strncmp'),
-    ('82ADE110', '828DB550', 'pgr4/sdk/pgr4_sdk_crt_natives.h', 0, '_stricmp'),
-    ('82AD7D40', '828DBF18', 'pgr4/sdk/pgr4_sdk_crt_natives.h', 0, 'wcslen'),
-    ('82AD5E20', '828F4E30', 'pgr4/sdk/pgr4_sdk_crt_natives.h', 0, 'mbtowc of the C locale'),
-    ('82AE02B0', '828E1A00', 'pgr4/sdk/pgr4_sdk_crt_natives.h', 0, 'control word translation'),
-    ('82AE73C8', '828E59B0', 'pgr4/sdk/pgr4_sdk_crt_natives.h', 0, 'frexp exponent'),
-    ('82AE7FB8', '828E6218', 'pgr4/sdk/pgr4_sdk_crt_natives.h', 0, 'status word to code'),
-    ('82AEC1E0', '828F2EA8', 'pgr4/sdk/pgr4_sdk_crt_natives.h', 0, 'wide digit value'),
-    ('82C8A300', '828E2C00', 'pgr4/sdk/pgr4_sdk_crt_natives.h', 0, 'memcmp'),
-    ('82AD9F80', '8247B9F0', 'pgr3/sdk/pgr3_sdk_crt_natives.h', 0, 'memchr'),
-    ('82ADB398', '8247E650', 'pgr3/sdk/pgr3_sdk_crt_natives.h', 0, 'wcsncmp'),
-    ('82ADD7E0', '82479D88', 'pgr3/sdk/pgr3_sdk_crt_natives.h', 0, '_fpclass'),
-    ('82AEE7A0', '82486E80', 'pgr3/sdk/pgr3_sdk_crt_natives.h', 0, 'round to nearest even'),
-    ('82AD93E0', '8247A2A0', 'pgr3/sdk/pgr3_sdk_math_natives.h', 1, "pow's integer classifier"),
-    ('82AFB1E0', '826B33B0', 'pgr4/sdk/pgr4_sdk_d3d_natives.h', 5, 'SetLastError'),
-    ('82AFB610', '826B2310', 'pgr4/sdk/pgr4_sdk_d3d_natives.h', 5, '128-byte chunk copy, aligned source'),
-    ('82AFB934', '826B2634', 'pgr4/sdk/pgr4_sdk_d3d_natives.h', 5, '128-byte chunk copy, any source'),
-    ('82AFC6B0', '823C7E70', 'pgr3/sdk/pgr3_sdk_d3d_natives.h', 5, '128-byte chunk copy, unaligned source'),
-    ('82676E98', '823E9A68', 'pgr3/sdk/pgr3_sdk_d3d_natives.h', 5, 'descriptor byte swap'),
-    ('82AD9220', '82954478', 'blur/blur_hand_natives_jq012.h', 1, 'sine'),
+    ('82958610', '828DAF50', 'pgr4/sdk/pgr4_sdk_crt_natives.h', 0, 'strchr'),
+    ('82958D80', '828DB010', 'pgr4/sdk/pgr4_sdk_crt_natives.h', 0, 'strrchr'),
+    ('82958410', '828DAF00', 'pgr4/sdk/pgr4_sdk_crt_natives.h', 0, 'strncmp'),
+    ('829601E0', '828DB550', 'pgr4/sdk/pgr4_sdk_crt_natives.h', 0, '_stricmp'),
+    ('8295EB80', '828DBF18', 'pgr4/sdk/pgr4_sdk_crt_natives.h', 0, 'wcslen'),
+    ('82975728', '828F4E30', 'pgr4/sdk/pgr4_sdk_crt_natives.h', 0, 'mbtowc of the C locale'),
+    ('8295E328', '828E1A00', 'pgr4/sdk/pgr4_sdk_crt_natives.h', 0, 'control word translation'),
+    ('829637A0', '828E59B0', 'pgr4/sdk/pgr4_sdk_crt_natives.h', 0, 'frexp exponent'),
+    ('82964060', '828E6218', 'pgr4/sdk/pgr4_sdk_crt_natives.h', 0, 'status word to code'),
+    ('82BC4AE0', '828E2C00', 'pgr4/sdk/pgr4_sdk_crt_natives.h', 0, 'memcmp'),
+    ('8295F340', '8247B9F0', 'pgr3/sdk/pgr3_sdk_crt_natives.h', 0, 'memchr'),
+    ('8295BC30', '82479D88', 'pgr3/sdk/pgr3_sdk_crt_natives.h', 0, '_fpclass'),
+    ('82963970', '82486E80', 'pgr3/sdk/pgr3_sdk_crt_natives.h', 0, 'round to nearest even'),
+    ('8295B480', '8247A2A0', 'pgr3/sdk/pgr3_sdk_math_natives.h', 1, "pow's integer classifier"),
+    ('826A41E0', '826B33B0', 'pgr4/sdk/pgr4_sdk_d3d_natives.h', 5, 'SetLastError'),
+    ('826A49B0', '826B2310', 'pgr4/sdk/pgr4_sdk_d3d_natives.h', 5, '128-byte chunk copy, aligned source'),
+    ('826A4CD4', '826B2634', 'pgr4/sdk/pgr4_sdk_d3d_natives.h', 5, '128-byte chunk copy, any source'),
+    ('826A51A0', '826B2B00', 'pgr4/sdk/pgr4_sdk_d3d_natives.h', 5, '128-byte chunk copy, aligned source, dcbz of the destination'),
+    ('826A5530', '826B2E90', 'pgr4/sdk/pgr4_sdk_d3d_natives.h', 5, '128-byte chunk copy, any source, dcbz of the destination'),
+    ('826A5A50', '823C7E70', 'pgr3/sdk/pgr3_sdk_d3d_natives.h', 5, '128-byte chunk copy, unaligned source'),
+    ('8297CFB8', '823E9A68', 'pgr3/sdk/pgr3_sdk_d3d_natives.h', 5, 'descriptor byte swap'),
+    ('829579A8', '82954478', 'blur/blur_hand_natives_jq012.h', 1, 'sine'),
 ]
 # Natives already in banjo_hand_natives.h: only a line in hand.txt.
-BASE = [('82AD7F50', '82C111C0', 'r3', 'memcpy (the large blocks)'), ('82AD8AC0', '827E7A40', '', 'memset')]
-# Blur's sine: its table, its 1.0 and its "too large" answer, and where this game has them (82AD922C-82AD92EC).
-SINE = {'0x82C40200u': '0x82D3C668u', '0x82005090u': '0x82000CD8u', '0x82C40908u': '0x82D3CE10u'}
+BASE = [('82957E60', '82C111C0', 'r3', 'memcpy (the large blocks)'), ('82957470', '827E7A40', '', 'memset')]
+# Blur's sine: its table, its 1.0 and its "too large" answer, and where this game has them (829579B4-82957A74).
+SINE = {'0x82C40200u': '0x82CCD520u', '0x82005090u': '0x8200DF80u', '0x82C40908u': '0x82CCDC50u'}
 
 
 def blocks(text):

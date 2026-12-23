@@ -22,8 +22,8 @@ param([string]$Name = "package", [string]$Build = "app\out\switch", [string]$Not
       [string]$Dlc = "", [switch]$FourCore, [string]$Guard = "")
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
-$free = (Get-PSDrive D).Free / 1GB
-if ($free -lt 2) { throw ("D: has {0:N1} GB free: not packaging (the request: stop and say so)" -f $free) }
+$free = (Get-PSDrive ($root.Substring(0,1))).Free / 1GB
+if ($free -lt 2) { throw ("$($root.Substring(0,1)): has {0:N1} GB free: not packaging (the request: stop and say so)" -f $free) }
 $b = Join-Path $root $Build
 $nro = Join-Path $b "renut.nro"
 $elf = Join-Path $b "renut"
@@ -57,17 +57,15 @@ if ($Guard) {
 }
 if ($GameRoot) {
     $need = ((Get-ChildItem $GameRoot -Recurse -File | Measure-Object -Sum Length).Sum + 1GB) / 1GB
-    if ((Get-PSDrive D).Free / 1GB -lt $need) { throw ("D: has too little space for the game files ({0:N1} GB needed)" -f $need) }
+    if ((Get-PSDrive ($root.Substring(0,1))).Free / 1GB -lt $need) { throw ("$($root.Substring(0,1)): has too little space for the game files ({0:N1} GB needed)" -f $need) }
     & robocopy $GameRoot (Join-Path $sd "game_root") /E /NFL /NDL /NJH /NJS /NP | Out-Null
     if ($LASTEXITCODE -ge 8) { throw "robocopy of the game files failed ($LASTEXITCODE)" }
 } else {
     Set-Content -Path (Join-Path $sd "game_root\PUT_YOUR_GAME_FILES_HERE.txt") -Encoding ascii -Value `
-        "Extract your own Castlevania: Lords of Shadow 2 disc here: default.xex, addins/, modules/, packages/ (and default.xexp from the title update) (README.txt)."
+        "Extract your own Castlevania: Lords of Shadow 2 disc here: default.xex, Data00.packed, Data01.packed, Music.packed, English.packed, Video/ (and default.xexp from the title update) (README.txt)."
 }
 New-Item -ItemType Directory -Force (Join-Path $sd "dlc") | Out-Null
-New-Item -ItemType Directory -Force (Join-Path $sd "update") | Out-Null
-Set-Content -Path (Join-Path $sd "update\PUT_THE_TITLE_UPDATE_HERE.txt") -Encoding ascii -Value `
-    "The title update's addins/, modules/ and packages/ here (its default.xexp goes to game_root)."
+# This title update is its default.xexp alone: no update folder.
 if ($Dlc) {
     Copy-Item (Join-Path $Dlc "*") (Join-Path $sd "dlc") -Force
 } else {

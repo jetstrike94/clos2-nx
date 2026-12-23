@@ -67,3 +67,22 @@ A base handoff patch carried Dragon Age II's numbers into `render/draw.h` (0x2EA
 645 Bink 1 files in game and dlc: 496 at 1280x720 15 fps without sound, 137 at 512x384 30 fps marked grayscale (flags 0x20000), the
 rest 25-30 fps with sound. The decoder is linked in (BINK section); its plane decoder's caller is 82C93270, where
 `app/src/cpu/clos2_bink_ffmpeg.cpp` can put FFmpeg's decoder. Off by default until both decoders' pictures are compared.
+
+## 7. The archives and the shaders (2026-12-24)
+
+- `.packed` archives (magic BFPK, tools/clos2_packed.py): kind 0 stored, kind 1 one zlib stream a file, kind 2 zlib in 64 KB blocks.
+  Data00 (51,937 files) is kind 2, Music and English kind 0. The game's data is already compressed on the disc: packing it again saves nothing.
+- The compiled shaders are files of Data00: `bmp/vsh/psb/**.x360.psb` (6,333) and `bmp/vsh/vsb/**.x360.vsb` (1,385), a short header and one
+  0x102A11xx container at an odd offset. tools/clos2_shader_dump.py writes them to app/shaders: **871 vertex, 4,947 pixel**. A scan
+  of every other file of every archive, the loose files, the DLC and the executable's image finds no more.
+- The DLC's Data00 holds the same 7,718 files; one differs, `rendertarget/hdrcolorgrading.0532937b` (ps_927257E4CE12FC46): with the DLC
+  the game's final colour grading is another shader. The installer has to read that one from the DLC's package.
+- tools/clos2_shader_files.py lists where each is (offset, size, hash) for the installer.
+- The executable links D3DX's HLSL compiler: whether it compiles anything at run time shows in the first runs' logs.
+
+## 8. Resource memory and the controller (2026-12-24)
+
+- The game's XMemAlloc (82257BC0) serves Direct3D's 18 allocation calls from a pool of 206 MiB of physical memory made at the start (82257AB0).
+  Renut's resources come from it too and go back to its XMemFree 82257D20 (`clos2_resource_memory_from_game`, on): the pool has room for
+  them, the kernel's heap may not.
+- XInputGetState (826A2CF8) is called at 82498400 and 82498A54 only.
