@@ -86,3 +86,24 @@ rest 25-30 fps with sound. The decoder is linked in (BINK section); its plane de
   Renut's resources come from it too and go back to its XMemFree 82257D20 (`clos2_resource_memory_from_game`, on): the pool has room for
   them, the kernel's heap may not.
 - XInputGetState (826A2CF8) is called at 82498400 and 82498A54 only.
+
+## 9. Movies and sound, measured (2026-12-24)
+
+tools/clos2_bink_census.py reads every Bink header and frame table: 645 files, 1,089.8 MB, 1,280 s of play, of which 18.8 MB sound.
+
+| Files | Shape | Size | Video rate |
+|---|---|---|---|
+| DarkBook, Trailer, 1_09_00_TV, Dragon, MercurySteam | 1280x720, 30 fps, 48 kHz sound | 669 MB | 8 to 20 Mbit/s |
+| Credits | 1280x720, 24 fps, no sound | 152 MB | 14.7 Mbit/s |
+| 0_08_* (4) | 1280x720, 25 fps, three sound tracks | 158 MB | 16.5 Mbit/s |
+| Artwork (400) and the DLC's (96) | 1280x720, one second-long still each | 65 MB | 15.7 Mbit/s |
+| Skills (95) and the DLC's (42) | 512x384, 30 fps, grayscale flag | 43 MB | 0.7 Mbit/s |
+
+Sound: Music.packed is 107 Vorbis files, 282 MB, 130-140 kbit/s stereo; English.packed 100 Vorbis files, 6.7 MB; Data00 holds 1,295
+more Vorbis files (99.5 MB, 5-6 % of them stereo at 130-146 kbit/s) and 8,731 mono XMA files (281 MB, 32 and 44.1 kHz). The Vorbis
+files are decoded by the game's own code (recompiled), at rates where Opus would save little for a second loss of quality: left alone.
+
+## 10. Calling convention (2026-12-24, on the raw generated code)
+
+tools/cc_exit_census.py: 18,276 indirect call sites, 16 read a register the exit bound calls dead, all of them r0 (the debug trap
+`twi 31,r0,22`, which only logs).
