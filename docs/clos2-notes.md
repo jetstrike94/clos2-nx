@@ -204,7 +204,7 @@ The page's installer therefore copies the archives and movies as they are.
 | Run | Scenes | Copies reached | Calls compared | Differences |
 |---|---|---|---|---|
 | verify1 | title to the throne room's fights, 14 minutes | 1,358 of 1,362 | 240,008,793 | 3 functions, below |
-| verify2, with `banjo_hot_guard_patience = 500` and the counters under the guard's lock | the same way, then the DLC | 1,342 of 1,362 when last read | 198,563,718 | 1 (the sine's slots); 15 more went away when made again |
+| verify2, with `banjo_hot_guard_patience = 500` and the counters under the guard's lock | the same way, then the DLC's courtyard | 1,352 of 1,362 | 526,239,602 | 1 (the sine's slots); 53 more went away when made again |
 
 | Function | What differed | Why it is harmless |
 |---|---|---|
@@ -238,3 +238,38 @@ room's fight (the search used these) and one in the DLC's courtyard (the test, w
   (828B67C0 alone 4,687): 1,462 bulk copies.
 - Counted runs of both scenes added up (`out/hot_counts_both.txt`): 2,099 functions entered, 163,578 instructions executed.
 - Indirect calls of the courtyard merged: 359 promoted sites became 566 (44 targets added to old sites).
+
+**Poison run of the second pass** (`banjo_hot_poison_dead`: every register a copy calls dead after its return is filled with garbage):
+15 minutes, the throne room's fights and the DLC's courtyard: no fault, no difference seen in the pictures.
+
+## 22. The library's hand-written natives: 56 offered, 27 in
+
+`tools/natives_find.py` (`out/natives_find.txt`) found 56 of this game's functions in the natives library: 30 the same instruction for
+instruction, 26 more to be checked by hand.
+
+**In: 27** (`app/src/cpu/hot/hand.txt`, written by `tools/clos2_library_natives.py`): memcpy, memset; 13 more of the C runtime (strchr,
+strrchr, strncmp, _stricmp, wcslen, mbtowc, memcmp, memchr, _fpclass, frexp's exponent, rounding, two control and status word
+translations); pow's classifier and the sine, with this game's constants; SetLastError; the five 128-byte block copies and the
+descriptor's byte swap. **From the third code pass on, also:**
+- Direct3D's two shader-constant writers (82681C00, 82681CD8): 949 and 368 samples of the PC profiles. They had machine copies.
+- **exp** (8295E0E0, from Blur): 3.6 to 4.0 % of an audio thread in the PC profiles, 891 samples. The original writes a double to the
+  stack and reads half words of it back, three times, which the A57 cannot forward; the native keeps all of it in registers. Its
+  table is at 82CCDB30 here. Blur's memo of recent arguments (an option of its own there) is left out.
+
+**Not in: 29**
+
+| Functions | Samples in the three PC profiles | Why not |
+|---|---|---|
+| 82958CC0 memmove | 0.1 % of a thread | Its forward case jumps to memcpy, which is native; the library's native declines the backward case. Machine copy kept |
+| 82690680 Direct3D's state flush | none | Our renderer draws without it |
+| 829582E8 a second memcpy, by words | 1 in three windows | Nothing to gain |
+| 10 wrappers (823CCDF0, 824A48D8, 824A7328, 824D7788, 8261EC38, 826396D8, 8263AAE8, 827D02F0, 828A1950, 828A5D18) | none of their own | They call one function and return; the library's calls a function of Project Gotham Racing 3 |
+| 5 constructors (829572D0, 8299C7D8, 8299C828, 82B609A0, 82B64C48), 8264D4D8 delete | none | They hold another game's table address or call its functions |
+| 6 of XAudio's glue (826E42F8, 826E8EC0, 8278C028, 82A4D608, 82A4D630, 82BC1000) | 82BC1000: 5; the others none | 4 to 24 instructions each |
+| 8295E7F0, 829629F0, 82973088 (C runtime), 82B80C30 (from Ketsui) | 82973088: a few, already inlined | Nothing to gain |
+
+This is about the two scenes profiled so far; look again with the console's profile.
+
+**Two traps met here.** The base has two memsets under different names (`n_827E7A40` calls `n_82C116F0`): the second was taken for
+memmove for a minute, and found by reading its code before anything was built. And the third column of `out/hot_counts_both.txt` is
+not a number of calls: by it exp looked like four calls. The sampled profile is what says how much a function takes.

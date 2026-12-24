@@ -37,3 +37,7 @@
 - 05:31 Counted runs of both scenes. 05:40 Prefetch rules found (11), silent stores (12); run-ahead rules not worth it (notes, section 20).
 - 05:38 Self-check of the second pass: 240 million calls compared, 1,358 of 1,362 copies reached, three known harmless differences (notes, section 19).
 - 05:51 Third code pass started: 1,462 copies, 566 promoted indirect calls, this game's own memory rules.
+- 05:56 Installer page rehearsed whole in Node with the first pass's program and without the DLC: it called the game incomplete (the release tool dropped the DLC record's marks). Fixed (installer commit "The release tool keeps a DLC record's marks"), run again: 5,817 shaders, 6,690 variants, 926 s; the zip's 513 game files checked byte for byte. Its zip was deleted again (4.6 GB of game data).
+- 06:01 The second pass's checks ended: 526 million calls compared in both scenes, one known difference; 15 minutes of poison in both scenes, no fault.
+- 06:05 The library's natives counted out (notes section 22): exp and the two shader-constant writers added to the third pass before its copies were made: 27 of 56 in.
+- 06:07 Census of the DLC's courtyard started (`out/pc_runs/census2`); Alucard crosses to the tower as a bat swarm and climbs: new ground.

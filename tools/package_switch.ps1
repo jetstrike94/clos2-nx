@@ -62,7 +62,7 @@ if ($GameRoot) {
     if ($LASTEXITCODE -ge 8) { throw "robocopy of the game files failed ($LASTEXITCODE)" }
 } else {
     Set-Content -Path (Join-Path $sd "game_root\PUT_YOUR_GAME_FILES_HERE.txt") -Encoding ascii -Value `
-        "Extract your own Castlevania: Lords of Shadow 2 disc here: default.xex, Data00.packed, Data01.packed, Music.packed, English.packed, Video/ (and default.xexp from the title update) (README.txt)."
+        "Extract your own Castlevania: Lords of Shadow 2 disc here: default.xex, Data00.packed, Data01.packed, Music.packed, English.packed, Video/ and default.xexp from the title update (see README.txt)."
 }
 New-Item -ItemType Directory -Force (Join-Path $sd "dlc") | Out-Null
 # This title update is its default.xexp alone: no update folder.
@@ -70,7 +70,7 @@ if ($Dlc) {
     Copy-Item (Join-Path $Dlc "*") (Join-Path $sd "dlc") -Force
 } else {
     Set-Content -Path (Join-Path $sd "dlc\PUT_THE_DLC_PACKAGES_HERE.txt") -Encoding ascii -Value `
-        "Optional: Castlevania: Lords of Shadow 2's DLC packages (Xbox 360 LIVE files, content type 2) here; installed at the first start."
+        "Optional: Castlevania: Lords of Shadow 2's DLC packages (Xbox 360 LIVE files, content type 2) here. The program reads them where they are."
 }
 if ($FourCore) {
     $npdm = Join-Path $out "COPY_TO_SD_ROOT\atmosphere\contents\05D6EA1333487100\exefs"

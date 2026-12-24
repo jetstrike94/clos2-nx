@@ -40,11 +40,18 @@ PICK = [
     ('826A5A50', '823C7E70', 'pgr3/sdk/pgr3_sdk_d3d_natives.h', 5, '128-byte chunk copy, unaligned source'),
     ('8297CFB8', '823E9A68', 'pgr3/sdk/pgr3_sdk_d3d_natives.h', 5, 'descriptor byte swap'),
     ('829579A8', '82954478', 'blur/blur_hand_natives_jq012.h', 1, 'sine'),
+    ('8295E0E0', '82954F28', 'blur/blur_hand_natives_batch2.h', 1, 'exp'),
 ]
 # Natives already in banjo_hand_natives.h: only a line in hand.txt.
-BASE = [('82957E60', '82C111C0', 'r3', 'memcpy (the large blocks)'), ('82957470', '827E7A40', '', 'memset')]
+BASE = [('82957E60', '82C111C0', 'r3', 'memcpy (the large blocks)'), ('82957470', '827E7A40', '', 'memset'),
+        ('82681C00', '821FE108', '', 'SetVertexShaderConstantF (the float constants\' writer)'),
+        ('82681CD8', '821FE230', '', 'SetPixelShaderConstantF (the float constants\' writer)')]
 # Blur's sine: its table, its 1.0 and its "too large" answer, and where this game has them (829579B4-82957A74).
 SINE = {'0x82C40200u': '0x82CCD520u', '0x82005090u': '0x8200DF80u', '0x82C40908u': '0x82CCDC50u'}
+# Blur's exp: its table of constants (here 8295E0E0-E0E4: 709.78, -708.40, infinity, 1 / ln 2, ...), and its memo of recent
+# arguments (a near-exact option of Blur's, with a counter of its own) left out.
+EXP = {'0x82C40350u': '0x82CCDB30u', 'if (blur_nx_exp_memo) {': 'if constexpr (false) {', 'REX_NX_CENSUS(31);': '',
+       'REX_NX_CENSUS(32);': ''}
 
 
 def blocks(text):
@@ -93,6 +100,10 @@ def main():
         text = (N / header).read_text(encoding='utf-8')
         if 'jq012' in header:
             for a, b in SINE.items():
+                assert a in text, a
+                text = text.replace(a, b)
+        if 'batch2' in header:
+            for a, b in EXP.items():
                 assert a in text, a
                 text = text.replace(a, b)
         bl = blocks(text)

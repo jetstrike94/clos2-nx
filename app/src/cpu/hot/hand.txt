@@ -4,6 +4,8 @@
 # game's, instruction for instruction. New ones only from a console profile (docs/optimising-functions.md).
 82957E60 id=82C111C0 exact=r3   # memcpy (the large blocks)
 82957470 id=827E7A40   # memset
+82681C00 id=821FE108   # SetVertexShaderConstantF (the float constants' writer)
+82681CD8 id=821FE230   # SetPixelShaderConstantF (the float constants' writer)
 82958610 exact=r3,r6   # strchr (natives/pgr4/sdk/pgr4_sdk_crt_natives.h, 828DAF50)
 82958D80 exact=r3   # strrchr (natives/pgr4/sdk/pgr4_sdk_crt_natives.h, 828DB010)
 82958410 exact=r3   # strncmp (natives/pgr4/sdk/pgr4_sdk_crt_natives.h, 828DAF00)
@@ -26,3 +28,4 @@
 826A5A50 exact=r3,r4,r5,r6,r7,r8,r9,r10   # 128-byte chunk copy, unaligned source (natives/pgr3/sdk/pgr3_sdk_d3d_natives.h, 823C7E70)
 8297CFB8 exact=r1   # descriptor byte swap (natives/pgr3/sdk/pgr3_sdk_d3d_natives.h, 823E9A68)
 829579A8 exact=f1   # sine (natives/blur/blur_hand_natives_jq012.h, 82954478)
+8295E0E0 exact=f1   # exp (natives/blur/blur_hand_natives_batch2.h, 82954F28)

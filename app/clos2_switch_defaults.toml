@@ -163,9 +163,7 @@ banjo_deko3d_gpr32 = false
 banjo_deko3d_light_branch = false
 banjo_deko3d_skin_once = true
 banjo_deko3d_eager_kicks = true
-# clos2-nx: the pass SMAA follows is not found yet (docs/clos2-notes.md, "Defaults to settle"); empty = after the last scene pass
-# the renderer can tell by itself. The base's defaults stand for the threading keys and the log-decided keys until this game's
-# own census and gameplay logs.
+# SMAA is not the game's own picture (it has no anti-aliasing): the base's default, the menu's edge smoothing rows switch it off.
 banjo_renut_smaa = true
 # clos2-nx (docs/clos2-notes.md section 15): the full-screen composite before the HUD.
 banjo_renut_smaa_after_ps = "2704783DB3104059"

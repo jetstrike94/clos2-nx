@@ -2036,3 +2036,170 @@ template <class S>
 }  // namespace n_829579A8
 }  // namespace banjo::hand
 
+// ---- natives/blur/blur_hand_natives_batch2.h
+namespace banjo::hand {
+namespace clos2_blur_b2 {
+
+[[gnu::always_inline]] inline uint32_t Ld32(const uint8_t* p) {
+  uint32_t v;
+  std::memcpy(&v, p, 4);
+  return __builtin_bswap32(v);
+}
+[[gnu::always_inline]] inline uint64_t Ld64(const uint8_t* p) {
+  uint64_t v;
+  std::memcpy(&v, p, 8);
+  return __builtin_bswap64(v);
+}
+[[gnu::always_inline]] inline void St32(uint8_t* p, uint32_t v) {
+  v = __builtin_bswap32(v);
+  std::memcpy(p, &v, 4);
+}
+[[gnu::always_inline]] inline void St64(uint8_t* p, uint64_t v) {
+  v = __builtin_bswap64(v);
+  std::memcpy(p, &v, 8);
+}
+[[gnu::always_inline]] inline double D64(uint64_t b) {
+  double d;
+  std::memcpy(&d, &b, 8);
+  return d;
+}
+[[gnu::always_inline]] inline uint64_t U64(double d) {
+  uint64_t b;
+  std::memcpy(&b, &d, 8);
+  return b;
+}
+[[gnu::always_inline]] inline float F32(uint32_t b) {
+  float f;
+  std::memcpy(&f, &b, 4);
+  return f;
+}
+[[gnu::always_inline]] inline uint32_t U32(float f) {
+  uint32_t b;
+  std::memcpy(&b, &f, 4);
+  return b;
+}
+
+// The flush-mode switch is an `msr fpcr` with no memory operand: Fence orders loads after it, Pin ties a register
+// value to its place (as Katamari's natives and blur_hand_natives_jq012.h do).
+[[gnu::always_inline]] inline void Fence() { __asm__ __volatile__("" ::: "memory"); }
+template <class T>
+[[gnu::always_inline]] inline void Pin(T& x) {
+#if defined(__aarch64__)
+  __asm__ __volatile__("" : "+w"(x));
+#elif defined(__x86_64__) || defined(_M_X64)
+  __asm__ __volatile__("" : "+x"(x));
+#endif
+}
+
+// [a, a + an) and [b, b + bn) share a byte (neither wraps 4 GB: the caller has checked Straight).
+[[gnu::always_inline]] inline bool Hit(uint32_t a, uint32_t an, uint32_t b, uint32_t bn) {
+  return uint32_t(a - b) < bn || uint32_t(b - a) < an;
+}
+// The aligned 16-byte block holding ea is one stretch of host memory.
+[[gnu::always_inline]] inline bool Blk(uint32_t ea) { return ::banjo::hand::detail::Straight(ea & ~15u, 16); }
+
+using V = simde__m128i;
+using F = simde__m128;
+[[gnu::always_inline]] inline F ToF(V v) { return simde_mm_castsi128_ps(v); }
+[[gnu::always_inline]] inline V ToI(F v) { return simde_mm_castps_si128(v); }
+[[gnu::always_inline]] inline V Splat0(V v) { return simde_mm_shuffle_epi32(v, 0xFF); }  // vspltw128 ...,0
+// lvx128: the aligned 16 bytes at ea (rounded down), byte-reversed as the generated code does.
+[[gnu::always_inline]] inline V LdV(uint8_t* base, uint32_t ea) {
+  return REX_BSWAP128(simde_mm_load_si128((simde__m128i*)REX_RAW_ADDR(ea & ~0xFu)));
+}
+[[gnu::always_inline]] inline void StV(uint8_t* base, uint32_t ea, V v) {
+  simde_mm_store_si128((simde__m128i*)REX_RAW_ADDR(ea & ~0xFu), REX_BSWAP128(v));
+}
+// lvlx128 (the generated statement).
+[[gnu::always_inline]] inline V LvlxV(uint8_t* base, uint32_t ea) {
+  return REX_SHUFFLE_TABLE(simde_mm_load_si128((simde__m128i*)REX_RAW_ADDR(ea & ~0xFu)), &VectorMaskL[(ea & 0xFu) * 16]);
+}
+// The eight dcbz of the audio kernels: 32 zero bytes at (dst + 128 k) & ~31, k = 0..7.
+[[gnu::always_inline]] inline uint32_t Zone(uint32_t dst, uint32_t k) { return (dst + 128u * k) & ~31u; }
+
+}  // namespace clos2_blur_b2
+namespace n_8295E0E0 {  // exp
+struct Memo {
+  uint64_t x, result, mem;
+  bool valid;
+};
+template <class S>
+[[gnu::always_inline]] inline bool Native(PPCContext& __restrict ctx, uint8_t* base, S& s) { if (!SdkOn(1u)) [[unlikely]] return false;
+  using namespace clos2_blur_b2;
+  const uint32_t sp = ctx.r1.u32;
+  if (!detail::Straight(sp - 16u, 8) || uint32_t(sp - 0x82000000u) < 0x01000010u) [[unlikely]] return false;
+  const double x = ctx.f1.f64;
+  Memo* slot = nullptr;
+  if constexpr (false) {  // blur-nx (2026-11-13, #43)
+    thread_local Memo memo[64];
+    const uint64_t xb = U64(x);
+    slot = &memo[(xb ^ (xb >> 23) ^ (xb >> 41)) & 63u];
+    if (slot->valid && slot->x == xb) {
+      
+      if (!s.Note(sp - 16u, 8)) [[unlikely]] return true;
+      ::banjo::hot::Card(base, sp - 16u, 8);
+      St64(::banjo::hot::Raw(base, sp - 16u), slot->mem);
+      ctx.f1.u64 = slot->result;
+      // blur-nx (2026-11-16, the 15 ms batch's PC guard run): the original sets the flush mode off on every call, so a
+      // hit does too (it returned with the mode a vector caller had left on: fpscr.csr 0x9fc0 against 0x1f80).
+      ctx.fpscr.disableFlushMode();
+      return true;
+    }
+    
+  }
+  ctx.fpscr.disableFlushMode();
+  Fence();
+  const uint8_t* t = ::banjo::hot::Raw(base, 0x82CCDB30u);
+  const double c0 = D64(Ld64(t)), c8 = D64(Ld64(t + 8)), c16 = D64(Ld64(t + 16)), c32 = D64(Ld64(t + 32));
+  const double c40 = D64(Ld64(t + 40)), c48 = D64(Ld64(t + 48)), c56 = D64(Ld64(t + 56)), c64 = D64(Ld64(t + 64));
+  const double c72 = D64(Ld64(t + 72)), c80 = D64(Ld64(t + 80)), c88 = D64(Ld64(t + 88)), c96 = D64(Ld64(t + 96));
+  const double f104 = double(F32(Ld32(t + 104))), f108 = double(F32(Ld32(t + 108)));
+  const double scaled = c32 * x;
+  const double n = double(::rex::ppc::fctid(scaled));
+  double f13 = -std::fma(c40, n, -x);
+  const int64_t whole = ::rex::ppc::fctiwz(n);
+  const uint32_t r10 = uint32_t(uint64_t(whole)) + 1u;
+  f13 = -std::fma(c48, n, -f13);
+  double f12 = f13 * f13;
+  double f11 = std::fma(c72, f12, c64);
+  const double f10 = std::fma(c96, f12, c88);
+  f11 = std::fma(f11, f12, c56);
+  f12 = std::fma(f10, f12, c80);
+  f13 = f11 * f13;
+  f12 = f12 - f13;
+  f13 = f13 / f12;
+  double f0 = f13 + f108;
+  uint64_t mem = uint64_t(whole);                        // what is at r1 - 16 at the end
+  if (r10 != 0) {
+    uint64_t b = U64(f0);
+    const uint32_t hi = uint32_t(b >> 48);
+    const uint32_t keep = hi & 32783u;
+    const int32_t e = int32_t((hi >> 4) & 0x7FFu) - 1022;
+    uint32_t r = uint32_t(e) + r10;                      // add r10,r9,r10 (only the low word is used below)
+    r += 1022u;
+    r <<= 4;
+    r |= keep;
+    b = (b & 0x0000FFFFFFFFFFFFull) | (uint64_t(uint16_t(r)) << 48);
+    f0 = D64(b);
+    mem = b;
+  }
+  const double f11b = x - c0;
+  const double f10b = c8 - x;
+  f0 = ::rex::ppc::GeZeroAnyMode(f11b) ? c16 : f0;
+  double result = ::rex::ppc::GeZeroAnyMode(f10b) ? f104 : f0;
+  Pin(result);
+  if (slot) {  // blur-nx (2026-11-13, #43)
+    slot->x = U64(x);
+    slot->result = U64(result);
+    slot->mem = mem;
+    slot->valid = true;
+  }
+  if (!s.Note(sp - 16u, 8)) [[unlikely]] return true;
+  ::banjo::hot::Card(base, sp - 16u, 8);
+  St64(::banjo::hot::Raw(base, sp - 16u), mem);
+  ctx.f1.f64 = result;
+  return true;
+}
+}  // namespace n_8295E0E0
+}  // namespace banjo::hand
+

@@ -29,3 +29,22 @@ renut.toml                    the shipped settings with the log on, for a test
 renut_play.toml               exactly what ships, no diagnostics
 renut_ab.toml                 renut.toml with the in-run A/B, 30 s halves; target 1 is the do-nothing control
 configs/renut_profile.toml    renut.toml with the console profile on
+
+What to test on the console
+---------------------------
+Nothing of this port has run on a console yet: PC and Ryujinx only. In this order:
+
+1. Start it with configs/renut.toml copied as clos2.toml. The title comes after about 40 s on a PC; the first start on a console may
+   take longer. Then: START, choose a save, Dracula difficulty, and the opening scene leads to the throne room.
+2. The throne room's fight, two minutes. Its light shafts should be faint and grainy. A strong, smooth fan of light around the
+   door is Ryujinx's fault and must not show on the console; if it does, take a screenshot.
+3. The DLC, if you put it in dlc/: pause menu, down to "Additional Content", then "Revelations". Alucard's snowy courtyard is the
+   second scene all measurements were made in.
+4. Bring back the whole logs folder. Lines that count: "[renut] 10.0 s: ... fps".
+
+Two comparisons worth a session each, the same NRO and the same place, in turns A B B A:
+  the memory helper     renut.toml against configs/renut_no_trail.toml (Dragon Age II gained nothing from it on the console)
+  a profile             configs/renut_profile.toml, two minutes in the throne room: it says which functions to write by hand next
+
+A picture question to look at once: edges are smoothed with SMAA because the base has it on. The game itself has no anti-aliasing.
+The in-game menu's "Handheld anti-aliasing" and "Docked anti-aliasing" rows switch it off or to FXAA.
