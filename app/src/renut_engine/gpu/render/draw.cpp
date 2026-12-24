@@ -7151,6 +7151,42 @@ bool TextureEpochPrefetchOn_slow_() {
 // Port 823 (tekken6-nx, 2026-11-25): the fetch slots the current draw's shaders sample as cubes (FillTextures' cube twins).
 // 0 with renut_cube_twin off, so FillTextures' pass below never runs.
 u32 g_draw_cube_mask = 0;
+// clos2-nx (2026-12-24, renut_surface_trim_save): the textures that hold such a save, and with renut_diag_formats each pixel
+// shader that reads one, once: only the game's own copy back into the surface may.
+REXCVAR_DEFINE_BOOL(renut_surface_trim_save, false, "Renut",
+                    "With renut_surface_trim_width / _height: a resolve of a whole surface into a texture of the surface's own D3D "
+                    "size keeps the trim (its extra columns and rows are then not written). For a game that only saves a target so "
+                    "and copies it back into the same surface, texel by texel (Lords of Shadow 2, at a frame's start). "
+                    "renut_diag_formats names every pixel shader that reads such a texture. false: such a resolve ends the trim")
+    .lifecycle(rex::cvar::Lifecycle::kInitOnly);
+std::vector<u32> g_trim_saves;
+bool g_trim_saves_diag = false;
+void NoteTrimSaveLocked(u32 texture_va, u32 surface_va, uint32_t width, uint32_t height) {
+  if (std::find(g_trim_saves.begin(), g_trim_saves.end(), texture_va) != g_trim_saves.end())
+    return;
+  if (g_trim_saves.size() >= 64)
+    g_trim_saves.erase(g_trim_saves.begin());
+  g_trim_saves.push_back(texture_va);
+  g_trim_saves_diag = banjo::renut_gpu::DiagFormatsOn();
+  static uint32_t logged = 0;
+  if (logged++ < 4)
+    RGPU_INFO("[renut] the whole {}x{} surface {:08X} saved into texture {:08X}: its target stays at the smaller size "
+              "(renut_surface_trim_save)", width, height, surface_va, texture_va);
+}
+void TrimSaveReadersLocked(const GuestDevice &device, u32 texture_mask, uint64_t ps_hash, uint32_t width, uint32_t height) {
+  static std::vector<uint64_t> seen;
+  for (u32 bits = texture_mask; bits; bits &= bits - 1) {
+    const u32 va = SlotTextureVa(device, u32(std::countr_zero(bits)));
+    if (!va || std::find(g_trim_saves.begin(), g_trim_saves.end(), va) == g_trim_saves.end())
+      continue;
+    const uint64_t key = ps_hash ^ (uint64_t(va) << 20) ^ width ^ (uint64_t(height) << 40);
+    if (seen.size() >= 64 || std::find(seen.begin(), seen.end(), key) != seen.end())
+      continue;
+    seen.push_back(key);
+    RGPU_INFO("[formats] the saved surface in texture {:08X} read by pixel shader {:016X} into a {}x{} target "
+              "(renut_surface_trim_save)", va, ps_hash, width, height);
+  }
+}
 inline u32 DrawCubeMask(const ShaderCacheEntry *vs, const ShaderCacheEntry *ps) {
   static const bool on = REXCVAR_GET(renut_cube_twin);
   if (!on)
@@ -18829,6 +18865,8 @@ int FastDrawLocked(const u8 *device_state, const DrawCall &call, const ReplayCon
       : pk && depth_only == pk->depth_only
           ? pk->texture_mask
           : (vs->entry ? vs->entry->textureFetchMask : 0) | (ps && ps->entry ? ps->entry->textureFetchMask : 0);
+  if (g_trim_saves_diag) [[unlikely]]  // clos2-nx (2026-12-24)
+    TrimSaveReadersLocked(device, texture_mask, ps ? ps->hash : 0, targets.width, targets.height);
   // pgr4-nx (2026-12-08, renut_fetch3d_mask_kept, A/B 529): the shaders' tfetch3D slots kept from the draw before when
   // the shaders and the depth-only answer are its (the two records' lines were read for them at every draw); checked
   // under the fast-draw verify.
@@ -24543,6 +24581,8 @@ bool DrawStateLockedInner(const u8 *device_state, const DrawCall &call, const Re
       (vs->entry ? vs->entry->textureFetchMask : 0) | (ps && ps->entry ? ps->entry->textureFetchMask : 0);
   g_draw_cube_mask = DrawCubeMask(vs->entry, ps ? ps->entry : nullptr);  // port 823 (tekken6-nx)
   g_fetch_3d_mask = Fetch3DMaskOf(vs, ps);  // kameo-nx (2026-11-03)
+  if (g_trim_saves_diag) [[unlikely]]  // clos2-nx (2026-12-24)
+    TrimSaveReadersLocked(device, texture_mask, ps ? ps->hash : 0, targets.width, targets.height);
   DmcFullscreenTakeLocked(device, targets, ps, call, u32(device.dev().m_ValuesPacket.ColorMask));  // dmc_devil-nx
   // ssasr-nx (2026-11-28, ssasr_handover_pingpong): a draw into a target holding a resolve, or whose outside-the-rect
   // token still holds, looked at for a proven cover (the take below; the token kept by the write).
@@ -27363,6 +27403,23 @@ REXCVAR_DEFINE_BOOL(renut_clear_split_small_depth, true, "Renut",
                     "pixels. false: one framebuffer, as before")
     .lifecycle(rex::cvar::Lifecycle::kInitOnly);
 
+// clos2-nx (2026-12-24, renut_surface_trim_width / _height): the right and bottom edges of the clear being done as they are in
+// the D3D surface, for the EDRAM tiles it fills (ColorEdramWipedLocked): the target it is cut to can be smaller. 0: as the rect.
+int32_t g_clear_d3d_right = 0, g_clear_d3d_bottom = 0;
+struct ClearD3DExtent {
+  ClearD3DExtent(int32_t right, int32_t bottom) {
+    g_clear_d3d_right = right;
+    g_clear_d3d_bottom = bottom;
+  }
+  ClearD3DExtent(const HostSurface *surface, const ClearRect *rect) {  // the clear after a resolve of 'rect' (null: all)
+    uint32_t width = 0, height = 0;
+    SurfaceD3DSizeLocked(surface, width, height);
+    g_clear_d3d_right = rect ? std::min(rect->x2, int32_t(width)) : int32_t(width);
+    g_clear_d3d_bottom = rect ? std::min(rect->y2, int32_t(height)) : int32_t(height);
+  }
+  ~ClearD3DExtent() { g_clear_d3d_right = g_clear_d3d_bottom = 0; }
+};
+
 void ClearTargets(const Targets &t, u32 flags, const plume::RenderRect &rect, const float color[4],
                   float depth, u32 stencil) {
   if (S4CaptureActive()) [[unlikely]]  // S4ep2-XBLA-nx: the frame captures
@@ -27517,7 +27574,11 @@ void ClearTargets(const Targets &t, u32 flags, const plume::RenderRect &rect, co
     }
     // vivapinata-nx (2026-11-04, the white fog at the cuts): noted, and done only where a resolve reads it (ResolveStateLocked).
     if (banjo::renut_gpu::EdramClearOverlapOn()) {
-      ColorEdramWipedLocked(c, rect, found);
+      // clos2-nx (2026-12-24, renut_surface_trim_width): the tiles are the D3D surface's, so the rect as it was before the
+      // target's smaller size cut it.
+      const plume::RenderRect tiles_rect(rect.left, rect.top, std::max(rect.right, g_clear_d3d_right),
+                                         std::max(rect.bottom, g_clear_d3d_bottom));
+      ColorEdramWipedLocked(c, tiles_rect, found);
       for (HostSurface *wiped : found) {
         wiped->edram_wiped = true;
         wiped->blur_wiped_seq = g_surface_write_seq;  // blur-nx (2026-11-10, port 76; its key 218)
@@ -30134,7 +30195,10 @@ void ClearTargetsLocked(const u32 *target_words, const float *viewport, u32 flag
   }
 
   // D3D clamps clears to the viewport (CDevice viewport floats at 0x3170; blur-nx: 0x3218, kClearViewportOffset).
-  ClearRect r = rect ? *rect : ClearRect{0, 0, int32_t(targets.width), int32_t(targets.height)};
+  // clos2-nx (2026-12-24, renut_surface_trim_width): the D3D surface's size where the target is smaller (ClampRect cuts it).
+  const int32_t d3d_w = int32_t(std::max(targets.width, targets.guest_width));
+  const int32_t d3d_h = int32_t(std::max(targets.height, targets.guest_height));
+  ClearRect r = rect ? *rect : ClearRect{0, 0, d3d_w, d3d_h};
   const float vx = viewport[0], vy = viewport[1];
   const float vw = viewport[2], vh = viewport[3];
   if (vw > 0.0f && vh > 0.0f) {
@@ -30220,6 +30284,7 @@ void ClearTargetsLocked(const u32 *target_words, const float *viewport, u32 flag
     g_uip.active = false;
     ++g_uip.cleared;
   }
+  const ClearD3DExtent extent(std::min(r.x2, d3d_w), std::min(r.y2, d3d_h));  // clos2-nx
   ClearTargets(targets, flags, clear_rect, color, depth, stencil);
 }
 
@@ -31092,6 +31157,7 @@ static void ResolveTargetsLockedImpl(const u32 *targets, u32 flags, const ClearR
       wiped.width = surface->width;
       wiped.height = surface->height;
       wiped.scale = surface->scale;
+      const ClearD3DExtent extent(surface, nullptr);  // clos2-nx
       ClearTargets(wiped, 1, plume::RenderRect(0, 0, int32_t(surface->width), int32_t(surface->height)),
                    surface->edram_wiped_color, 0.0f, 0);
       static u32 logged = 0;
@@ -31131,6 +31197,31 @@ static void ResolveTargetsLockedImpl(const u32 *targets, u32 flags, const ClearR
     const uint32_t level_w = std::max(1u, dest->width >> dest_level);
     const uint32_t level_h = std::max(1u, dest->height >> dest_level);
     src = source_rect ? *source_rect : ClearRect{0, 0, int32_t(level_w), int32_t(level_h)};
+    // clos2-nx (2026-12-24, renut_surface_trim_width / _height): does it read what the target's smaller size left out?
+    uint32_t d3d_w = 0, d3d_h = 0;
+    SurfaceD3DSizeLocked(surface, d3d_w, d3d_h);
+    if (d3d_w > surface->width || d3d_h > surface->height) {
+      const int32_t right = std::min({src.x2, int32_t(d3d_w), src.x1 + int32_t(level_w) - dest_x});
+      const int32_t bottom = std::min({src.y2, int32_t(d3d_h), src.y1 + int32_t(level_h) - dest_y});
+      if (right > int32_t(surface->width) || bottom > int32_t(surface->height)) [[unlikely]] {
+        static const bool save_on = REXCVAR_GET(renut_surface_trim_save);
+        if (save_on && !source_rect && level_w == d3d_w && level_h == d3d_h && dest_x == 0 && dest_y == 0)
+          NoteTrimSaveLocked(dest->guest_va, surface->guest_va, d3d_w, d3d_h);
+        else
+          SurfaceTrimRefuseLocked(surface, right, bottom);
+      }
+    }
+    if (banjo::renut_gpu::DiagFormatsOn() && (level_w != d3d_w || level_h != d3d_h)) [[unlikely]] {
+      // The sizes renut_surface_trim_width / _height can list: each pair of a D3D size and a smaller destination once.
+      static std::vector<uint64_t> seen;
+      const uint64_t key = uint64_t(d3d_w) << 48 | uint64_t(d3d_h) << 32 | uint64_t(level_w) << 16 | level_h;
+      if (seen.size() < 64 && std::find(seen.begin(), seen.end(), key) == seen.end()) {
+        seen.push_back(key);
+        RGPU_INFO("[formats] {} resolve of a {}x{} surface (target {}x{}) into {}x{}, rect ({},{})-({},{}) to ({},{})",
+                  surface->depth ? "depth" : "colour", d3d_w, d3d_h, surface->width, surface->height, level_w, level_h,
+                  src.x1, src.y1, src.x2, src.y2, dest_x, dest_y);
+      }
+    }
     src.x1 = std::clamp(src.x1, 0, int32_t(surface->width));
     src.y1 = std::clamp(src.y1, 0, int32_t(surface->height));
     src.x2 = std::clamp(src.x2, src.x1, int32_t(surface->width));
@@ -31780,8 +31871,11 @@ static void ResolveTargetsLockedImpl(const u32 *targets, u32 flags, const ClearR
     const plume::RenderRect rect = ClampRect(source_rect, t.width, t.height);
     static const float kBlack[4] = {0, 0, 0, 0};
     const u32 clear_flags = ((flags & 0x100) ? 1u : 0u) | ((flags & 0x200) ? 0x30u : 0u);
-    ClearTargets(t, clear_flags, rect, clear_color ? clear_color : kBlack, clear_depth,
-                 clear_stencil);
+    {
+      const ClearD3DExtent extent(surface, source_rect);  // clos2-nx
+      ClearTargets(t, clear_flags, rect, clear_color ? clear_color : kBlack, clear_depth,
+                   clear_stencil);
+    }
     // kameo-nx (2026-11-04, banjo_renut_resolve_clears_both): the flags name what to clear whichever surface was resolved,
     // and the other one is the device's. Kameo's imposter renderer resolves each model's colour with 0x300 so the next starts
     // clean; with only the colour cleared each model was depth-tested against the last one's depth. Noted by Kameo:
@@ -31805,6 +31899,7 @@ static void ResolveTargetsLockedImpl(const u32 *targets, u32 flags, const ClearR
         o.width = other->width;
         o.height = other->height;
         o.scale = other->scale;
+        const ClearD3DExtent extent(other, source_rect);  // clos2-nx
         ClearTargets(o, other_flags, ClampRect(source_rect, o.width, o.height), clear_color ? clear_color : kBlack,
                      clear_depth, clear_stencil);
       }

@@ -64,6 +64,18 @@ REXCVAR_DEFINE_BOOL(banjo_renut_keep_unused_targets, true, "Banjo/Renut",
                     "between two views every frame: tw2de_nx made 8 images a frame, 4 % of a core in the kernel's "
                     "mapping calls). false: retired at once, as before")
     .lifecycle(rex::cvar::Lifecycle::kInitOnly);
+// clos2-nx (2026-12-24): see SurfaceTrim below.
+REXCVAR_DEFINE_STRING(renut_surface_trim_width, "", "Renut",
+                      "Render targets made at the width the game uses instead of the width D3D rounded up to whole EDRAM tiles "
+                      "(80 pixels at 1x): a list of from:to, as 1040:1024 (Lords of Shadow 2). A resolve of the whole texture is "
+                      "then one of the whole target, which the colour and depth hand-overs need to leave out its copy. Only for a "
+                      "size whose extra columns no resolve reads: one that asks for them ends the trim of that size for the run "
+                      "(a warning in the log). Empty: the D3D width, as before")
+    .lifecycle(rex::cvar::Lifecycle::kInitOnly);
+REXCVAR_DEFINE_STRING(renut_surface_trim_height, "", "Renut",
+                      "As renut_surface_trim_width for the height (whole tiles of 16 rows): a list of from:to, as 368:360. "
+                      "Empty: the D3D height, as before")
+    .lifecycle(rex::cvar::Lifecycle::kInitOnly);
 REXCVAR_DEFINE_INT32(banjo_renut_kept_targets, 24, "Banjo/Renut",
                      "With banjo_renut_keep_unused_targets: how many unused targets are kept at most (the oldest goes)");
 // pgr3-nx (2026-12-03, the user: "increase the games internal 3d res to 720 so it matches the 720p res handheld
@@ -280,6 +292,50 @@ std::unordered_map<uint64_t, uint8_t> g_depth_view_formats;
 uint32_t g_tiling_width = 0;
 uint32_t g_tiling_height = 0;
 
+// clos2-nx (2026-12-24, renut_surface_trim_width / _height): a D3D surface's size is its size in the EDRAM: the width rounded up
+// to whole tiles (80 pixels at 1x), the height to 16 rows. Lords of Shadow 2 draws 1024x720 into 1040x720 surfaces and resolves
+// them into 1024x720 textures. Nothing reads the 16 columns past 1024: a target is read by resolves only, and the texture has no
+// room for them. But a whole resolve and a whole clear were then never whole ones, so no resolve was ever left in its target's
+// image (banjo_deko3d_color_handover, banjo_deko3d_depth_handover), and each was drawn: 7.8 of 32.5 ms of the GPU a frame on the
+// console. The host target of a listed size is made at the size used. The guard: a resolve that asks for a column or row the
+// trim took away (SurfaceTrimRefuseLocked) ends the trim of that size for the run, and the targets grow back at their next use.
+struct SurfaceTrim {
+  uint32_t from = 0, to = 0;
+  bool refused = false;
+};
+std::vector<SurfaceTrim> ParseSurfaceTrim(const std::string &text, uint32_t step) {
+  std::vector<SurfaceTrim> out;
+  for (size_t at = 0; at < text.size();) {
+    size_t end = text.find(',', at);
+    if (end == std::string::npos)
+      end = text.size();
+    unsigned from = 0, to = 0;
+    // Only what the EDRAM's rounding can have added: anything else is a mistake in the list.
+    if (std::sscanf(text.substr(at, end - at).c_str(), " %u : %u", &from, &to) == 2 && to && to < from && from - to < step)
+      out.push_back({from, to, false});
+    else
+      RGPU_WARN("[renut] renut_surface_trim: '{}' not taken (from:to, less than {} apart)", text.substr(at, end - at), step);
+    at = end + 1;
+  }
+  return out;
+}
+std::vector<SurfaceTrim> &SurfaceTrimsLocked(bool rows) {
+  static std::vector<SurfaceTrim> width = ParseSurfaceTrim(REXCVAR_GET(renut_surface_trim_width), 80);
+  static std::vector<SurfaceTrim> height = ParseSurfaceTrim(REXCVAR_GET(renut_surface_trim_height), 16);
+  return rows ? height : width;
+}
+// The in-run A/B (banjo_renut_ab_targets 260), taken once a frame: in its off half the targets have D3D's sizes.
+constexpr int kSurfaceTrimAbTarget = 260;
+bool g_surface_trim_on = true;
+uint32_t TrimSurfaceSizeLocked(uint32_t size, bool rows) {
+  if (!g_surface_trim_on)
+    return size;
+  for (const SurfaceTrim &t : SurfaceTrimsLocked(rows))
+    if (t.from == size)
+      return t.refused ? size : t.to;
+  return size;
+}
+
 // Drops cached framebuffers that reference 'surface'.
 void ForgetFramebuffers(const HostSurface *surface) {
   for (size_t i = 0; i < g_framebuffers.size();) {
@@ -388,8 +444,9 @@ bool BuildTarget(HostSurface &surface, const d3d::SurfaceDesc &desc, uint32_t mi
   surface.info_word = desc.SurfaceInfo;
   surface.format_word = desc.Format;
   surface.color_info_word = desc.ColorInfo;  // halo3-nx
-  surface.width = std::max(d3d::SurfaceWidth(surface.size_word), min_width);
-  surface.height = std::max(d3d::SurfaceHeight(surface.size_word), min_height);
+  // clos2-nx (2026-12-24): renut_surface_trim_width / _height
+  surface.width = std::max(TrimSurfaceSizeLocked(d3d::SurfaceWidth(surface.size_word), false), min_width);
+  surface.height = std::max(TrimSurfaceSizeLocked(d3d::SurfaceHeight(surface.size_word), true), min_height);
   surface.scale = scale;
   surface.rr_open = surface.rr_live;  // pgr4-nx (A/B 509): a whole union of the old size is not one of this size
   std::fill(std::begin(surface.profile_labels), std::end(surface.profile_labels), UINT32_MAX);
@@ -694,7 +751,28 @@ REXCVAR_DEFINE_BOOL(asura_renut_scale_without_composite_list, false, "Banjo/Renu
                     "(menus included). false: such a game draws at the display scale, as before. Read at start")
     .lifecycle(::rex::cvar::Lifecycle::kInitOnly);
 
+// clos2-nx (2026-12-24): a change of the A/B's half makes the targets of the listed sizes anew at their next use (what they held
+// is lost, as at a change of scale: only the frame of the change can show it).
+static void LatchSurfaceTrimLocked() {
+  const bool on = banjo::renut_gpu::g_ab_off_plain != kSurfaceTrimAbTarget;
+  if (on == g_surface_trim_on) [[likely]]
+    return;
+  g_surface_trim_on = on;
+  if (banjo::renut_gpu::DiagFormatsOn())
+    RGPU_INFO("[formats] renut_surface_trim {} from this frame (A/B {})", on ? "on" : "off", kSurfaceTrimAbTarget);
+  const auto listed = [](uint32_t size, bool rows) {
+    const std::vector<SurfaceTrim> &trims = SurfaceTrimsLocked(rows);
+    return std::any_of(trims.begin(), trims.end(),
+                       [size](const SurfaceTrim &t) { return !t.refused && (size == t.from || size == t.to); });
+  };
+  for (auto &[key, surface] : g_targets)
+    if (surface && surface->texture && (listed(surface->width, false) || listed(surface->height, true)))
+      RetireTarget(*surface);
+  ++g_surface_epoch;
+}
+
 void LatchResolutionScaleLocked() {
+  LatchSurfaceTrimLocked();
   // Port 458 (2026-11-30; the cache-key audit): options the game menu changes while the game runs (the anisotropy, the
   // post-process precision): the surface memo's and the texture slots' kept answers (a target's format, a sampler
   // index) made again, as for an MSAA change below.
@@ -1303,6 +1381,28 @@ void NoteGpuFrameForDynamicResolution(double gpu_ms) {
   RGPU_INFO("[renut] dynamic resolution: 3D at {} lines (the GPU's time a frame {:.1f} ms on average at {}; "
             "banjo_renut_dynamic_gpu_ms {}, the budget {:.1f} ms with the CPU side's time: sasrt_dynamic_cpu_aware)",
             heights[next], was, heights[step], DynamicGpuMs(), budget);
+}
+
+// clos2-nx (2026-12-24, renut_surface_trim_width / _height): see surfaces.h.
+void SurfaceD3DSizeLocked(const HostSurface *surface, uint32_t &width, uint32_t &height) {
+  width = std::max(surface->width, d3d::SurfaceWidth(surface->size_word));
+  height = std::max(surface->height, d3d::SurfaceHeight(surface->size_word));
+}
+void SurfaceTrimRefuseLocked(const HostSurface *surface, int32_t right, int32_t bottom) {
+  for (const bool rows : {false, true}) {
+    if (rows ? bottom <= int32_t(surface->height) : right <= int32_t(surface->width))
+      continue;
+    const uint32_t size = rows ? d3d::SurfaceHeight(surface->size_word) : d3d::SurfaceWidth(surface->size_word);
+    for (SurfaceTrim &t : SurfaceTrimsLocked(rows)) {
+      if (t.from != size || t.refused)
+        continue;
+      t.refused = true;
+      ++g_surface_epoch;  // the next lookup finds the target too small and grows it (GetHostSurfaceSlow)
+      RGPU_WARN("[renut] {} {}:{} ended: a resolve of {:08X} reads to {}x{}, past its target's {}x{}",
+                rows ? "renut_surface_trim_height" : "renut_surface_trim_width", t.from, t.to, surface->guest_va, right, bottom,
+                surface->width, surface->height);
+    }
+  }
 }
 
 void SetTilingExtentLocked(uint32_t width, uint32_t height) {
@@ -2112,8 +2212,8 @@ HostSurface *GetHostSurfaceSlow(u32 surface_va, const d3d::SurfaceDesc *desc) {
   auto &slot = g_targets[key];
   // The view's target covers every surface over it, and every tile while
   // tiling (SetTilingExtentLocked).
-  uint32_t min_width = std::max(g_tiling_width, d3d::SurfaceWidth(desc->Size));
-  uint32_t min_height = std::max(g_tiling_height, d3d::SurfaceHeight(desc->Size));
+  uint32_t min_width = std::max(g_tiling_width, TrimSurfaceSizeLocked(d3d::SurfaceWidth(desc->Size), false));
+  uint32_t min_height = std::max(g_tiling_height, TrimSurfaceSizeLocked(d3d::SurfaceHeight(desc->Size), true));
   if (slot && slot->texture) {
     // The surface bound now: its guest size (Targets::guest_width) and D3D
     // format (D24S8 or D24FS8 for a depth resolve).

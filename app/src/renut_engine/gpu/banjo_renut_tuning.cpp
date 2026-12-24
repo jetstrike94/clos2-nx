@@ -1450,6 +1450,7 @@ const char *AbName(int target) {
   case 749: return "resolves' and clears' inline first looks (renut_host_round3)";
   case 753: return "Begin*Vertices index storage asked for before its copy (renut_host_round4)";
   case 758: return "the setter and refcount lists' lines asked for once a line (renut_host_round4)";
+  case 260: return "targets at the size the game uses (renut_surface_trim_width / _height)";  // clos2-nx (2026-12-24)
   // pgr3-nx (2026-12-14): its per-draw batch's items on this base.
   case 413: return "pgr3_fills_off_thread";
   case 421: return "pgr3_fetch_copies_off_thread";

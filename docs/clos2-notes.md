@@ -416,9 +416,45 @@ No single shader stands out: the dearest is 1.5 ms (5BCA818868C5B659, one full-s
 (`banjo_deko3d_color_handover`, on). Here it does nothing, for two reasons, both in `HandOverResolveLocked`:
 1. The target is 1040 wide (1024 rounded up to a multiple of 80, the EDRAM's tile), the texture 1024; it asks for equal sizes. The same for
    560 against 512. The log: "drawn at once: part of the target into another size" 12,722 in one report.
-2. It is off while SMAA is on, unless `sasrt_gpu_handover_with_smaa` is set (it is not).
+2. It is off while SMAA is on, unless `sasrt_gpu_handover_with_smaa` is set. (Corrected later the same day: on the Switch it is set by default, so
+   the width was the only reason.)
 
 What it can give at most: in the frame looked at (34.4 ms, 42 colour resolves with a texture) the resolves whose target is cleared right after,
 the ones that need no copy at all, are 4.0 ms with their clears. Not all of that will be won. 33.3 ms is 30 fps.
 How: a target that is never drawn past column 1024 can be made 1024 wide, or the texture reads the wider image through a view of its own size.
 Both have to be proven (no draw, clear or resolve past the edge) and then compared on the console in one run (A/B).
+
+## 29. Targets at the size the game uses: the copies can be left out (2026-12-24)
+
+The follow-up to section 28. Built and proven on the PC and in the emulator; **not yet measured on the console, and off by default**.
+
+**Keys** (`surfaces.cpp`, read at start): `renut_surface_trim_width = "1040:1024,560:512"`, `renut_surface_trim_height = "368:360"`,
+`renut_surface_trim_save = true`. A listed D3D size gets a host target of the game's size, so whole resolves and clears count as whole and the
+hand-over takes them. In-run A/B: target 260 (its off half makes the targets at the D3D size again).
+
+**Why it is safe for this game.** Every resolve of those surfaces reads 1024x720, 512x360 or 1024x1024 (`renut_diag_formats`). One exception: at a
+frame's start the game saves the whole 1040x720 surface into a texture of that size and draws it back with one point-sampled fetch, pixel for pixel
+(shader E9FE2FB57333A562); columns 1024 to 1039 only go back to where they came from. In a capture those columns are 0 after every draw into the
+1040 wide targets that was read out (`tools/rdc_columns.py`). A guard ends the trim for the run, with a warning, if another resolve ever reads past the edge.
+Not trimmed: 320x256, 160x96 and 80x32, which serve several texture sizes.
+
+**The picture.** The frozen picture of the blocking lesson, the switch flipping every 10 s, a picture every 2 s, those less than 4 s after a flip left
+out (`tools/still_compare.py --settle 4`):
+
+| Run | Pixels that never change | Of those, different between on and off |
+|---|---|---|
+| PC, SMAA off (41 on, 42 off) | 84.1 % | **0** |
+| Emulator (deko3d, copies really left out), SMAA off (26 on, 27 off) | 94.1 % | **0** |
+| PC, SMAA on (19 on, 21 off) | 73.1 % | 270: 227 in the 16 columns at the right edge (at most 121 levels), 43 elsewhere (at most 2 levels) |
+
+The game's own picture is the same. **SMAA's result changes at the right edge**: it runs on the whole target, so until now it saw the black unused
+columns next to column 1023, took that for an edge and darkened the last one or two columns. With the trim that border is gone. The 43 others are most likely
+rounding (SMAA's coordinates are 1/1024 steps instead of 1/1040). A change of the picture is the user's decision: asked together with the console result.
+
+**The seconds after a flip** are not the trim's: a flip makes the targets again, and a slow value of the game (probably the eye adaptation) needs
+about 2 s to come back (322,000 pixels off after 0.2 s, 28,000 after 2 s). Without an A/B there is no flip.
+
+**Copies** (emulator, the lesson, 30 fps): of about 43 colour resolves a frame that were "part of the target into another size", about 15 are left with the
+trim on (the small sizes), about 20 a frame are never drawn. The emulator says nothing about time.
+
+**On the console** (`out/console/run4/clos2_trim_ab.toml`): targets 260, 73 (the hand-over itself) and 1 (control), halves of 20 s.
