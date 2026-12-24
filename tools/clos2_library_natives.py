@@ -146,6 +146,15 @@ def main():
             hand.append(f'{p[0]}{" exact=" + regs.replace(" ", "") if regs else ""}   # {p[4]} (natives/{header}, {there})')
     (HOT / 'sdk' / 'clos2_library_natives.h').write_text('\n'.join(out) + '\n', encoding='utf-8', newline='\n')
     (HOT / 'hand.txt').write_text('\n'.join(hand) + '\n', encoding='utf-8', newline='\n')
+    # A native has a hook of its own only by a line in localized.txt; without it, only its callers' copies use it and every
+    # other caller runs the generated code (tools/localize_native.py's warning; found 2026-12-24: memcpy's 632 of 674 callers).
+    local = ['# clos2-nx: the localized native copies (tools/localize_native.py --list). Katamari\'s taken out (2026-12-24).',
+             '# A line is "<address> [options] <what>". Written by tools/clos2_library_natives.py: the hand-written natives of',
+             '# hand.txt, each with a hook of its own. The machine copies are in localized_bulk.txt.']
+    for line in hand:
+        if not line.startswith('#'):
+            local.append(f'{line.split()[0]} {line.split("#", 1)[1].strip()} (hand-written native)')
+    (HOT / 'localized.txt').write_text('\n'.join(local) + '\n', encoding='utf-8', newline='\n')
     print(f'{len(PICK)} natives in clos2_library_natives.h, {len(PICK) + len(BASE)} lines in hand.txt')
 
 

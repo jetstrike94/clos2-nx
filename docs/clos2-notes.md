@@ -273,3 +273,10 @@ This is about the two scenes profiled so far; look again with the console's prof
 **Two traps met here.** The base has two memsets under different names (`n_827E7A40` calls `n_82C116F0`): the second was taken for
 memmove for a minute, and found by reading its code before anything was built. And the third column of `out/hot_counts_both.txt` is
 not a number of calls: by it exp looked like four calls. The sampled profile is what says how much a function takes.
+
+**The natives had no hooks of their own until the fourth code pass.** `tools/localize_native.py` gives a function of `hand.txt` a hook
+only when `localized.txt` has a line for it; without one the native runs only inside its callers' copies, and every other caller runs
+the generated code. I had emptied `localized.txt` of Katamari's functions and not written this game's. Callers without a copy, so
+without the native: memcpy 632 of 674, memset 543 of 558, the sine 97 of 118, exp 12 of 13, the constant writers 4 of 6. The tool's
+warning named only the three functions that were also on the machine copies' list (the ones added for the third pass), which is how it
+came out. `tools/clos2_library_natives.py` now writes both files. Dragon Age II's port has the same gap (25 natives, no line).

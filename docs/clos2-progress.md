@@ -43,3 +43,8 @@
 - 06:07 Census of the DLC's courtyard started (`out/pc_runs/census2`); Alucard crosses to the tower as a bat swarm and climbs: new ground.
 - 06:27 Third code pass done: 372 hooks, 0 bypassed; 0 built pointers; 438 of the memory rules in, 566 promoted indirect calls, 64 silent stores. PC build started.
 - 06:31 Courtyard census written into docs/clos2-near-exact.md: every self-check 0 differences, the same verdicts as in the throne room.
+- 06:36 PC build of the third pass done; check run (`verify3`) and poison run (`poison2`) started; Switch build started (06:42 again with 6 jobs).
+- 06:43 Found: the hand natives had no hooks of their own (localized.txt was empty): notes section 22. Fourth code pass started in a copy of the tree (`pass_tree`), so that the third pass's Switch build stays as the fallback.
+- 06:53 Switch build of the third pass: fixed_ctx_check 0 and 0, no self loops in recompiled functions.
+- 06:54 `verify3`: 411,404,238 calls compared over 1,437 of 1,459 copies, 1 difference (828A5E20, known); `poison2`: 18 minutes (throne room, DLC courtyard and tower), no fault.
+- 06:55 Emulator run `emu5` with the third pass: title, menu, throne room, then scripted fights past the block lesson, 27-29 fps under the 30 cap, no error lines.
