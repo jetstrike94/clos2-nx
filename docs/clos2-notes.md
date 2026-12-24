@@ -352,7 +352,8 @@ The frame rates are the emulator's on a PC with an i7-12650H: they say that noth
 `test/full_node.mjs --native-glsl` in clos2-nx-installer reports "863 the same, 4954 differ". The texts differ only in how SPIRV-Cross splits
 and numbers intermediate values (the page has its own build of it). Every one of the 4,954 was compiled in both forms with the console's
 compiler (uam, generic form): **4,954 of 4,954 give the same bytes**, the other 863 have the same text. The page makes the native
-build's shaders. The package it makes was checked entry by entry (`test/check_zip.py`): 519 entries, 513 game files, the update, the program,
+build's shaders. Made again at 15:50 with the fix of section 30: again 863 and 4,954; the 464 corrected shaders and 200 others compared: all the same
+bytes. The package it makes was checked entry by entry (`test/check_zip.py`): 519 entries, 513 game files, the update, the program,
 5,817 shaders and 7,232 compiled variants, all right.
 
 ## 26. Playing further by script: the health held, golden knights found (2026-12-24)
