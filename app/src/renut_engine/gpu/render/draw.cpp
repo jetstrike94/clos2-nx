@@ -29670,6 +29670,15 @@ void SyncColorViewHalo3Locked(HostSurface *surface) {
     if (LogLimited(logged, 8))
       RGPU_WARN("Resolve through a view of format {:02X} of EDRAM last drawn as {:02X}: its pixels are not carried over",
                 surface->format_word & 0x3F, latest->format_word & 0x3F);
+    // clos2-nx (2026-12-24): how often it goes on after the first eight, with what there is to know: at 1, 2, 4, 8, 16...
+    static uint32_t seen = 0;
+    if ((++seen & (seen - 1)) == 0)
+      RGPU_WARN("Resolve through a view, {} so far: {:08X} {}x{} base {:08X} format {:02X}, written {} times, bound "
+                "{}, write {}; the later one {:08X} {}x{} base {:08X} format {:02X}, written {} times, bound {}, write {}",
+                seen, surface->guest_va, surface->width, surface->height, u32(surface->color_info_word),
+                surface->format_word & 0x3F, surface->writes, surface->bound_serial, surface->write_seq, latest->guest_va,
+                latest->width, latest->height, u32(latest->color_info_word), latest->format_word & 0x3F, latest->writes,
+                latest->bound_serial, latest->write_seq);
     return;
   }
   // renut-ultimate: a resolve handed over in this target's image is drawn out first; the encode writes the image.

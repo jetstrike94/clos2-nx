@@ -48,3 +48,5 @@
 - 06:53 Switch build of the third pass: fixed_ctx_check 0 and 0, no self loops in recompiled functions.
 - 06:54 `verify3`: 411,404,238 calls compared over 1,437 of 1,459 copies, 1 difference (828A5E20, known); `poison2`: 18 minutes (throne room, DLC courtyard and tower), no fault.
 - 06:55 Emulator run `emu5` with the third pass: title, menu, throne room, then scripted fights past the block lesson, 27-29 fps under the 30 cap, no error lines.
+- 07:08 `emu5` ended after 13 minutes: also a death and the way back to the title, the checkpoint again, the Revelations title, its opening scene (30 fps), courtyard, bat flight, tower (30 fps; 23 while the flight loads). No fault, no error line but the known profile setting.
+- 07:22 The resolve warning explained (notes, last section): no pixels lost in play.

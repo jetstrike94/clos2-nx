@@ -280,3 +280,19 @@ the generated code. I had emptied `localized.txt` of Katamari's functions and no
 without the native: memcpy 632 of 674, memset 543 of 558, the sine 97 of 118, exp 12 of 13, the constant writers 4 of 6. The tool's
 warning named only the three functions that were also on the machine copies' list (the ones added for the third pass), which is how it
 came out. `tools/clos2_library_natives.py` now writes both files. Dragon Age II's port has the same gap (25 natives, no line).
+
+## 23. The warning "Resolve through a view of format ... its pixels are not carried over"
+
+Every run prints it eight times (a log limit), on the PC and on the Switch build. Looked at 2026-12-24, 07:10-07:22, because it could
+mean lost pixels in every frame. It does not:
+
+- The game keeps three colour views of the same EDRAM (8_8_8_8, 32_FLOAT, 2_10_10_10_FLOAT) at 1040x720 and two at 560x368, draws into
+  one, resolves it with a clear, and the renderer writes the clear into the other views too.
+- By the default rule the "later" view is the one bound last. In every case counted after the title appeared, that view was bound but
+  not written after the one being resolved (the write numbers in the new log line), so the resolve reads the right pixels.
+- By the written-last rule (`dmc_renut_view_sync_write_seq=true`) 64 cases are left in a whole run, all within a second of a scene's
+  first frame, when a draw is left out because its pipeline is still being built; then 90 s of fighting add none that doubles the
+  count, at several hundred resolves a second.
+
+Nothing changed in the shipped settings. The line "Resolve through a view, N so far" (at 1, 2, 4, 8...) is new in `draw.cpp`: a count
+that keeps growing under the written-last rule in a later chapter would be a real case.
