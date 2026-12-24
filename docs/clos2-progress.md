@@ -70,3 +70,9 @@
 - 08:57 Emulator run `emu7_play`: this code with exactly the settings a player gets (no log, no frame cap, no reports): title, menu, throne room; no log folder content, as intended.
 - 08:58 `far1`: Void Sword and Chaos Claws got; 09:03 the throne room done for the first time, on into the castle corridor. Ended at 09:07 after 33 minutes, no fault. Save kept.
 - 09:07 `verify7`: every copy compared again, from the new save (new scenes).
+- 09:33 `verify7` ended: 256,761,726 calls compared, 0 differences; 20 calls that stop outside their copy differed before the stop, three times in a row.
+- 09:36 Check build done (`app/out/pc_check`; made in slices beside Dragon Age II's links, which is why it took so long).
+- 09:36 to 09:41 `check1` (check build, throne room and fights): late forms 334,008,010 stack addresses and 17,811,381 lanes compared, 0 differences. Merged vector loads: none ran, a library native stands in front of them. Left-out stack words read back at 56 places: those four switches stay off, as in the package. Ended early for Dragon Age II's emulator run.
+- 09:37 `verify8`: the patient guard now also for calls that stop outside their copy.
+- 09:43 Handoff: patch 11 did not apply to the base (it was made on Dragon Age II's key); made again; all five patches tried on copies.
+- 09:52 `verify8` ended: 356,802,592 calls compared, 0 differences; of 230,683,248 that stop outside their copy none stayed different. The 42 and 20 of the runs before were races.

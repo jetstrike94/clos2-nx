@@ -26,7 +26,23 @@ layout guard 4,096 marked groups with 543 changed: **0 differences in every one*
 The same checks in a second run (`prof1`, the profile run in the same room, about 30 minutes): r1 mirror 4.87 billion calls, stack
 forwards 274.6 million, call reload forwards 3.4 million at the time they were read: 0 differences.
 
-Merged vector loads, late forms, the elided stack stores and the poison race need builds of their own: see "Still to do".
+The check build (`app/out/pc_check`, run `check1`, 2026-12-24, 09:36 on: title, throne room, fights):
+
+| Check | Looked at | Differences |
+|---|---|---|
+| Late forms: addresses of stack vectors | 334,008,010 | 0 |
+| Late forms: lanes and words read from a vector | 17,811,381 | 0 |
+| Merged vector loads | **0 ran** | see below |
+
+**Merged vector loads never run in this port.** 16 copies contain some, 15 of them inside the bodies of 82681C00 and 82681CD8 (Direct3D's
+writers of the float constants), and since the fourth code pass a hand-written native stands in front of those bodies (compared call by
+call in the verify runs). The 16th, 82B97EF8, was never entered in any run. So nothing is proven here about the merged loads
+themselves; Dragon Age II compared 147 million with the same tool, 0 differences.
+
+**The elided stack stores (d).** With the marker word 0xDEADBEEF in every stack word whose store could be left out, 56 places read one
+back (13 of the first 53 are the compiler's stack probe, 8295B454, which throws the value away; the others were not looked up). No fault and nothing odd
+in the picture. **Verdict: BANJO_GEN_LR_MOVES_ELIDE, BANJO_GEN_NV_SAVES_ELIDE, BANJO_GEN_BACK_CHAIN_ELIDE and SASRT_HOT_LR_ELIDE
+stay off**, as they are in the package.
 
 ## One flush mode (CG-13, `BLUR_FPCR_ONE_MODE`, on in the Switch build)
 
@@ -104,7 +120,6 @@ turns up in chapter 5 would be changed without anyone noticing. `BLUR_NX_ONLY` /
 
 | Check | State |
 |---|---|
-| Merged vector loads, late forms, elided stack stores (d) | need a check build (app/out/pc_check) |
 | The poison race (i) | done on the second code pass: 15 minutes in both scenes, no fault (notes section 19) |
 | Loose loop barriers, NaN signs (e, f: `SSASR_NON_EXACT`) | need a Switch build of their own |
 | Chapters 2 and later | not counted |

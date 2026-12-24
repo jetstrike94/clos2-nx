@@ -224,7 +224,15 @@ verify5 (12 minutes, 268,806,923 calls, 1,456 copies and natives): one differenc
 v64, v65 below its stack pointer, restored before the return). `ChunkFrame` in the same tool leaves those bytes for the three block
 copies that have them, compiled only where the guard compares.
 **verify6** (fourth pass, the packaged code, 14 minutes): 373,232,852 calls compared, 1,456 copies and natives reached and all still on,
-**0 differences**.
+**0 differences**. That sentence is about the calls the guard can compare to their end. **230,591,933 more calls stop at a call outside the
+copy**; of these the guard compares only the registers and stores before that point: 230,591,891 the same, 410 only on a second
+or third pass, and **42 differed in three passes in a row**.
+verify7 (from the save after the throne room: corridor, chasm, climbing; new scenes): 256,761,726 compared to the end, 1,394 copies and
+natives reached and all on, 0 differences; 161,170,070 stopped ones, 20 of them different three times in a row.
+
+**Those 42 and 20.** All in functions that share memory with another thread: 82B82400 (takes an audio buffer over through `lwsync`),
+8226E618, 8226D9A8 (the allocator and its counters), 826A35E8, 82895130, 82898610. `banjo_hot_guard_patience` now works for these
+passes too, and verify8 asks whether they are races: a wrong copy would differ in all 503 passes. **verify8** (patience 500 for them too, title, menu and the corridor again, 16 minutes): 356,802,592 compared to the end, 0 differences; 230,683,248 stopped ones, **none stayed different** (632 went away when made again). At the rates of the two runs before, 29 to 42 would have. So those were races on shared memory, not wrong copies.
 
 ## 20. The memory predictor's rules (2026-12-24)
 

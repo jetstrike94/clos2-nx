@@ -1389,13 +1389,19 @@ void Check(Hook& h, PPCContext& ctx, uint8_t* base, uint32_t& counter) {
     previous = outcome;
     prefix_passes = outcome == Outcome::kPrefixDiffer ? prefix_passes + 1 : 0;
     prefix_seen |= outcome == Outcome::kPrefixDiffer;
-    if (outcome == Outcome::kPrefixDiffer && attempt < kAttempts) continue;
-    if (outcome == Outcome::kPrefixDiffer && prefix_passes == kAttempts) {
+    // clos2-nx (2026-12-24): banjo_hot_guard_patience for these passes too. Nothing has run for real yet, so a later pass only
+    // starts again from the same registers and the memory as it is then.
+    const int prefix_patience = std::max<int32_t>(REXCVAR_GET(banjo_hot_guard_patience), 0);
+    if (outcome == Outcome::kPrefixDiffer && attempt < kAttempts + prefix_patience) {
+      if (attempt >= kAttempts) std::this_thread::sleep_for(std::chrono::milliseconds(1));
+      continue;
+    }
+    if (outcome == Outcome::kPrefixDiffer && prefix_passes >= kAttempts) {
       const uint64_t n = h.prefix_differ.fetch_add(1, std::memory_order_relaxed) + 1;
       if (n <= 2)
         REXLOG_WARN("[hot] {}: the stores before the stop differ ({} passes in a row; banjo_hot_guard_prefix; not "
                     "acted on): {}",
-                    h.name, kAttempts, diff);
+                    h.name, prefix_passes, diff);
     }
     if (outcome == Outcome::kNotComparable || outcome == Outcome::kPrefixDiffer) {
       h.not_comparable.fetch_add(1, std::memory_order_relaxed);
