@@ -59,6 +59,7 @@ namespace plume {
         // compiled in the background, background compiles done, stages that took their own variant afterwards.
         std::atomic<uint64_t> variantFallbacks{0}, variantBackground{0}, variantUpgrades{0};
         std::atomic<uint64_t> variantCacheReadsBackground{0};  // banjo-nx (2026-10-23): asyncCacheReads
+        std::atomic<uint64_t> rawInputsPlain{0};  // clos2-nx (rawInputsNoWait): pipelines made with the plain vertex inputs
         std::atomic<uint64_t> compileRecheckHits{0};  // port 564 (compileRecheck): compiles read from the cache instead
         // sasrt-nx (2026-12-03): binds of a pipeline still provisional (a stage on its generic variant) at a draw, and
         // of those the ones whose variant was still being made (the draw drew with the generic variant).
@@ -1055,6 +1056,8 @@ namespace plume {
         // banjo-nx (2026-10-23): 'noCompile': nullptr instead of compiling a variant neither loaded nor in the cache.
         const DkShader *loadVariant(const Deko3DShader *shader, const RenderSpecConstant *specConstants, uint32_t specConstantsCount,
                                     Deko3DVariantRequest *pending = nullptr, bool noCompile = false);
+        // clos2-nx (2026-12-24, rawInputsNoWait): a draw can have this specialization, or its generic one, without a compile.
+        bool variantAtHand(const Deko3DShader *shader, const RenderSpecConstant *specConstants, uint32_t specConstantsCount);
         // Queues the request once (false: a background thread's, and their cap reached). compileMutex not held.
         bool queueAsync(const Deko3DVariantRequest &request, bool background, bool cached = false);
         bool compile(DkStage stage, const std::string &source, std::vector<uint8_t> &dksh, std::string &log);
@@ -1549,6 +1552,11 @@ namespace plume {
         // a thread waits for is stored in the cache file by the uam thread as it finishes, and the next such job looks
         // there first: the same DKSH, one compile. false: as before (the asking thread stores it).
         bool compileRecheck = false;
+        // clos2-nx (2026-12-24): raw vertex inputs (constants 1430-1477, pgr3_gpu_raw_vertex_inputs) are no
+        // specialization a generic variant can drop (the vertex layout goes with them), so a draw whose shader had no
+        // raw variant yet waited for its compile. true: such a pipeline, made on a drawing thread, takes the plain
+        // inputs, which the shader's default variant reads: the same bits, a few more attributes for the GPU to fetch.
+        bool rawInputsNoWait = false;
         // banjo-nx (2026-10-19, GPU): barriers recorded one after another with no work between them are one barrier
         // (the strongest wait and every invalidation of them), emitted right before the next command that does GPU
         // work: the same ordering, one drain instead of several.

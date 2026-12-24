@@ -538,6 +538,14 @@ u32 QueryBlockPhysical(u32 p) { return (p & 0x1FFFFFFFu) + ((((p >> 20) + 0x200u
 // thread 23.2 -> 16.4 ms, 23 -> 26-27 fps; a picture change only in that culled primitives are not drawn, as on the 360.
 // The query object's layout (the type at +4, the issued state, the fence, the blocks and their count) is the XDK's:
 // this file's is Blur's XDK; Gears' 2.0.3529 had to change AnswerOcclusionQuery's offsets (its docs/gears-notes.md).
+// clos2-nx (2026-12-24, the user: "Lights are been shown through walls"): MercuryEngine reads a light glare's query three
+// frames after it issued it, waiting for it (sub_82872910), and draws the glare with samples / expected samples. A pair
+// the GPU has not written yet read 1000 (fully visible) for that frame. On: the newest earlier pair of the same query
+// object that is in answers instead, and only a query with none at all reads visible.
+REXCVAR_DEFINE_BOOL(renut_occlusion_last_known, true, "Banjo/Renut",
+                    "renut_occlusion_real: a query whose newest count is not in yet is answered with the query's "
+                    "last count that is (visible only while it has none). false: visible until the newest is in")
+    .lifecycle(rex::cvar::Lifecycle::kInitOnly);
 REXCVAR_DEFINE_BOOL(renut_occlusion_real, false, "Banjo/Renut",
                     "deko3d, with blur_renut_occlusion_queries and a port's D3DQuery_Issue and GetData hooks: occlusion "
                     "queries answered with the GPU's real count of samples passed when it is in by the time the game "
@@ -805,12 +813,24 @@ int OcclusionLatest(u32 query, u32 &samples) {
   return answer;
 }
 
+// clos2-nx (2026-12-24): a pair's count in the console's samples, as in OcclusionLatest (the host may keep more a pixel:
+// msaa_level, the render scale); a count above 0 stays above 0.
+u32 OcclusionGuestSamples(u32 pair, uint64_t count) {
+  const float ratio = g_occlusion_ratio[pair].load(std::memory_order_acquire);
+  if (ratio > 0.0f && ratio != 1.0f && count)
+    count = std::max<uint64_t>(uint64_t(double(count) / double(ratio) + 0.5), 1);
+  return u32(std::min<uint64_t>(count, 0xFFFFFFFFull));
+}
+
 // The samples GetData reads for an issued query: the GPU's count once both reports are in, else the fallback.
 u32 OcclusionSamples(u32 query, u32 fallback) {
   if (!RealOcclusionOn())
     return fallback;
   const volatile uint64_t *words = g_occlusion_words.load(std::memory_order_acquire);
+  static const bool last_known = REXCVAR_GET(renut_occlusion_last_known);  // clos2-nx
   u32 pair = 0;
+  u32 older[3];
+  u32 older_count = 0;
   bool have = false;
   {
     std::lock_guard lock(g_occlusion_mutex);
@@ -818,6 +838,11 @@ u32 OcclusionSamples(u32 query, u32 fallback) {
     if (it != g_occlusion_queries.end() && it->second.ended) {
       pair = it->second.pair;
       have = true;
+      if (last_known) {
+        older_count = it->second.older_count;
+        for (u32 i = 0; i < older_count; ++i)
+          older[i] = it->second.older[i];
+      }
     }
   }
   u32 samples = fallback;
@@ -828,10 +853,18 @@ u32 OcclusionSamples(u32 query, u32 fallback) {
     uint64_t own = 0;  // port 550: the renderer's own draws inside it
     if (w[1] && w[3] && PairOwnSamples(pair, words, own)) {
       const uint64_t a = w[0], b = w[2];
-      samples = b >= a ? u32(std::min<uint64_t>(OcclusionGameSamples(a, b, own), 0xFFFFFFFFull)) : fallback;
+      samples = b >= a ? OcclusionGuestSamples(pair, OcclusionGameSamples(a, b, own)) : fallback;
       g_occlusion_counts[samples ? 0 : 1].fetch_add(1, std::memory_order_relaxed);
     } else {
       g_occlusion_counts[2].fetch_add(1, std::memory_order_relaxed);
+      for (u32 i = 0; i < older_count; ++i) {  // clos2-nx: the last count that is in
+        const volatile uint64_t *o = words + size_t(older[i]) * 4;
+        uint64_t before = 0;
+        if (!o[1] || !o[3] || o[2] < o[0] || !PairOwnSamples(older[i], words, before))
+          continue;
+        samples = OcclusionGuestSamples(older[i], OcclusionGameSamples(o[0], o[2], before));
+        break;
+      }
     }
   }
   static std::atomic<uint32_t> calls{0};

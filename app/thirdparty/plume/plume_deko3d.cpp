@@ -3759,6 +3759,23 @@ namespace plume {
         return out;
     }
 
+    // clos2-nx (2026-12-24, rawInputsNoWait): the generic one first (that is what a draw takes while its own compiles, which
+    // is then read or made in the background), then its own (loaded, or read from the cache file as loadVariant would).
+    bool Deko3DDevice::variantAtHand(const Deko3DShader *shader, const RenderSpecConstant *specConstants, uint32_t specConstantsCount) {
+        std::vector<RenderSpecConstant> kept;
+        for (int wide = g_deko3dOptions.genericDropsWide ? 1 : 0; wide >= 0; wide--) {
+            kept.clear();
+            for (uint32_t i = 0; i < specConstantsCount; i++) {
+                const uint32_t id = specConstants[i].index;
+                if (!genericDrops(id) && !(wide && genericDropsWideOnly(id)))
+                    kept.push_back(specConstants[i]);
+            }
+            if (loadVariant(shader, kept.data(), uint32_t(kept.size()), nullptr, true))
+                return true;
+        }
+        return loadVariant(shader, specConstants, specConstantsCount, nullptr, true) != nullptr;
+    }
+
     // ---- samplers
 
     std::unique_ptr<RenderSampler> Deko3DDevice::createSampler(const RenderSamplerDesc &desc) {
@@ -3929,10 +3946,28 @@ namespace plume {
                 psSpec.push_back(RenderSpecConstant(906, zero));
             }
         }
+        // clos2-nx (2026-12-24, Deko3DOptions::rawInputsNoWait; the user's session on the console: 64 draws waited 15.7 s for
+        // these compiles in 73 minutes, one of them 4.6 s): no raw vertex inputs for a pipeline a draw waits for when
+        // the vertex shader has no raw variant at hand and has a plain one. The raw attributes below go with them.
+        bool rawInputs = true;
+        if (g_deko3dOptions.rawInputsNoWait && !t_backgroundThread && stages[0] && stages[0]->usage.rawInputs) {
+            const auto isRaw = [](const RenderSpecConstant &c) { return c.index >= 1430 && c.index <= 1477; };
+            const RenderSpecConstant *spec = vsSpec.empty() ? desc.specConstants : vsSpec.data();
+            const uint32_t count = vsSpec.empty() ? desc.specConstantsCount : uint32_t(vsSpec.size());
+            if (std::any_of(spec, spec + count, isRaw) && !variantAtHand(stages[0], spec, count)) {
+                std::vector<RenderSpecConstant> plain;
+                std::remove_copy_if(spec, spec + count, std::back_inserter(plain), isRaw);
+                if (variantAtHand(stages[0], plain.data(), uint32_t(plain.size()))) {
+                    vsSpec = std::move(plain);
+                    rawInputs = false;
+                    g_deko3dStats.rawInputsPlain.fetch_add(1, std::memory_order_relaxed);
+                }
+            }
+        }
         for (int i = 0; i < 3; i++) {
             if (!stages[i])
                 continue;
-            const bool own = i == 0 && !vsSpec.empty();
+            const bool own = i == 0 && (!vsSpec.empty() || !rawInputs);
             const bool ownPs = i == 2 && !psSpec.empty();
             const RenderSpecConstant *stageSpec = own ? vsSpec.data() : ownPs ? psSpec.data() : desc.specConstants;
             const uint32_t stageSpecCount = own ? uint32_t(vsSpec.size()) : ownPs ? uint32_t(psSpec.size()) : desc.specConstantsCount;
@@ -4126,7 +4161,7 @@ namespace plume {
         }
         // pgr3-nx (2026-12-15, pgr3_gpu_raw_vertex_inputs): the raw attributes, after the shader's own; a variant fetches the ones
         // it reads (vsInputMask): its own inputs or these.
-        for (uint32_t i = 0; i < desc.specConstantsCount; i++) {
+        for (uint32_t i = 0; rawInputs && i < desc.specConstantsCount; i++) {
             const uint32_t id = desc.specConstants[i].index, v = desc.specConstants[i].value;
             if (id < 1470 || id > 1477 || !(v >> 31))
                 continue;

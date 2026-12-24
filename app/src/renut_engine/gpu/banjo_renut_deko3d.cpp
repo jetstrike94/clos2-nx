@@ -66,6 +66,11 @@ REXCVAR_DEFINE_BOOL(banjo_deko3d_compile_recheck, true, "Banjo/Renut",
                     "compiler finishes it, and the compiler looks there before each such compile, so the same cache "
                     "miss asked twice at once (a draw and the prebuild) compiles once. The same code. false: as before")
     .lifecycle(rex::cvar::Lifecycle::kInitOnly);
+REXCVAR_DEFINE_BOOL(renut_raw_vertex_no_wait, true, "Renut",
+                    "deko3d (clos2-nx): a pipeline a draw waits for takes the plain vertex inputs when its vertex shader "
+                    "has no compiled variant with the raw ones (pgr3_gpu_raw_vertex_inputs) yet, so no draw waits for that "
+                    "compile. The same bits. false: the draw waits, as before")
+    .lifecycle(rex::cvar::Lifecycle::kInitOnly);
 REXCVAR_DEFINE_BOOL(asura_deko3d_vtx_slot_bound, false, "Banjo/Enhancements",
                     "deko3d (from asura-nx): a vertex element on slot 16 or above (the zero stream) is made a constant "
                     "attribute instead of pointing at buffer 16, which deko3d never sets up. false: as before. Read at "
@@ -1201,6 +1206,7 @@ void InstallShaderCache() {
   options.fastFirstCompile = Deko3DFastFirstCompileOn();  // port 56 (mk9-nx)
   options.discardClears = REXCVAR_GET(banjo_deko3d_discard_clears);  // port 558 (watchdogs-nx)
   options.compileRecheck = REXCVAR_GET(banjo_deko3d_compile_recheck);  // port 564 (fnv-nx)
+  options.rawInputsNoWait = REXCVAR_GET(renut_raw_vertex_no_wait);  // clos2-nx (2026-12-24)
   options.warpScratchKB = uint32_t(std::clamp<int32_t>(REXCVAR_GET(banjo_deko3d_warp_scratch_kb), 32, 1024));
   options.uamMaxGlslKB = uint32_t(std::max<int32_t>(REXCVAR_GET(banjo_deko3d_uam_max_glsl_kb), 0));
   options.asyncCacheReads = Deko3DAsyncCacheReadsOn();     // 2026-10-23
@@ -1507,6 +1513,8 @@ std::string ReportBody(const plume::Deko3DStats &st, uint64_t compiles) {
   // Port 564 (fnv-nx): compiles another job had made meanwhile, read from the cache instead.
   if (const uint64_t rechecks = st.compileRecheckHits.load())
     r += fmt::format("; compiles read from the cache, another job's (banjo_deko3d_compile_recheck): {}", rechecks);
+  if (const uint64_t plain = st.rawInputsPlain.load())  // clos2-nx (2026-12-24)
+    r += fmt::format("; pipelines made with the plain vertex inputs, no wait (renut_raw_vertex_no_wait): {}", plain);
   return r;
 }
 

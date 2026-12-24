@@ -247,3 +247,7 @@ sasrt_gpu_skip_cull_both = false
 renut_surface_trim_width = "1040:1024,560:512"
 renut_surface_trim_height = "368:360"
 renut_surface_trim_save = true
+
+# clos2-nx (2026-12-24, the user's screenshots: light glares drawn over faces and walls): the game draws a light's glare with
+# the share of its test's samples that passed and leaves out lights whose test saw none. The GPU's real counts answer it.
+renut_occlusion_real = true
