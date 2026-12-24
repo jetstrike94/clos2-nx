@@ -176,3 +176,65 @@ From the title: START, A, A, A, wait 14 s, START reaches the block lesson of the
 counter lesson wants a block just before the hit, then X four to six times at an easy pace. `tools/pc_mem.py PID` finds and holds
 a value in this port's own running game: the scripted fights keep Dracula's health full so that long runs do not end on the death page.
 It is a test tool; nothing of it is in the port.
+
+## 17. Smaller game files: what is possible, and what was decided (2026-12-24)
+
+The disc's files are 4.31 GB, the largest Data00.packed (2,939 MB), the movies (1,090 MB with the DLC's) and Music.packed (282 MB).
+
+| Kind | Now | Could be | Decided |
+|---|---|---|---|
+| Movies (645 Bink files) | 1,089.8 MB | about 360 MB as H.265, at the third other ports reached. An estimate: none was encoded | not done tonight: it needs FFmpeg with the Switch's hardware decoder (not installed here) and an H.265 encoder on this PC. Both are downloads: the user's decision |
+| XMA sounds (8,731, mono) | 281 MB inside Data00.packed | perhaps 140 to 200 MB as Opus | not done: they lie inside the archive's zlib blocks, so the archive itself would have to be built again; at most about 3 % of the game |
+| Vorbis (1,502 files: music, speech, effects) | 388 MB | little less at the same quality | left alone: the game decodes them itself, and a second loss would be heard |
+| Everything else in the archives | zlib already | the same | nothing: LZ4 and ZXC would make it larger |
+
+The page's installer therefore copies the archives and movies as they are.
+
+## 18. The DLC (Revelations) on the PC (2026-12-24)
+
+- The package is read in place from `dlc/` and shows up in the book's "Additional Content" page. From the pause menu: down four
+  times, A, down, A, left (the question starts on "No"), A. It then starts its own title screen, with Alucard.
+- **Its texts are Russian, drawn with the game's Latin letters ("Íàæìèòå START").** That is this package, not the port: its
+  `DataEnglish.packed` holds a Russian translation under the English names (`language/english.txt`, 207,264 of 490,929 bytes are
+  Cyrillic in code page 1251, with files named after the PC version). The original English texts are still in the same package's
+  `Data00.packed`. An untouched package would show English.
+
+## 19. The self-checks of the second pass (2026-12-24, PC)
+
+| Run | Scenes | Copies reached | Calls compared | Differences |
+|---|---|---|---|---|
+| verify1 | title to the throne room's fights, 14 minutes | 1,358 of 1,362 | 240,008,793 | 3 functions, below |
+| verify2, with `banjo_hot_guard_patience = 500` and the counters under the guard's lock | the same way, then the DLC | 1,342 of 1,362 when last read | 198,563,718 | 1 (the sine's slots); 15 more went away when made again |
+
+| Function | What differed | Why it is harmless |
+|---|---|---|
+| 8226D8C8 | the word at 82CF22E0 | The allocator's statistics (bytes in use, blocks, sizes), one block for all threads, written without a lock. The copy loads and stores in the game's own order. With the lock around the check it never differs |
+| 82753520 | a sample of a 256-sample audio block | The mixer reads a buffer that the XMA decoder's thread is filling. Once in 55,863 calls; with the patient guard never |
+| 828A5E20 | stack bytes below its own frame | The save slots of the sine it calls (829579A8, a library native): the copy holds f30/f31 in locals. Nothing reads them after the return. The same kind as in Dragon Age II |
+
+**`banjo_hot_guard_patience`** (new, off by default): a difference that repeated in the guard's three passes is made again up to that
+many times, a millisecond apart. A wrong copy differs every time (the sine's slots: 503 of 503 passes); a writer on another thread
+has gone. A test key: only the PC build and a guard build have the guard at all.
+
+## 20. The memory predictor's rules (2026-12-24)
+
+Made as docs/memory-predictor.md says, from three recordings of 36 million accesses in one run of the recorder: two in the throne
+room's fight (the search used these) and one in the DLC's courtyard (the test, which the search never saw).
+
+- **This game waits little for memory:** 25 to 29 % of the time of its busiest waiting thread, 2 to 10 % on the others that matter.
+  (The guide's games: 43 % for Katamari's main thread, 26 % for PGR4's.)
+- **Prefetch rules:** 11 kept (`app/src/cpu/hot/prefetch_ahead.txt`), 2.4 % of the modelled cycles in the first room, **1.4 % in the
+  courtyard** (thread 1 -3.3 %, thread 8 -5.8 %, thread 3 -0.9 %). A quick search: `--top 40 --rounds 1`.
+- **The trail** (`memory_trail`): 446 loads, 76 % of the waits, by the guide's quick way from the recorder's list. It gained nothing on
+  the console in Dragon Age II, so `configs/renut_no_trail.toml` is in the package for an A/B.
+- **Run-ahead rules: none.** 64 candidates; one covers 0.75 % of the waits that are left, the rest 0.00 %. A helper thread for that
+  would only move work to another core.
+- **Silent stores:** 12.
+- All of it is a model of the console's caches. The console's A/B decides.
+
+## 21. The second test scene and the third code pass (2026-12-24)
+
+- Profile of the courtyard (`out/pc_profile_dlc.log`): 100 more functions with at least 20 samples each, 17,683 samples together
+  (828B67C0 alone 4,687): 1,462 bulk copies.
+- Counted runs of both scenes added up (`out/hot_counts_both.txt`): 2,099 functions entered, 163,578 instructions executed.
+- Indirect calls of the courtyard merged: 359 promoted sites became 566 (44 targets added to old sites).

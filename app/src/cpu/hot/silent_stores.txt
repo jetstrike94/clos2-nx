@@ -1,2 +1,13 @@
 # Stores that mostly find their value in place (tools/silent_stores.py), from a cache census of this game.
-# clos2-nx: Katamari's taken out (2026-12-24).
+8294AE8C    # sub_8294AD38 stw r11,68(r30): 8.8 % of the stores' L2 misses, 99 % of its stores change nothing
+8294AE64    # sub_8294AD38 stw r11,24(r30): 2.4 % of the stores' L2 misses, 99 % of its stores change nothing
+82957FA4    # sub_82957E60 stdu r7,8(r3): 0.8 % of the stores' L2 misses, 90 % of its stores change nothing
+82367C18    # sub_82367BD0 stb r11,12(r31): 0.3 % of the stores' L2 misses, 97 % of its stores change nothing
+828568AC    # sub_82856858 stfs f0,52(r3): 0.3 % of the stores' L2 misses, 100 % of its stores change nothing
+827CA2F8    # sub_827CA2D8 stw r8,300(r3): 0.2 % of the stores' L2 misses, 99 % of its stores change nothing
+82888BC0    # sub_82888140 stwx r30,r9,r6: 0.2 % of the stores' L2 misses, 94 % of its stores change nothing
+8295D420    # sub_8295D418 stwu r1,-96(r1): 0.1 % of the stores' L2 misses, 96 % of its stores change nothing
+8295E868    # sub_8295E860 stwu r1,-112(r1): 0.1 % of the stores' L2 misses, 96 % of its stores change nothing
+826D2F24    # sub_826D2A20 stfs f24,296(r31): 0.1 % of the stores' L2 misses, 100 % of its stores change nothing
+82860E90    # sub_82860E38 stw r9,-188(r10): 0.1 % of the stores' L2 misses, 98 % of its stores change nothing
+82967EC0    # sub_82967EB8 stwu r1,-128(r1): 0.1 % of the stores' L2 misses, 91 % of its stores change nothing

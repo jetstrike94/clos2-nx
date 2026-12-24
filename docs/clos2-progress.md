@@ -28,4 +28,12 @@
 - 04:08 The light shafts: RenderDoc on both sides; Ryujinx fills only the first of 32 slices of the game's noise volume. Not a port fault (notes, section 13).
 - 04:23 Second code pass started: 1,362 machine copies chosen from this game's own profile, 22 library natives with memcpy and memset, the first promotions of indirect calls.
 - 04:31 Census run ended (25 minutes in the throne room): every self-check at 0 differences, no NaN anywhere, one flush mode stays on (docs/clos2-near-exact.md).
-- 04:45 Renderer settings the logs decide are written in (notes, section 15).
+- 04:42 Renderer settings the logs decide are written in (notes, section 15).
+- 04:59 Second code pass complete: 1,362 machine copies, 24 natives, 359 promoted indirect calls; 0 hooks bypassed, 0 unregistered pointers.
+- 04:58 The DLC (Revelations) plays on the PC: its title, opening scene and the snowy courtyard, a second test scene (notes, section 18).
+- 05:07 Two speakers (`audio_speaker_config = 1`): the game still mixes six channels, all with sound.
+- 05:20 PC version of the second pass built; it plays with all copies in.
+- 05:20 Three memory recordings made (the fight twice, the courtyard once).
+- 05:31 Counted runs of both scenes. 05:40 Prefetch rules found (11), silent stores (12); run-ahead rules not worth it (notes, section 20).
+- 05:38 Self-check of the second pass: 240 million calls compared, 1,358 of 1,362 copies reached, three known harmless differences (notes, section 19).
+- 05:51 Third code pass started: 1,462 copies, 566 promoted indirect calls, this game's own memory rules.

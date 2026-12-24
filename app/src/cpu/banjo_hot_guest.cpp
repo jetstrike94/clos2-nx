@@ -237,6 +237,12 @@ REXCVAR_DEFINE_STRING(da2_hot_guard_serial, "", "Banjo/Diagnostics",
                       "over all threads, to tell a race on shared memory from a wrong copy (use with banjo_cpu_verify). A "
                       "check that waits longer than 200 ms goes on alone and is logged. Empty: none")
     .lifecycle(rex::cvar::Lifecycle::kInitOnly);
+// clos2-nx (2026-12-24): see Check.
+REXCVAR_DEFINE_INT32(banjo_hot_guard_patience, 0, "Banjo/Diagnostics",
+                     "The guard: a difference that repeated in all its passes is made again up to this many times, a "
+                     "millisecond apart, before it counts (another thread still writing what both read looks like one)")
+    .range(0, 10000)
+    .lifecycle(rex::cvar::Lifecycle::kInitOnly);
 REXCVAR_DEFINE_INT32(banjo_hot_guard_calls, 64, "Banjo/Enhancements",
                      "Native copies of hot game functions: the first N guarded calls of each thread come one after "
                      "the other (each runs the copy and the recompiled original and compares them)")
@@ -1407,7 +1413,12 @@ void Check(Hook& h, PPCContext& ctx, uint8_t* base, uint32_t& counter) {
       return;
     }
     differed = true;
-    if (attempt < kAttempts) {
+    // clos2-nx (2026-12-24, banjo_hot_guard_patience): a race can outlast three passes made at once (the audio mixer reads a buffer
+    // the decoder's thread is filling: 1 call in 55,863). So up to that many passes more, a millisecond apart: a wrong copy
+    // differs in every one, a writer has gone. Not after a prefix difference, whose passes are counted apart.
+    const int patience = prefix_seen ? 0 : std::max<int32_t>(REXCVAR_GET(banjo_hot_guard_patience), 0);
+    if (attempt < kAttempts + patience) {
+      if (attempt >= kAttempts) std::this_thread::sleep_for(std::chrono::milliseconds(1));
       if (outcome == Outcome::kDifferent) {  // the original has run: put its inputs back
         ctx = t.in;
         size_t off = 0;
@@ -1441,7 +1452,7 @@ void Check(Hook& h, PPCContext& ctx, uint8_t* base, uint32_t& counter) {
     REXLOG_ERROR("[hot] DIFFERENCE {} ({}): {} ({} passes in a row); inputs r3={:#x} r4={:#x} r5={:#x} r6={:#x} "
                  "r7={:#x} f1={:#x} f2={:#x}; {} bytes in {} written ranges; native copy switched off for the rest of "
                  "the run",
-                 h.name, h.key, diff, kAttempts, in.r3.u64, in.r4.u64, in.r5.u64, in.r6.u64, in.r7.u64, in.f1.u64,
+                 h.name, h.key, diff, attempt, in.r3.u64, in.r4.u64, in.r5.u64, in.r6.u64, in.r7.u64, in.f1.u64,
                  in.f2.u64, t.bytes, t.ranges.size());
     if (outcome == Outcome::kPathsDiffer) h.orig(ctx, base);  // nothing has run for real yet
     return;
