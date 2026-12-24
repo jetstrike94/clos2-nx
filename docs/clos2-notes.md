@@ -696,3 +696,44 @@ between two pictures, `gate2.py`, `hang.py`). Album pictures are taken before th
 - **Between the two beam shots** the brightness changed along the same curve as the PC's Gamma from middle to maximum (3-6 to 16, 16-24 to 33, 36-52 to 62 in both), so Gamma was probably raised
   for the second one.
 - **The Gamma value in the save**: `data.dat`, the field `RT_CopyRamp` (little-endian float, one byte after the name), 0 = middle; the user's was 0.0999 and is 0.0499 since about 23:04. `TimePlaying` beside it.
+
+## 38. The scene's four images without copies: strips joined for every target, tiled targets trimmed (2026-12-24, the user: "Steady 30")
+
+Built and proven in the emulator; **not yet measured on the console**. On in `app/clos2_switch_defaults.toml`, off in the code and on the PC.
+
+**Found.** Run 10 (73 minutes on the console) copied 3.6 million pixels whole a frame, about 4.9 images of 1024x720; colour resolves were 4.78 of 32.7 ms of GPU, depth
+resolves 1.34. In a level the game draws its scene as two tiles (1024x384, 1024x336) into four colour targets and depth, and resolves and clears each in two strips. Three causes:
+
+1. Port 796 joins a target's two strips, but only for every second target. The next target's first strip overlaps the held clears, so those went first and the strip was then
+   pushed by itself: its second strip found nothing to join. Now such a resolve starts a held group of its own. The order between targets is as before.
+2. The clears stayed two half clears (`renut_resolve_clear_joins` is off by default), and the hand-over needs a whole clear to give the image to the texture. Joined now. The
+   compare of the stack headers looks at the entries in use only (the captures are pooled, what is past `count` is an older one's). What a clear wipes in the EDRAM besides its
+   target is asked for each strip, as before the join: on the console every tile is the same EDRAM, so the union would be more of it than any strip filled.
+3. The trim (section 29) did not reach these targets: `SetTilingExtentLocked` sized them by the tiles' rects, 1040 wide. It goes through the same list now.
+
+Keys: **`renut_resolve_strips_whole`** (all three, in-run A/B **261**; needs `renut_resolve_clears_held` and `renut_resolve_joins`, both on by default) and
+**`pgr3_post_handover`** (A/B 433): the base's proof that a full-screen pass covers its target knows this game's vertex shader 786351DC70DB861B too (position x, -y, 0, 1).
+
+**Copies** (emulator, `out/refcmp/tool/ab_pixels.py`: least squares over the 10 s lines), images of 1024x720 a frame at 30 fps:
+
+| Scene | Before (261 off) | Now |
+|---|---|---|
+| Throne room, the blocking lesson (`strips_emu1`) | 5.18 | 0.18 whole and 1.00 in part |
+| The user's save, the Bat Swarm message (`strips_emu2`) | 4.20 | 0.14 whole and 0.83 in part |
+
+(The second scene ran below 30 fps in the emulator, so its true numbers a frame are higher, by the same factor in both columns.) The one left is most likely AEE53970 into
+AEE52F70, which blended draws follow: it needs its copy. The cover proof took one image a frame and refused none at a target that held one; it makes no difference to the
+"copied whole" counter, so its own gain is not shown yet. The one-frame report (`out/strips_frame.log`) has one whole resolve and one whole clear for each of the four targets.
+
+**The picture.** `tools/still_compare.py --settle 3.9 --target 261` (or 433; new: the halves of one target, from the lines "[renut A/B] target N on|off from this frame"):
+
+| Scene | Target | Pictures on / off | Pixels that never change within either half | of those different |
+|---|---|---|---|---|
+| Throne room | 261 | 10 / 8 | 91.6 % | **0** |
+| Throne room | 433 | 12 / 8 | 94.4 % | **0** |
+| The user's save | 261 | 12 / 8 | 30.5 % (smoke and lights move) | **0** |
+| The user's save | 433 | 6 / 4 | 37.2 % | **0** |
+
+Also looked at: the fight in the throne room, walking in the laboratory, map, pause menu. No resolve lost, no error line.
+
+**Next**: the console A/B (`out/console/strips_ab.toml`: 261, 433 and 1 as control, halves of 20 s, cap off), with the user's word.

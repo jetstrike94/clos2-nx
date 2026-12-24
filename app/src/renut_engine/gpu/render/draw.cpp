@@ -22932,6 +22932,9 @@ REXCVAR_DEFINE_BOOL(pgr3_diag_post_cover, false, "PGR3/Debug",
                     "answers logged, nothing done with them");
 namespace {
 constexpr uint64_t kPgr3FullScreenVs = 0x32A7425940BCD513ull;
+// clos2-nx (2026-12-24): Lords of Shadow 2's full-screen vertex shader: position (x, -y, 0, 1) of the stream's x, y; no constants.
+constexpr uint64_t kClos2FullScreenVs = 0x786351DC70DB861Bull;
+inline bool CoverVs(uint64_t hash) { return hash == kPgr3FullScreenVs || hash == kClos2FullScreenVs; }
 bool Pgr3CoverLog(uint64_t what) {  // each kind of pass once, 64 at most
   static std::vector<uint64_t> seen;
   if (seen.size() >= 64 || std::find(seen.begin(), seen.end(), what) != seen.end())
@@ -22944,7 +22947,8 @@ bool Pgr3Cover(const GuestDevice &device, const DrawCall &call, const ShaderReco
                const FloatConstants &constants, plume::RenderRect &host, int &why) {
   const u32 corners = call.primitive == kRectangleList ? 3u : 4u;
   why = 0;
-  if (vs.hash != kPgr3FullScreenVs || call.indexed || call.count != corners || call.tessellation ||
+  const bool clos2 = vs.hash == kClos2FullScreenVs;
+  if (!CoverVs(vs.hash) || call.indexed || call.count != corners || call.tessellation ||
       !(call.primitive == kRectangleList || call.primitive == kTriangleFan || call.primitive == kTriangleStrip ||
         call.primitive == kQuadList) ||
       t.color_count != 1 || !t.colors[0] || t.colors[0]->depth || !t.colors[0]->texture ||
@@ -22972,7 +22976,7 @@ bool Pgr3Cover(const GuestDevice &device, const DrawCall &call, const ShaderReco
   };
   // The shader's mode: c38.y over 0.5 the position as it is, c38.x over 0.5 pixels, else a matrix (not looked at).
   const u8 *c38 = constants.Register(38), *c44 = constants.Register(44);
-  const bool pixels = 0.5f > number(c38 + 4);
+  const bool pixels = !clos2 && 0.5f > number(c38 + 4);
   why = 5;
   if (pixels && 0.5f > number(c38))
     return false;
@@ -23008,8 +23012,10 @@ bool Pgr3Cover(const GuestDevice &device, const DrawCall &call, const ShaderReco
     const u8 *v = src.data + size_t(call.start_vertex + i) * src.stride + pos->guest_offset;
     x[i] = number(v);
     y[i] = number(v + 4);
-    float z = floats > 2 ? number(v + 8) : 0.0f;
-    const float w = floats > 3 ? number(v + 12) : 1.0f;
+    float z = floats > 2 && !clos2 ? number(v + 8) : 0.0f;
+    const float w = floats > 3 && !clos2 ? number(v + 12) : 1.0f;
+    if (clos2)
+      y[i] = -y[i];
     if (pixels) {
       x[i] = x[i] * sx - 1.0f;
       y[i] = 1.0f - y[i] * sy;
@@ -24605,7 +24611,7 @@ bool DrawStateLockedInner(const u8 *device_state, const DrawCall &call, const Re
     }
     PingPongReport();
   }
-  if (vs->hash == kPgr3FullScreenVs && REXCVAR_GET(pgr3_diag_post_cover)) [[unlikely]] {
+  if (CoverVs(vs->hash) && REXCVAR_GET(pgr3_diag_post_cover)) [[unlikely]] {
     plume::RenderRect host;
     int why = 0;
     if (!Pgr3Cover(device, call, *vs, ps, declaration, shader_strides, targets, DrawFloatConstants(device_state, replay, false),
@@ -24641,7 +24647,7 @@ bool DrawStateLockedInner(const u8 *device_state, const DrawCall &call, const Re
   struct Pgr3PostDraw {
     ~Pgr3PostDraw() { g_pgr3_pending.draw_ok = false; }
   } pgr3_post_draw;
-  if (pp_target && pp_target->handed && vs->hash == kPgr3FullScreenVs &&
+  if (pp_target && pp_target->handed && CoverVs(vs->hash) &&
       (Pgr3PostHandOverOn() || pp_target == g_pgr3_pending_surface)) [[unlikely]] {
     plume::RenderRect host;
     int why = 0;
@@ -27419,6 +27425,9 @@ struct ClearD3DExtent {
   }
   ~ClearD3DExtent() { g_clear_d3d_right = g_clear_d3d_bottom = 0; }
 };
+// clos2-nx (2026-12-24, renut_resolve_strips_whole): see draw.h.
+const ClearRect *g_clear_strips = nullptr;
+u32 g_clear_strip_count = 0;
 
 void ClearTargets(const Targets &t, u32 flags, const plume::RenderRect &rect, const float color[4],
                   float depth, u32 stencil) {
@@ -27579,6 +27588,22 @@ void ClearTargets(const Targets &t, u32 flags, const plume::RenderRect &rect, co
       const plume::RenderRect tiles_rect(rect.left, rect.top, std::max(rect.right, g_clear_d3d_right),
                                          std::max(rect.bottom, g_clear_d3d_bottom));
       ColorEdramWipedLocked(c, tiles_rect, found);
+      if (g_clear_strip_count > 1) [[unlikely]] {
+        // clos2-nx (renut_resolve_strips_whole): a clear joined from a tiled frame's strips wipes what each of them would have (on the
+        // console every tile is the same EDRAM: the union would be more of it than any strip filled).
+        uint32_t d3d_w = 0, d3d_h = 0;
+        SurfaceD3DSizeLocked(c, d3d_w, d3d_h);
+        std::vector<HostSurface *> all;
+        for (u32 n = 0; n < g_clear_strip_count; ++n) {
+          const ClearRect &r = g_clear_strips[n];
+          ColorEdramWipedLocked(c, plume::RenderRect(r.x1, r.y1, std::min(r.x2, int32_t(d3d_w)), std::min(r.y2, int32_t(d3d_h))),
+                                found);
+          for (HostSurface *w : found)
+            if (std::find(all.begin(), all.end(), w) == all.end())
+              all.push_back(w);
+        }
+        found.swap(all);
+      }
       for (HostSurface *wiped : found) {
         wiped->edram_wiped = true;
         wiped->blur_wiped_seq = g_surface_write_seq;  // blur-nx (2026-11-10, port 76; its key 218)
@@ -31035,6 +31060,11 @@ static void CopyResolveIntoLevelLocked(plume::RenderCommandList *cmd, HostSurfac
               host_y, level_w, level_h, dest->mip_levels, detail::g_level_resolve_copies);
 }
 
+// clos2-nx (2026-12-24, renut_resolve_strips_whole): see draw.h.
+void SetClearStripsLocked(const ClearRect *strips, u32 count) {
+  g_clear_strips = strips;
+  g_clear_strip_count = strips ? count : 0;
+}
 static void ResolveTargetsLockedImpl(const u32 *targets, u32 flags, const ClearRect *source_rect,
                                      u32 dest_texture_va, const d3d::TextureFetchConstant *dest_format,
                                      i32 dest_x, i32 dest_y, u32 dest_level, u32 dest_slice,

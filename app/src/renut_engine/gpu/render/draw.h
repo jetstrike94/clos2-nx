@@ -417,6 +417,10 @@ struct ClearRect {
 // GPU resolves to the tile's rect: the host cuts it to the rect, offsetting
 // it there unless its viewport spans the screen (see ComputeViewport).
 void SetTilesLocked(const ClearRect *rects, u32 count);
+// clos2-nx (2026-12-24, renut_resolve_strips_whole): the strips the next resolve's clear was joined from (queued.cpp's JoinClear);
+// 0: it is one.
+constexpr u32 kMostClearStrips = 4;
+void SetClearStripsLocked(const ClearRect *strips, u32 count);
 
 // The predication mask of the RunCommandBuffer being replayed, which the
 // replayed draws' own masks narrow; ~0 outside a replay. Returns the previous.

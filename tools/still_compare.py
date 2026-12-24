@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """clos2-nx (2026-12-24): are the pictures of a standing scene the same while an in-run A/B flips?
 
-  python tools/still_compare.py <folder> <first> <last> [--log run.log] [--settle 4]
+  python tools/still_compare.py <folder> <first> <last> [--log run.log] [--settle 4] [--target 261]
 
 Each picture (captura_NNN_*.png, by number) against the next: how many pixels differ, by how much at most, and in which
 columns and rows. With --log the lines "renut_surface_trim on|off from this frame" (renut_diag_formats) and the pictures'
@@ -10,6 +10,9 @@ own lines give each picture's half; then every on picture is also compared with 
 --settle: leave out pictures taken less than so many seconds after a flip. A flip makes the targets again, and the game's
 slow values (eye adaptation) need about 2 s to come back (2026-12-24, run trim3: 322,000 pixels off 0.2 s after a flip,
 28,000 after 2 s, the usual few thousand from 3 s on). That is the flip's doing, not the setting's.
+
+--target N: the halves of that in-run A/B target, from the lines "[renut A/B] target N on|off from this frame"
+(renut_diag_formats). With several targets in banjo_renut_ab_targets only the pictures of N's own two halves are used.
 """
 import argparse
 import itertools
@@ -45,6 +48,7 @@ def main():
     ap.add_argument('last', type=int)
     ap.add_argument('--log')
     ap.add_argument('--settle', type=float, default=0.0)
+    ap.add_argument('--target', type=int)
     a = ap.parse_args()
     files = {}
     for p in pathlib.Path(a.folder).glob('captura_*.png'):
@@ -55,13 +59,18 @@ def main():
     if a.log:
         on, flip = True, None
         for line in open(a.log, encoding='utf-8', errors='replace'):
-            m = re.search(r'renut_surface_trim (on|off) from this frame', line)
+            m = re.search(r'renut_surface_trim (on|off) from this frame', line) if not a.target else None
             if m:
                 on, flip = m.group(1) == 'on', clock(line)
+            m = re.search(r'\[renut A/B\] target (\d+) (on|off) from this frame', line) if a.target else None
+            if m:
+                on, flip = (m.group(2) == 'on') if int(m.group(1)) == a.target else None, clock(line)
             m = re.search(r'captura_(\d+)_\d+s\.png', line)
             if m:
                 n = int(m.group(1))
                 half[n] = on
+                if on is None:
+                    files.pop(n, None)
                 if a.settle and flip is not None and clock(line) - flip < a.settle:
                     files.pop(n, None)
     pictures = {n: load(p) for n, p in sorted(files.items())}

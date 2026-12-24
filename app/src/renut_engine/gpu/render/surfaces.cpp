@@ -327,6 +327,7 @@ std::vector<SurfaceTrim> &SurfaceTrimsLocked(bool rows) {
 // The in-run A/B (banjo_renut_ab_targets 260), taken once a frame: in its off half the targets have D3D's sizes.
 constexpr int kSurfaceTrimAbTarget = 260;
 bool g_surface_trim_on = true;
+bool g_tiling_trim_on = false;  // ResolveStripsWholeOn (queued.cpp, A/B 261), taken once a frame: SetTilingExtentLocked
 uint32_t TrimSurfaceSizeLocked(uint32_t size, bool rows) {
   if (!g_surface_trim_on)
     return size;
@@ -755,11 +756,14 @@ REXCVAR_DEFINE_BOOL(asura_renut_scale_without_composite_list, false, "Banjo/Renu
 // is lost, as at a change of scale: only the frame of the change can show it).
 static void LatchSurfaceTrimLocked() {
   const bool on = banjo::renut_gpu::g_ab_off_plain != kSurfaceTrimAbTarget;
-  if (on == g_surface_trim_on) [[likely]]
+  const bool tiling = ResolveStripsWholeOn();
+  if (on == g_surface_trim_on && tiling == g_tiling_trim_on) [[likely]]
     return;
   g_surface_trim_on = on;
+  g_tiling_trim_on = tiling;
   if (banjo::renut_gpu::DiagFormatsOn())
-    RGPU_INFO("[formats] renut_surface_trim {} from this frame (A/B {})", on ? "on" : "off", kSurfaceTrimAbTarget);
+    RGPU_INFO("[formats] renut_surface_trim {}, the tiled frame's targets {} from this frame (A/B {}, 261)", on ? "on" : "off",
+              tiling ? "too" : "not", kSurfaceTrimAbTarget);
   const auto listed = [](uint32_t size, bool rows) {
     const std::vector<SurfaceTrim> &trims = SurfaceTrimsLocked(rows);
     return std::any_of(trims.begin(), trims.end(),
@@ -1406,6 +1410,12 @@ void SurfaceTrimRefuseLocked(const HostSurface *surface, int32_t right, int32_t 
 }
 
 void SetTilingExtentLocked(uint32_t width, uint32_t height) {
+  // clos2-nx (2026-12-24, renut_resolve_strips_whole): the tiles' rects are as wide as the D3D surface (1040), so the scene's targets
+  // grew back to its size in every level. Their resolves read the same 1024 columns; the guard is the same (SurfaceTrimRefuseLocked).
+  if (g_tiling_trim_on) {
+    width = TrimSurfaceSizeLocked(width, false);
+    height = TrimSurfaceSizeLocked(height, true);
+  }
   if (g_tiling_width != width || g_tiling_height != height)
     ++g_surface_epoch;
   g_tiling_width = width;

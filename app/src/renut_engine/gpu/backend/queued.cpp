@@ -345,6 +345,9 @@ struct DrawCapture {
   const ShaderCacheEntry *narrow_ps = nullptr;
   // ssasr-nx (2026-11-27, the thread batch T1): a staged rebase's device (the shadow's place: FinishStagedCapture).
   u32 staged_va = 0;
+  // clos2-nx (2026-12-24, renut_resolve_strips_whole): the strips a joined clear's rect is made of (0: one, 'rect' itself).
+  u32 strips = 0;
+  ClearRect strip[kMostClearStrips]{};
 };
 
 // banjo-nx (banjo_renut_capture_pool): a draw's capture comes from a pool and goes back to it once the render thread
@@ -4881,6 +4884,22 @@ REXCVAR_DEFINE_BOOL(renut_resolve_joins, true, "Renut",
                     "one source into one texture side by side are resolved as one (Katamari: 2 colour resolves a frame through "
                     "the copy engine instead of 8). Same pixels. Off: each resolve as it comes")
     .lifecycle(rex::cvar::Lifecycle::kInitOnly);
+// clos2-nx (2026-12-24): Lords of Shadow 2 draws its scene as two tiles (1024x384 and 1024x336) into four colour targets and
+// resolves them one after another, each in two strips that clear after them. Ports 796 and 797 join strips, but only every second
+// target's: a resolve that could not pass the held clears (the next target's first strip) let them go first and was then pushed by
+// itself, so its second strip found nothing to join. Now it is held like the first resolve after anything else. The order between
+// targets stays; the strips of one target are one whole resolve and one whole clear, which banjo_deko3d_color_handover makes
+// without a copy. The third part is the target's own size: SetTilingExtentLocked (surfaces.cpp).
+REXCVAR_DEFINE_BOOL(renut_resolve_strips_whole, false, "Renut",
+                    "With renut_resolve_clears_held and renut_resolve_joins: the strips of every target of a tiled frame are joined, "
+                    "resolves and clears (not every second target's), and the targets of a tiled frame get the sizes of "
+                    "renut_surface_trim_width / _height too. A whole resolve followed by a whole clear needs no copy on deko3d. Same "
+                    "pixels. In-run A/B 261. false: as before")
+    .lifecycle(rex::cvar::Lifecycle::kInitOnly);
+bool ResolveStripsWholeOn() {
+  static const bool on = REXCVAR_GET(renut_resolve_strips_whole);
+  return on && banjo::renut_gpu::g_ab_off_plain != 261;
+}
 namespace {
 constexpr u32 kMostHeldClears = 16;
 struct HeldClears {
@@ -4903,10 +4922,12 @@ std::atomic<uint64_t> g_resolve_clears_held{0}, g_resolve_clears_passed{0}, g_re
 void PushResolve(DrawCapture *args) {
   render_thread::Queue([args] {
     SetReplayStackHeaders(args->stack_headers.count ? &args->stack_headers : nullptr);
+    SetClearStripsLocked(args->strip, args->strips);  // clos2-nx (renut_resolve_strips_whole)
     ResolveTargetsLocked(args->resolve_targets, args->flags, args->has_rect ? &args->rect : nullptr,
                          args->dest_texture_va, args->has_dest_format ? &args->dest_format : nullptr,
                          args->dest_x, args->dest_y, args->dest_level, args->dest_slice,
                          args->has_color ? args->color : nullptr, args->depth, args->stencil);
+    SetClearStripsLocked(nullptr, 0);
     SetReplayStackHeaders(nullptr);
     g_capture_pool.Give(args, true);
   });
@@ -4926,7 +4947,7 @@ void FlushHeldClears() {
   // Port 797: the held clears joined, each strip to the one before it when they are next to each other (renut_resolve_clear_joins)
   static const bool clear_joins_key = REXCVAR_GET(renut_resolve_clear_joins);
   u32 clears = h.count;
-  if (clear_joins_key && banjo::renut_gpu::g_ab_off_plain != 622 && h.count > 1) {
+  if (((clear_joins_key && banjo::renut_gpu::g_ab_off_plain != 622) || ResolveStripsWholeOn()) && h.count > 1) {
     clears = 1;
     for (u32 i = 1; i < h.count; ++i) {
       if (JoinClear(*h.args[clears - 1], *h.args[i])) {
@@ -4958,10 +4979,19 @@ bool JoinClear(DrawCapture &held, const DrawCapture &next) {
       held.has_color != next.has_color || std::memcmp(held.color, next.color, sizeof(held.color)) != 0 ||
       std::memcmp(&held.depth, &next.depth, sizeof(held.depth)) != 0 || held.stencil != next.stencil ||
       std::memcmp(held.resolve_targets, next.resolve_targets, sizeof(held.resolve_targets)) != 0 ||
-      held.stack_headers.count != next.stack_headers.count ||
-      std::memcmp(&held.stack_headers, &next.stack_headers, sizeof(held.stack_headers)) != 0)
+      held.stack_headers.count != next.stack_headers.count || next.strips || held.strips >= kMostClearStrips ||
+      // clos2-nx (2026-12-24): the entries in use only (the captures are pooled: what is past 'count' is an older one's)
+      std::memcmp(held.stack_headers.va, next.stack_headers.va, held.stack_headers.count * sizeof(held.stack_headers.va[0])) != 0 ||
+      std::memcmp(held.stack_headers.desc, next.stack_headers.desc,
+                  held.stack_headers.count * sizeof(held.stack_headers.desc[0])) != 0)
     return false;
   const ClearRect &a = held.rect, &b = next.rect;
+  // clos2-nx: the strips are kept (what else a clear wipes in the EDRAM is asked for each of them, as before the join).
+  if ((b.x1 == a.x2 && b.y1 == a.y1 && b.y2 == a.y2) || (b.y1 == a.y2 && b.x1 == a.x1 && b.x2 == a.x2)) {
+    if (!held.strips)
+      held.strip[held.strips++] = a;
+    held.strip[held.strips++] = b;
+  }
   if (b.x1 == a.x2 && b.y1 == a.y1 && b.y2 == a.y2) {
     held.rect.x2 = b.x2;
     return true;
@@ -5019,16 +5049,22 @@ void QueueResolve(u32 device_va, u32 flags, const ClearRect *source_rect, u32 de
   }();
   bool passes = false;
   // (in-run A/B 620: its off half holds nothing, as before the port)
-  if (hold_key && banjo::renut_gpu::g_ab_off_plain != 620 && source_rect && source_rect->x2 > source_rect->x1 &&
-      source_rect->y2 > source_rect->y1) {
+  const bool holdable = hold_key && banjo::renut_gpu::g_ab_off_plain != 620 && source_rect &&
+                        source_rect->x2 > source_rect->x1 && source_rect->y2 > source_rect->y1;
+  if (holdable) {
     std::lock_guard lock(g_held_clears_mutex);
     const HeldClears &h = g_held_clears;
     passes = (h.count == 0 || h.device_va == device_va) && h.count < kMostHeldClears;
     for (u32 i = 0; passes && i < h.count; ++i)
       passes = RectsApart(*source_rect, h.args[i]->rect);
   }
-  if (!passes)
+  if (!passes) {
     FlushHeldClears();  // (the push below would do it too: here before this resolve's capture reads anything)
+    if (holdable && ResolveStripsWholeOn()) {  // clos2-nx (2026-12-24): nothing is held now: this one starts a group of its own
+      std::lock_guard lock(g_held_clears_mutex);
+      passes = g_held_clears.count == 0 && g_held_clears.copies == 0;
+    }
+  }
   // The destination header as it is now: the game often builds it on the
   // stack (as for recorded resolves).
   DrawCapture *args = g_capture_pool.Take();  // banjo-nx (2026-10-19): pooled, see DrawCapture
@@ -5052,6 +5088,7 @@ void QueueResolve(u32 device_va, u32 flags, const ClearRect *source_rect, u32 de
   args->dest_slice = dest_slice;
   args->depth = clear_depth;
   args->stencil = clear_stencil;
+  args->strips = 0;  // clos2-nx (pooled)
   CaptureStackHeaders(device, args->stack_headers);  // blur-nx (2026-11-10, port 76; its key 215)
   if (!passes) {
     PushResolve(args);
@@ -5072,6 +5109,7 @@ void QueueResolve(u32 device_va, u32 flags, const ClearRect *source_rect, u32 de
     held->dest_texture_va = 0;
     held->dest_x = held->dest_y = 0;
     held->dest_level = held->dest_slice = 0;
+    held->strips = 0;  // clos2-nx (pooled)
     held->depth = clear_depth;
     held->stencil = clear_stencil;
     held->stack_headers = args->stack_headers;  // (the surfaces the game described on its stack, as for the resolve)

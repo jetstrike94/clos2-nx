@@ -5,6 +5,7 @@
 #include <rex/frame_latency.h>
 #include "renut_engine/display_sync.h"
 #include "renut_engine/gpu/banjo_renut_tuning.h"
+#include "renut_engine/gpu/ultimate.h"  // clos2-nx: DiagFormatsOn
 #include "renut_engine/gpu/d3d/d3d.h"
 #include "renut_engine/gpu/d3d/d3d_native.h"  // banjo-nx (2026-10-26): g_touch_compare
 #include "renut_engine/gpu/d3d/tags_narrow_map.h"  // ssasr-nx (941eac99, N18; port 388)
@@ -1451,6 +1452,7 @@ const char *AbName(int target) {
   case 753: return "Begin*Vertices index storage asked for before its copy (renut_host_round4)";
   case 758: return "the setter and refcount lists' lines asked for once a line (renut_host_round4)";
   case 260: return "targets at the size the game uses (renut_surface_trim_width / _height)";  // clos2-nx (2026-12-24)
+  case 261: return "a tiled frame's strips joined for every target, its targets trimmed (renut_resolve_strips_whole)";  // clos2-nx
   // pgr3-nx (2026-12-14): its per-draw batch's items on this base.
   case 413: return "pgr3_fills_off_thread";
   case 421: return "pgr3_fetch_copies_off_thread";
@@ -1846,6 +1848,10 @@ inline int OnHalfLocked() { return (g_stats.half == 1) != g_stats.flip ? 1 : 0; 
 // Render thread: the part as the half says.
 void AbApply(int target, bool on) {
 #if !defined(SSASR_NO_AB)
+  if (static int last = 0; target && DiagFormatsOn() && last != (on ? target : -target)) {  // clos2-nx: for tools/still_compare.py
+    last = on ? target : -target;
+    REXLOG_INFO("[renut A/B] target {} {} from this frame", target, on ? "on" : "off");
+  }
   g_ab_off.store(on ? 0 : target, std::memory_order_relaxed);
   g_ab_off_plain = on ? 0 : target;  // banjo-nx (2026-11-20, batch #3)
 #if defined(PLUME_DEKO3D)

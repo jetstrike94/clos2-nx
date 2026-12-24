@@ -251,3 +251,10 @@ renut_surface_trim_save = true
 # clos2-nx (2026-12-24, the user's screenshots: light glares drawn over faces and walls): the game draws a light's glare with
 # the share of its test's samples that passed and leaves out lights whose test saw none. The GPU's real counts answer it.
 renut_occlusion_real = true
+
+# clos2-nx (docs/clos2-notes.md section 38, 2026-12-24): the scene is drawn as two tiles into four targets. Their strips are joined, so
+# each target is one whole resolve and one whole clear, and those targets have the game's size too: no copy. In-run A/B 261.
+renut_resolve_strips_whole = true
+# A full-screen pass over a target whose resolve is still in its image: the texture keeps the image, no copy. The proof knows this
+# game's full-screen vertex shader (786351DC70DB861B). In-run A/B 433.
+pgr3_post_handover = true

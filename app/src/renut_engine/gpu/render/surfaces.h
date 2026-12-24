@@ -338,6 +338,7 @@ void ColorEdramWipedLocked(const HostSurface *surface, const plume::RenderRect &
 // 'width' x 'height' is the bottom-right corner of the tile rects; 0 x 0 ends
 // tiling.
 void SetTilingExtentLocked(uint32_t width, uint32_t height);
+bool ResolveStripsWholeOn();  // clos2-nx (2026-12-24): renut_resolve_strips_whole, A/B 261 (backend/queued.cpp)
 // clos2-nx (2026-12-24, renut_surface_trim_width / _height): the size of the D3D surface bound over the target, or the target's
 // where that is larger (what the target would be without the trim); and a resolve that reads past a trimmed target, to 'right'
 // and 'bottom': the trim of that size ends for the run.
