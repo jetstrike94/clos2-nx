@@ -232,3 +232,7 @@ input_achievements_zl_zr_right = true
 # clos2-nx (shadow-nx's, 2026-12-13): the profiler window's L3 + R3 is off in what ships (a player pressing both sticks would open a
 # debug window); the test tomls (dist/switch/clos2-nx: renut.toml, renut_ab.toml and configs/) turn it on.
 profiler_overlay_combo = false
+
+# Port 611's census (tools/acted_census.py, 2026-12-24): never acted in 27 logs of this game (menus, throne room, fights, the
+# Revelations courtyard and tower); off changes no pixel either way and saves its test at every draw.
+sasrt_gpu_skip_cull_both = false

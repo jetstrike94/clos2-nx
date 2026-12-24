@@ -216,6 +216,14 @@ The page's installer therefore copies the archives and movies as they are.
 many times, a millisecond apart. A wrong copy differs every time (the sine's slots: 503 of 503 passes); a writer on another thread
 has gone. A test key: only the PC build and a guard build have the guard at all.
 
+**Later passes.** verify3 (third pass, throne room and fights, 18 minutes): 411,404,238 calls compared over 1,437 of 1,459 copies, 1
+difference (828A5E20 again). From the fourth pass on the sine has a hook of its own and showed the same slots itself: Blur's native
+writes zeros there, because Blur's generated code keeps f30/f31 as locals. `tools/clos2_library_natives.py` now writes the registers'
+bytes, as this game's original does, so the guard compares every call of the sine and its result.
+verify5 (12 minutes, 268,806,923 calls, 1,456 copies and natives): one difference, the save slots of the block copy 826A4CD4 (r30, r31,
+v64, v65 below its stack pointer, restored before the return). `ChunkFrame` in the same tool leaves those bytes for the three block
+copies that have them, compiled only where the guard compares.
+
 ## 20. The memory predictor's rules (2026-12-24)
 
 Made as docs/memory-predictor.md says, from three recordings of 36 million accesses in one run of the recorder: two in the throne

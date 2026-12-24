@@ -1498,6 +1498,27 @@ template <bool ZL, bool SRC16, class S>
   return true;
 }
 }  // namespace clos2_pgr4_sdk_d3d
+namespace clos2_pgr4_sdk_d3d {
+// clos2-nx: the block copies' save slots (r1 - 48: v65, v64, r30, r31; VEC false: r30, r31 alone), for the guard's comparison only.
+template <bool VEC, class S>
+[[gnu::always_inline]] inline void ChunkFrame(PPCContext& ctx, u8* base, S& s) {
+  if constexpr (kGuarded || !std::is_same_v<S, ::banjo::hot::Fast>) {
+    const u32 n = VEC ? 48u : 16u, at = ctx.r1.u32 - n;
+    if (!Straight(at, n) || !s.Note(at, n)) [[unlikely]] return;
+    u8* d = ::banjo::hot::Raw(base, at);
+    if constexpr (VEC) {
+      for (int i = 0; i < 16; i++) {
+        d[i] = ctx.v65.u8[15 - i];
+        d[16 + i] = ctx.v64.u8[15 - i];
+      }
+    }
+    const u64 r30 = __builtin_bswap64(ctx.r30.u64), r31 = __builtin_bswap64(ctx.r31.u64);
+    std::memcpy(d + n - 16u, &r30, 8);
+    std::memcpy(d + n - 8u, &r31, 8);
+    ::banjo::hot::Card(base, at, n);
+  }
+}
+}  // namespace clos2_pgr4_sdk_d3d
 namespace n_826A49B0 {  // 128-byte chunk copy, aligned source
 template <class S>
 [[gnu::always_inline]] inline bool Native(PPCContext& __restrict ctx, u8* base, S& s) { if (!SdkOn(5u)) [[unlikely]] return false;
@@ -1509,21 +1530,27 @@ namespace n_826A4CD4 {  // 128-byte chunk copy, any source
 template <class S>
 [[gnu::always_inline]] inline bool Native(PPCContext& __restrict ctx, u8* base, S& s) { if (!SdkOn(5u)) [[unlikely]] return false;
   if (!PGR4_D3D_ON_826B2634) [[unlikely]] return false;
-  return clos2_pgr4_sdk_d3d::ChunkCopy<false, false>(ctx, base, s);
+  if (!clos2_pgr4_sdk_d3d::ChunkCopy<false, false>(ctx, base, s)) [[unlikely]] return false;
+  clos2_pgr4_sdk_d3d::ChunkFrame<true>(ctx, base, s);
+  return true;
 }
 }  // namespace n_826A4CD4
 namespace n_826A51A0 {  // 128-byte chunk copy, aligned source, dcbz of the destination
 template <class S>
 [[gnu::always_inline]] inline bool Native(PPCContext& __restrict ctx, u8* base, S& s) { if (!SdkOn(5u)) [[unlikely]] return false;
   if (!PGR4_D3D_ON_826B2B00) [[unlikely]] return false;
-  return clos2_pgr4_sdk_d3d::ChunkCopy<true, true>(ctx, base, s);
+  if (!clos2_pgr4_sdk_d3d::ChunkCopy<true, true>(ctx, base, s)) [[unlikely]] return false;
+  clos2_pgr4_sdk_d3d::ChunkFrame<false>(ctx, base, s);
+  return true;
 }
 }  // namespace n_826A51A0
 namespace n_826A5530 {  // 128-byte chunk copy, any source, dcbz of the destination
 template <class S>
 [[gnu::always_inline]] inline bool Native(PPCContext& __restrict ctx, u8* base, S& s) { if (!SdkOn(5u)) [[unlikely]] return false;
   if (!PGR4_D3D_ON_826B2E90) [[unlikely]] return false;
-  return clos2_pgr4_sdk_d3d::ChunkCopy<true, false>(ctx, base, s);
+  if (!clos2_pgr4_sdk_d3d::ChunkCopy<true, false>(ctx, base, s)) [[unlikely]] return false;
+  clos2_pgr4_sdk_d3d::ChunkFrame<true>(ctx, base, s);
+  return true;
 }
 }  // namespace n_826A5530
 namespace clos2_pgr4_sdk_d3d {
@@ -2027,8 +2054,8 @@ template <class S>
   clos2_blur_jq012::St64(d, trunc_bits);
   clos2_blur_jq012::St64(d + 8, abs_bits);
 #if !defined(REX_NV_SAVES_ELIDE)
-  clos2_blur_jq012::St64(d + 16, 0);
-  clos2_blur_jq012::St64(d + 24, 0);
+  clos2_blur_jq012::St64(d + 16, ctx.f30.u64);
+  clos2_blur_jq012::St64(d + 24, ctx.f31.u64);
 #endif
   ctx.f1.f64 = result;
   return true;

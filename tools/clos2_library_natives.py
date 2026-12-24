@@ -81,6 +81,30 @@ def blocks(text):
     return out
 
 
+CHUNK_FRAME = '''namespace clos2_pgr4_sdk_d3d {
+// clos2-nx: the block copies' save slots (r1 - 48: v65, v64, r30, r31; VEC false: r30, r31 alone), for the guard's comparison only.
+template <bool VEC, class S>
+[[gnu::always_inline]] inline void ChunkFrame(PPCContext& ctx, u8* base, S& s) {
+  if constexpr (kGuarded || !std::is_same_v<S, ::banjo::hot::Fast>) {
+    const u32 n = VEC ? 48u : 16u, at = ctx.r1.u32 - n;
+    if (!Straight(at, n) || !s.Note(at, n)) [[unlikely]] return;
+    u8* d = ::banjo::hot::Raw(base, at);
+    if constexpr (VEC) {
+      for (int i = 0; i < 16; i++) {
+        d[i] = ctx.v65.u8[15 - i];
+        d[16 + i] = ctx.v64.u8[15 - i];
+      }
+    }
+    const u64 r30 = __builtin_bswap64(ctx.r30.u64), r31 = __builtin_bswap64(ctx.r31.u64);
+    std::memcpy(d + n - 16u, &r30, 8);
+    std::memcpy(d + n - 8u, &r31, 8);
+    ::banjo::hot::Card(base, at, n);
+  }
+}
+}  // namespace clos2_pgr4_sdk_d3d
+'''
+
+
 def main():
     exact = {}
     with open(N / 'natives.csv', encoding='utf-8') as f:
@@ -125,6 +149,12 @@ def main():
                 t, n = re.subn(r'(inline bool Native\([^{]*\{)', rf'\1 if (!SdkOn({group}u)) [[unlikely]] return false;', t)
                 assert n == 1, (name, n)
                 # Blur's own switch and run counter for the native (banjo_hand_ids.h): SdkOn above is this port's.
+                if here == '829579A8':
+                    # The sine's save slots: Blur's original has f30/f31 as locals (0), this game's the registers. The slots
+                    # are dead after the return; with the registers' bytes the guard compares every call (2026-12-24).
+                    for off, reg in ((16, 'f30'), (24, 'f31')):
+                        assert t.count(f'St64(d + {off}, 0);') == 1
+                        t = t.replace(f'St64(d + {off}, 0);', f'St64(d + {off}, ctx.{reg}.u64);')
                 t = re.sub(r'\n  if \(!On\(kN[0-9A-F]{8}\)\)[^\n]*', '', t)
                 t = re.sub(r'\n  s\.Hand\(kN[0-9A-F]{8}, 0\);', '', t)
                 body.append((name, t))
@@ -144,7 +174,22 @@ def main():
         for there, p in picks.items():
             regs = exact.get((there, header.split('/')[0]), '')
             hand.append(f'{p[0]}{" exact=" + regs.replace(" ", "") if regs else ""}   # {p[4]} (natives/{header}, {there})')
-    (HOT / 'sdk' / 'clos2_library_natives.h').write_text('\n'.join(out) + '\n', encoding='utf-8', newline='\n')
+    text = '\n'.join(out) + '\n'
+    # Three of the block copies save r30/r31 (and two of them v64/v65) below their stack pointer and restore them at the end. The
+    # native changes neither the registers nor those bytes, which are dead after the return: only where the guard compares
+    # (the PC's build, a guard's form) it leaves the original's bytes, so that every call of it is compared (2026-12-24, verify5).
+    first = 'namespace n_826A49B0 {'
+    assert text.count(first) == 1
+    text = text.replace(first, CHUNK_FRAME + first)
+    for here, args, vec in (('826A4CD4', '<false, false>', 'true'), ('826A51A0', '<true, true>', 'false'),
+                            ('826A5530', '<true, false>', 'true')):
+        i = text.index(f'namespace n_{here} {{')
+        call = f'  return clos2_pgr4_sdk_d3d::ChunkCopy{args}(ctx, base, s);\n'
+        j = text.index(call, i)
+        assert j < text.index(f'}}  // namespace n_{here}', i), here
+        text = (text[:j] + f'  if (!clos2_pgr4_sdk_d3d::ChunkCopy{args}(ctx, base, s)) [[unlikely]] return false;\n'
+                f'  clos2_pgr4_sdk_d3d::ChunkFrame<{vec}>(ctx, base, s);\n  return true;\n' + text[j + len(call):])
+    (HOT / 'sdk' / 'clos2_library_natives.h').write_text(text, encoding='utf-8', newline='\n')
     (HOT / 'hand.txt').write_text('\n'.join(hand) + '\n', encoding='utf-8', newline='\n')
     # A native has a hook of its own only by a line in localized.txt; without it, only its callers' copies use it and every
     # other caller runs the generated code (tools/localize_native.py's warning; found 2026-12-24: memcpy's 632 of 674 callers).

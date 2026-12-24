@@ -50,3 +50,8 @@
 - 06:55 Emulator run `emu5` with the third pass: title, menu, throne room, then scripted fights past the block lesson, 27-29 fps under the 30 cap, no error lines.
 - 07:08 `emu5` ended after 13 minutes: also a death and the way back to the title, the checkpoint again, the Revelations title, its opening scene (30 fps), courtyard, bat flight, tower (30 fps; 23 while the flight loads). No fault, no error line but the known profile setting.
 - 07:22 The resolve warning explained (notes, last section): no pixels lost in play.
+- 07:22 Fourth code pass done (372 hooks, 0 bypassed; 0 unregistered pointers); 07:28 its PC build. `sasrt_gpu_skip_cull_both` off in the Switch defaults (never acted in 27 logs, no pixel changes).
+- 07:32 The sine's save slots written as this game's original does (the guard then compares its results); PC and Switch builds again.
+- 07:39 `verify5` (12 minutes): 268,806,923 calls compared over 1,456 copies and natives; one difference, the save slots of the block copy 826A4CD4 (dead bytes below r1). The three block copies now leave the original's bytes where the guard compares (nothing on the console). `poison3`: 13 minutes in both scenes, no fault.
+- 07:47 The DKSH cache for the package made on the PC: 8,355 shaders (emu5's pipeline list, its run-time variants, the generic form of every shader), 66 MB, 0 failed. Before this the package had none: emu5 started with 482 and compiled 64 in play.
+- 07:48 PC build with all of it; `verify6` started; Switch build started.
