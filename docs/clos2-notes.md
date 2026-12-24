@@ -426,7 +426,8 @@ Both have to be proven (no draw, clear or resolve past the edge) and then compar
 
 ## 29. Targets at the size the game uses: the copies can be left out (2026-12-24)
 
-The follow-up to section 28. Built and proven on the PC and in the emulator; **not yet measured on the console, and off by default**.
+The follow-up to section 28. **On the console: 3.75 ms of GPU time a frame less, 31.35 to 35.55 fps in the frozen lesson** (below). Off by default until
+the user has decided about the right edge.
 
 **Keys** (`surfaces.cpp`, read at start): `renut_surface_trim_width = "1040:1024,560:512"`, `renut_surface_trim_height = "368:360"`,
 `renut_surface_trim_save = true`. A listed D3D size gets a host target of the game's size, so whole resolves and clears count as whole and the
@@ -458,4 +459,21 @@ about 2 s to come back (322,000 pixels off after 0.2 s, 28,000 after 2 s). Witho
 **Copies** (emulator, the lesson, 30 fps): of about 43 colour resolves a frame that were "part of the target into another size", about 15 are left with the
 trim on (the small sizes), about 20 a frame are never drawn. The emulator says nothing about time.
 
-**On the console** (`out/console/run4/clos2_trim_ab.toml`): targets 260, 73 (the hand-over itself) and 1 (control), halves of 20 s.
+**On the console** (run 4, 2026-12-24 13:20 to 13:32, handheld, SMAA on, cap off, one NRO (5b8ebb1), `out/console/run4`): the frozen lesson for 6 minutes,
+targets 260, 73 (the hand-over itself) and 1 (control) in turn, halves of 20 s:
+
+| Target | On | Off | Periods |
+|---|---|---|---|
+| 260, the trim | 28.06 ms, 35.55 fps | 31.81 ms, 31.35 fps | 3, each the same to 0.04 ms |
+| 73, the colour hand-over (trim on in both) | 28.06 ms, 35.54 fps | 31.38 ms, 31.78 fps | 3 |
+| 1, control | 28.05 ms, 35.55 fps | 28.05 ms, 35.55 fps | 3 |
+
+The render thread's time is the same (10.0 against 9.7 ms). Two periods in the fight after it: 31.7 against 34.3 ms and 24.9 against 28.8 ms, but there each
+half is another moment of the fight, so no measurement. No error line, the guard quiet, the save unchanged.
+
+## 30. Open: a light that ends in a straight vertical line (seen 2026-12-24)
+
+In the throne room a bright light stops at a vertical line on the screen: left of it lit, right of it dark (or the other way round), across the floor and across
+Dracula's coat (`out/console/run4/d_02.jpg`, `d_04.jpg`; in the frozen lesson at about x = 122 of 640, below the text). **Not the trim's**: run 2 (picture of 11:20), before it,
+has the same line in the same place, and in the emulator both halves of the A/B are the same there. Not looked into yet: a light's rectangle on the screen (scissor or
+clip) that is too narrow, or the game's own look. Next: a RenderDoc capture on the PC in that view, the draw of that light, its scissor and vertices.
