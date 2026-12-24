@@ -213,6 +213,13 @@ The Switch build in Ryujinx (`emu8_dlc`) takes the four packages the same way: b
 
 With the armored costume in, "Revelations" is the third line of the Additional Content page (one step further down than above).
 
+**On the console** (2026-12-24, 16:20 to 16:33, handheld, `out/console/run7`): all four packages opened; the armored costume at the title and in the throne room, the dark
+skin on top of it, Revelations from its title through the opening scene, the courtyard, the bridge and the first bat cloud. No fault in the picture or the log. The rune pack
+is loaded; its relics come later in the game. The courtyard: 36 fps, GPU 27.7 ms. **On the ledge after the bat cloud, for one 10 s line 27.8 fps with the GPU still at 27.8 ms**
+(mean frame 36 ms, median 38): there the game thread is the limit, not the GPU. The first such place found on the console; not looked into.
+20 shaders were not in the prebuilt cache (one of them held a draw up for 0.3 s); they are in it now. Revelations keeps its progress in a save folder of its own (`savegamedlc`);
+costume and skin are in the main save.
+
 ## 19. The self-checks of the second pass (2026-12-24, PC)
 
 | Run | Scenes | Copies reached | Calls compared | Differences |
