@@ -209,6 +209,8 @@ The page's installer therefore copies the archives and movies as they are.
 | Armored Dracula Costume (2AEC8B31..., 5.3 MB) | DLC3 | 45 textures, no shader | Additional Content, "Armored Dracula" | title, cut scene, corridor; goes with the dark skin |
 | Revelations (38092AB4..., 827 MB) | DLC4 | Alucard's chapter | Additional Content, "Revelations" | menus and scenes in English |
 
+The Switch build in Ryujinx (`emu8_dlc`) takes the four packages the same way: both costumes seen in the throne room, 28 to 30 fps.
+
 With the armored costume in, "Revelations" is the third line of the Additional Content page (one step further down than above).
 
 ## 19. The self-checks of the second pass (2026-12-24, PC)

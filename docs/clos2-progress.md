@@ -80,3 +80,5 @@
 - 09:57 Everything of this session ended; the report.
 - 10:06 The user put in the untouched Revelations package and three more: Armored Dracula Costume, Dark Dracula Costume, Relic Rune Pack. Extracted again; only `DataEnglish.packed` differs from the translated copy, no new shader anywhere, the installer's place in the package is the same. The old copy kept in `dlc_old_fan_translation`.
 - 10:09 to 10:22 PC run `dlc1` with all four: both costumes worn, the rune pack switched on, Revelations from its menu to the courtyard, every text in English. No fault, 30.0 fps under the cap. Notes, section 18.
+- 10:22 Installer page: a title update that lies in the same folder as the DLC no longer counts as a DLC package (handoff item 18).
+- 10:22 to 10:29 Emulator run `emu8_dlc` (the packaged code, all four packages): title in the armored costume, throne room, the dark skin switched on in the options and saved. 28 to 30 fps under the cap, no fault. The console was not touched: Dragon Age II uses it, the user says when it is free.
