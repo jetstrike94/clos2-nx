@@ -34,7 +34,7 @@ def sources():
             if os.path.abspath(d).startswith(hot):
                 continue
             for fn in fs:
-                if fn.endswith(('.cpp', '.h', '.inc', '.hpp', '.c')):
+                if fn.endswith(('.cpp', '.h', '.inc', '.hpp', '.c')) and not ln.direct_calls.names_only(os.path.join(d, fn)):
                     paths.append((os.path.join(d, fn), False))
     return paths
 

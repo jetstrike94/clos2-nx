@@ -61,6 +61,7 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import direct_calls  # noqa: E402
 import reg_liveness as reg_liveness_mod  # noqa: E402  (sasrt-nx 2026-11-12, stage 1; port 121: tools/reg_liveness.py)
 # Port 833 (pes13-nx, 2026-12-12, GPL-3.0): the final tree's store-card runs (tools/gen_card_runs.py, game-code idea 16),
 # taken back when the index reads it (tools/switch_hot_bulk.py reads the final tree; post_codegen.py runs this tool on the
@@ -1199,6 +1200,8 @@ class Hooks:
                     if fn.endswith(('.cpp', '.h', '.inc', '.hpp', '.c')):
                         paths.append((os.path.join(d, fn), False))
         for path, toml in paths:
+            if direct_calls.names_only(path):  # clos2-nx (2026-12-25): names that replace nothing
+                continue
             try:
                 text = open(path, encoding='utf-8', errors='ignore').read()
             except OSError:

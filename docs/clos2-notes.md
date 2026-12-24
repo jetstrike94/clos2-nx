@@ -801,3 +801,41 @@ unknown register. Not the port's fault. `tools/relink_emu.py` writes 0 there in 
 Tests: 141 of the 166 scripts in `tools/tests` pass as they are. `resolve_clears_held_test.py` follows section 38's change now (142). The other 24 do not: 9 of them fail in the base's
 own folder too (run there), the rest need arguments or a tool that is not on PATH here, look for another game's list, or for text this port changed on purpose (the guard's patience, the quoted
 include path).
+
+## 40. Before the recording build for PGO: even 30 fps, the last machine copies, indirect calls (2026-12-25, the user: "if everything works, you can start with the PGO + LTO")
+
+**Even steps at the 30 fps cap** (`street12_present_two_refreshes`, on in `clos2_switch_defaults.toml`; the base leaves it to ports with a 30 fps release). The cap released the game's frames at every
+second refresh, but an image went to the screen as soon as it was drawn: at the first refresh after its release, or the second when the scene was heavier. Where the work takes about one refresh the
+images came unevenly, one for a single refresh and the next for three. Now each is held until its second refresh. Emulator, the user's save, the same walk, 23 windows of 10 s each:
+
+| | Images shown for one refresh only, in 10 s of about 300 | From a frame's release to the screen |
+|---|---|---|
+| Off (run pace0) | up to 33; 7 of the 23 windows with 14 or more | 16.7 to 33.5 ms, changing with the scene |
+| On (run pace1) | 15 once, on the way into the save; at most 7 in the others, 0 to 2 in 15 of 23 | 33.3 to 36.6 ms (43.4 in the first of these) |
+
+The price is input that shows up to one refresh later in light scenes. Nothing changes at a cap of 60 or without one. Not measured on the console.
+
+**The optimiser's tools were half blind in this port.** Found from the user's console profile (`out/refcmp/tool/where_saves.py`): the game thread spent 2.8 % of its samples in the register save / restore
+helpers (`__restgprlr_29` and its kind), which the machine copies should have taken in. Causes, each one a wrong reading of the sources or of the generated text, never of the game:
+
+| What was misread | What followed | Fixed in |
+|---|---|---|
+| `app/src/renut_branch_thunks.inc` (port 688: jumps to jumps, which replace nothing) and the code generator's own sources name the helpers: four scans took them for hooked by the port | the end of nearly every function with a frame counted as a call that reads every register; 4,854 calls stayed out of their callers' copies ("an app hook may replace it"), 86 with the fix | `direct_calls.py` (`NAMES_ONLY`), `dead_ctx_defs.py`, `call_reloads.py`, `localize_native.py`, `stale_mentions.py` |
+| a comment naming `__restfpr_14` | the same for that helper | `dead_ctx_defs.py` reads code without its comments |
+| `volatile_rereads.py`'s mark, a comment written like the generator's instruction comments | an unknown instruction, "reads everything", in 3,661 functions, and through them in every indirect call | the mark has no space after `//` now |
+| `fres`, `frsqrte`, `nand` missing in `leaf_dead_stores.py`'s table; `vrfip128`, `vsubuwm`, `vsro128`, `vslo128` in `reg_liveness.py`'s | the same at 13 and 9 places | the tables |
+| the one call of a constant target (`sub_8294A498`) kept "reads everything" although counted as a direct call | every indirect call read cr0, cr1, cr5, cr7, f9 to f13, v3 to v13 | `reg_liveness.py` (`node.hook`) |
+| `flush_mode_flow.py` knew direct calls of `sub_...` only, not of the helpers | no function that returns through a helper had a known mode at its end | `flush_mode_flow.py` (`HELPER_CALL`) |
+
+Registers that need not be handed over at a call, counted on the finished tree of code pass 5 with `reg_liveness.py --check` (register-sites: general / float / vector / condition and count): 705,037 / 202,192 /
+977,350 / 154,317 before, 1,070,431 / 1,800,182 / 8,120,625 / 1,405,656 with all of it. The first cause needs a port whose register diet is off, the second any port with `volatile_rereads.py`.
+
+**The last machine copies.** From the user's own session (`out/console/run10`, 2.88 million samples of the game thread) 396 functions more, 9 from a PC profile of the gateway and Bernhard's Wing (`prof_gate`),
+8 from the first PGO run below: 1,875 functions in `localized_bulk.txt`. The profile is flat (the busiest game function has 3.0 % of the thread), so no hand-written native is worth its risk now.
+
+**Indirect calls** (`census_gate`, PC, 3,275 sites, 125 million calls): 5 targets added to old sites, 63 new sites in `app/indirect_promotions.txt`; one more site in `app/indirect_no_cache.txt`.
+
+**PGO round 1, in the emulator, only to make the lists** (`app/out/switch-pgo-gen`, code pass 5, no LTO; runs pgo1a and pgo1b). The counts are how often each branch ran, not times, so the emulator is good
+enough for them. Two sessions of 8 and 9 minutes: the gateway and Bernhard's Wing; the throne room with its fights and Revelations' bridge. 621 `.gcda` files, 18,042 of 54,552 generated functions entered; the
+machine copies have 95.9 % of the branches counted in game code. From it: `app/config/hot_edges.txt` (482 callers of 35 small functions, copied into them), `app/config/hot_functions.txt` (3,223 functions laid
+side by side), 8 functions for the copies. Its `.gcda` files stay out of the final build (`out/pgo_round1`): they belong to code pass 5.

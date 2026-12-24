@@ -408,6 +408,8 @@ VLOAD_FULL = {'lvx', 'lvx128', 'lvxl', 'lvxl128', 'lvsl', 'lvsl128', 'lvsr', 'lv
 VPURE_MORE = frozenset('''vslh vadduhm vsrah vsubshs vspltish vmrghw vsubuhm vupkhsh vmaxsh vmrglw vupklsh vctsxs
 vcmpgtuh vminsh vaddsws vupkhsb vaddubm vpkswss vcmpgtsh vsraw vcmpgtsw vupklsb vsrw vaddsbs vcmpequh vpkshss vrlh vavguh
 vminsw vsrh vpkswus vcmpgtub vaddubs vavgsw vupkd3d128 vavgsh vsububm vcmpequb'''.split())
+# clos2-nx (2026-12-25): four more of the kind this game uses (each a whole store of a value made of its operands).
+VPURE_MORE |= {'vrfip128', 'vsubuwm', 'vsro128', 'vslo128'}
 VLOAD_LR = frozenset('lvlx lvlx128 lvlxl lvlxl128 lvrx lvrx128 lvrxl lvrxl128'.split())
 if os.environ.get('RENUT_LIVENESS_VPURE_MORE', '1') != '0':
     VPURE |= VPURE_MORE
@@ -720,6 +722,10 @@ def main():
             if target is not None and target in parsed:
                 node.call = (target, False)
                 node.indirect = False
+                # clos2-nx (2026-12-25): an unknown call, as said above, not one that keeps the parser's INDIRECT_USE for good: idea
+                # 91's assumption never reached its reads (settle_indirect_assumption lowers indirect and hook nodes only), so the
+                # one such site of this game (sub_8294A498) had every indirect call read cr0, cr1, cr5, cr7, f9-f13 and v3-v13.
+                node.hook = True
                 n_const += 1
     print('reg_liveness: %d indirect calls / jumps of a constant target counted as unknown direct calls' % n_const)
 
@@ -1340,6 +1346,34 @@ def backward_conventional(nodes, uses, left, boundary):
     return live
 
 
+def why_read(parsed, ue, b, start, hook_use=None):
+    """The shortest chain of calls from `start` to an instruction (or an unknown call) that reads register bit b before any
+    write. clos2-nx (2026-12-25): the first callee that holds the bit, as before, ended in a loop of calls."""
+    parent, queue = {start: None}, collections.deque([start])
+    while queue:
+        a = queue.popleft()
+        for k, (node, state) in enumerate(zip(parsed[a], lds_forward(parsed[a]))):
+            if not state >> b & 1:
+                continue
+            end = None
+            if node.use >> b & 1:
+                end = 'node %d%s' % (k, ' (indirect/hook)' if node.indirect or node.hook else '')
+            for callee, known in ((node.call,) if node.call else ()) + tuple(node.extra):
+                if known and callee in parsed:
+                    if ue.get(callee, 0) >> b & 1 and callee not in parent:
+                        parent[callee] = a
+                        queue.append(callee)
+                elif end is None and (ALL if known or hook_use is None else hook_mask(callee, ue, hook_use[0])) >> b & 1:
+                    end = 'node %d calls %08X (%s)' % (k, callee, 'not parsed' if known else 'hook')
+            if end is not None:
+                chain = [end]
+                while a is not None:
+                    chain.append('%08X' % a)
+                    a = parent[a]
+                return chain[::-1]
+    return ['%08X' % start, 'no instruction found']
+
+
 def settle_indirect_assumption(parsed, taken, upward_exposed, assumed, hook_use=None):
     """Game-code idea 91: the registers (of `assumed`) no function whose address is taken reads on entry, with indirect
     calls assumed not to read them. Returns (what holds, the UE under it, the rounds it took)."""
@@ -1371,26 +1405,7 @@ def settle_indirect_assumption(parsed, taken, upward_exposed, assumed, hook_use=
             print('reg_liveness (idea 91) round %d: read on entry: %s' % (rounds, ', '.join(
                 '%s by %08X' % (reg_names(1 << b)[0], a) for b, a in sorted(readers.items()))))
             for b, a in sorted(readers.items()):  # the chain down to the instruction that reads it
-                chain, seen = [], set()
-                while a is not None and a not in seen and len(chain) < 40:
-                    seen.add(a)
-                    chain.append('%08X' % a)
-                    nxt = None
-                    undefined = lds_forward(parsed[a])
-                    for k, (node, state) in enumerate(zip(parsed[a], undefined)):
-                        if not state >> b & 1:
-                            continue
-                        if node.use >> b & 1:
-                            chain.append('node %d%s' % (k, ' (indirect/hook)' if node.indirect or node.hook else ''))
-                            break
-                        for callee, known in ((node.call,) if node.call else ()) + tuple(node.extra):
-                            if known and ue.get(callee, 0) >> b & 1:
-                                nxt = callee
-                                break
-                        if nxt is not None:
-                            break
-                    a = nxt if nxt in parsed else None
-                print('  %s: %s' % (reg_names(1 << b)[0], ' -> '.join(chain)))
+                print('  %s: %s' % (reg_names(1 << b)[0], ' -> '.join(why_read(parsed, ue, b, a, hook_use))))
         assumed &= ~entry
 
 

@@ -39,7 +39,13 @@ import re
 import sys
 
 # The mark is a line of its own above the statement: the later steps know the bare REX_LOOP_BARRIER(); only.
-MARK = '\t// (tools/volatile_rereads.py)'
+# clos2-nx (2026-12-25): without the space after the slashes. The code generator writes each guest instruction as `// lwz r11,0(r3)`,
+# and the readers of the tree (leaf_dead_stores.py's COMMENT and with it dead_ctx_defs, reg_liveness, stack_stores, lr_preserve,
+# r1_preserve; localize_native, hot_insns, near_exact, frame_traffic, stack_forward) took `// (tools/...)` for an instruction they do not
+# know: one that reads every register. 3,661 functions of this game carry a mark, so every function that reaches one of them read
+# everything on entry, and so did every indirect call.
+MARK = '\t//(tools/volatile_rereads.py)'
+OLD_MARK = '\t// (tools/volatile_rereads.py)'
 BARRIER = (MARK, '\tREX_LOOP_BARRIER();')
 FENCE = (MARK, '\tREX_GUEST_LWSYNC();')
 FUNC = re.compile(r'^DEFINE_REX_FUNC\((sub_[0-9A-F]{8})\) \{')
@@ -141,7 +147,7 @@ def main():
             text = f.read()
         nl = '\r\n' if '\r\n' in text else '\n'
         old = text.split(nl)
-        lines = [l for k, l in enumerate(old) if l != MARK and not (k and old[k - 1] == MARK)]
+        lines = [l for k, l in enumerate(old) if l not in (MARK, OLD_MARK) and not (k and old[k - 1] in (MARK, OLD_MARK))]
         new = []
         i = 0
         while i < len(lines):

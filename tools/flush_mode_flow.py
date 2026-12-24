@@ -82,6 +82,24 @@ IFGOTO = re.compile(r'^if \(.*\) goto (loc_[0-9A-Fa-f]+);$')
 # Also the return of a leaf function after tools/leaf_locals.py: `{ REX_LEAF_STORE(l_r3, r3); return; }`.
 RETURN = re.compile(r'^(?:\{ (?:REX_LEAF_STORE\(\w+, \w+\); )+)?return\b[^;]*;(?: \})?$')
 DIRECT_CALL = re.compile(r'^__imp__(sub_[0-9A-F]{8})\(ctx, base\);$')
+# clos2-nx (2026-12-25): the register save / restore helpers, always called by their plain name (`__restgprlr_29(ctx, base);`).
+# Such a call counted as one that may leave any mode. With the register diet off (this port) nearly every function with a frame
+# returns through one, so none of them had an exit mode or could "keep" its caller's. They are recompiled functions like any
+# other: their own summary counts, unless a hook names them (main fills HOOKED_HELPERS). RENUT_FLUSH_HELPERS=0: as before.
+HELPER_CALL = re.compile(r'^(__(?:save|rest)(?:gprlr|fpr|vmx)_\d+)\(ctx, base\);$')
+HOOKED_HELPERS = None
+
+
+def direct_callee(s):
+    """The recompiled function the statement calls directly, or None."""
+    m = DIRECT_CALL.match(s)
+    if not m and HOOKED_HELPERS is not None:
+        m = HELPER_CALL.match(s)
+        if m and m.group(1) in HOOKED_HELPERS:
+            m = None
+    return m.group(1) if m else None
+
+
 TRAILING_COMMENT = re.compile(r'^(.*?[;{}:])\s*//.*$')
 # Hands ctx to other code, or touches the mode word some other way.
 RESET = re.compile(r'\bctx\s*[,)]|REX_CALL_INDIRECT_FUNC|fpscr|setjmp|longjmp|FlushMode|REX_FLUSH_')
@@ -192,7 +210,7 @@ class Flow:
                     self.exits.append(k)  # `if (...) return;`
                 if not nxt:
                     self.exits.append(k)  # falls off the end
-            call = DIRECT_CALL.match(s)
+            call = direct_callee(s)
             if forced or incomplete:
                 self.kind[k] = UNKNOWN
             elif s == ENABLE or s in SET_ON:
@@ -200,7 +218,7 @@ class Flow:
             elif s == DISABLE or s in SET_OFF:
                 self.kind[k] = OFF
             elif call:
-                self.kind[k] = ('call', call.group(1))
+                self.kind[k] = ('call', call)
             elif RESET.search(s) or STRUCTURED.match(s) or s[0] == '}' or s[-1] == '{' or \
                     (s[-1] == ':' and not LABEL.match(s)):
                 self.kind[k] = UNKNOWN
@@ -333,6 +351,11 @@ def main():
     pchs = [f for f in os.listdir(a.gen) if f.endswith('_pch.h')]
     if not files or len(pchs) != 1:
         sys.exit('ERROR (post-codegen patch): flush_mode_flow: no *_recomp.N.cpp or no single *_pch.h in %s' % a.gen)
+    if os.environ.get('RENUT_FLUSH_HELPERS', '1') != '0':  # clos2-nx (2026-12-25)
+        global HOOKED_HELPERS
+        import dead_ctx_defs
+        HOOKED_HELPERS = dead_ctx_defs.hooked_names({'__%s%s_%d' % (k, b, n) for k in ('save', 'rest') for b in ('gprlr', 'fpr', 'vmx')
+                                                     for n in range(128)})
     texts = {}
     originals = {}
     if a.undo:
@@ -392,9 +415,9 @@ def main():
                             c = ADD_IMM.search(s) or OR_IMM.search(s)
                             if c:
                                 lows.add(int(c.group(1)))
-                    c = DIRECT_CALL.match(s)
+                    c = direct_callee(s)
                     if c:
-                        callees.add(c.group(1))
+                        callees.add(c)
                     elif MODE.search(s):
                         has_mode = True
                     elif RESET.search(s):

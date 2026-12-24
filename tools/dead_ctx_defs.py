@@ -33,6 +33,7 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import direct_calls  # noqa: E402
 import leaf_dead_stores as lds  # noqa: E402
 
 ASSIGN = re.compile(r'^ctx\.([rf]\d+)\.(u64|s64|u32|s32|f64|u8|s8|u16|s16)\s*=\s*(.+);$')
@@ -84,10 +85,14 @@ def hooked_names(names):
             for f in fs:
                 if not f.endswith(('.cpp', '.h', '.hpp', '.inc', '.c')):
                     continue
+                if direct_calls.names_only(os.path.join(d, f)):  # clos2-nx (2026-12-25): names that replace nothing
+                    continue
                 try:
                     text = open(os.path.join(d, f), encoding='utf-8', errors='ignore').read()
                 except OSError:
                     continue
+                if os.environ.get('RENUT_THUNKS_AS_HOOKS', '0') != '1':
+                    text = direct_calls.CodeOnly(text)  # clos2-nx (2026-12-25): a comment hooks nothing
                 found |= names & set(re.findall(r'\b[A-Za-z_]\w*\b', text))
     return found
 

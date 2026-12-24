@@ -7,13 +7,17 @@
 # 0.02 % of all calls.
 # <function> <site> <target> [<target2> [<target3>]]   # calls in the census, share the guards catch
 # Refilled by tools/indirect_promotions.py --merge from indirect_dlc.txt: the old promotions kept, the census's targets chained after a site's own (three at most).
+# Refilled by tools/indirect_promotions.py --merge from census_gateway.txt: the old promotions kept, the census's targets chained after a site's own (three at most).
 8223EF78 0 822C7780   # census indirect_dlc.txt
 8223FB70 0 822CFD68   # census indirect_dlc.txt
+82249D20 0 822CF9A0   # census census_gateway.txt
+8224BAE0 0 8224F438   # census census_gateway.txt
 82253C00 0 823A9948   # census indirect_dlc.txt
 822629B0 0 822637A8   # census indirect_dlc.txt
 822629B0 1 822637A8   # census indirect_dlc.txt
 82262F10 0 822632F8   # census indirect_dlc.txt
 82262F10 1 822632F8   # census indirect_dlc.txt
+82263958 0 82A56030   # census census_gateway.txt
 82263A10 0 82A56030   # census indirect_dlc.txt
 822647E8 0 8236E6E0   # 307389, 100.00 %
 82270500 0 82280008   # 2412838, 100.00 %
@@ -35,21 +39,29 @@
 822808A0 1 82280370   # 1632979, 100.00 %
 8228C070 0 8228A878   # census indirect_dlc.txt
 8228C070 1 8228A878   # census indirect_dlc.txt
+8228D118 0 8228D228   # census census_gateway.txt
 82291A10 1 82A699A8   # 145736, 100.00 %
 822999E0 0 822A7BC0   # 1386550, 100.00 %
 8229B3D8 0 82280090   # 472883, 100.00 %
+822A6118 0 822A6D38   # census census_gateway.txt
+822A6200 3 822EF458   # census census_gateway.txt
+822A6A90 0 82264748   # census census_gateway.txt
+822A6C48 0 823BC0A0   # census census_gateway.txt
 822A6D90 2 823C14E8   # census indirect_dlc.txt
+822A6D90 3 822EF458   # census census_gateway.txt
 822B65B8 1 827EFB40   # census indirect_dlc.txt
 822BA7E0 0 822CFD68   # census indirect_dlc.txt
+822BA7E0 1 827F05A8   # census census_gateway.txt
 822BC9B0 0 82242A10   # census indirect_dlc.txt
 822BC9B0 1 82242A00   # census indirect_dlc.txt
+822BE218 1 822CFD68   # census census_gateway.txt
 822BECD0 0 827F05A8   # census indirect_dlc.txt
 822C0648 1 822429F8   # census indirect_dlc.txt
 822C12F0 0 823BC0A0   # census indirect_dlc.txt
 822C3600 0 822429F8   # 1833866, 100.00 %
 822C3600 1 82242A00   # 446198, 100.00 %
 822C3600 2 82242A10   # census indirect_dlc.txt
-822C3600 3 822BB848 822BA7E0   # census indirect_dlc.txt
+822C3600 3 822BB848 822BA7E0 822BECD0   # census indirect_dlc.txt
 822C70C8 0 822CFD68   # census indirect_dlc.txt
 822C70C8 1 822CF270   # census indirect_dlc.txt
 822C71D0 0 82280008   # census indirect_dlc.txt
@@ -62,6 +74,8 @@
 822CB558 1 822CB080   # census indirect_dlc.txt
 822CB658 0 822CB538   # census indirect_dlc.txt
 822CB658 1 822CB080   # census indirect_dlc.txt
+822CC150 0 822CB658   # census census_gateway.txt
+822CC4C0 0 8235A790   # census census_gateway.txt
 822CCE48 0 822CF270   # 712082, 100.00 %
 822CF270 0 822CF4A0 822C6D88 822C79A8   # 723058, 86.55 %
 822CF270 2 8249EA40   # census indirect_dlc.txt
@@ -71,20 +85,32 @@
 822CF4A0 0 822CACE0   # 445199, 100.00 %
 822CF4A0 1 822CB220 822C8F00   # 445199, 100.00 %
 822CF4A0 2 822CB010   # 723058, 100.00 %
+822CF9A0 1000 822CFD68   # census census_gateway.txt
 822CFB70 0 822CFD68   # 11228327, 100.00 %
 822CFB70 1 82A56030 822C6B18   # 3025536, 100.00 %
-822CFFB0 0 82304AC8   # 196512, 94.99 %
+822CFFB0 0 82304AC8 822CB558   # 196512, 94.99 %
 822D0068 1 822CFD68   # 224835, 100.00 %
 822D7B28 0 823BC0A0   # census indirect_dlc.txt
+822E5670 0 827F05A8   # census census_gateway.txt
+822EF458 0 823BC0A0   # census census_gateway.txt
+822EFCC8 0 823BC0A0   # census census_gateway.txt
+822EFCC8 1 822EF458   # census census_gateway.txt
+822EFCC8 2 823BC0A0   # census census_gateway.txt
 822EFCC8 3 822EF458   # census indirect_dlc.txt
 822EFCC8 4 823BC0A0   # census indirect_dlc.txt
+822F2E08 0 822EFCC8   # census census_gateway.txt
 822F3040 0 82A56030   # census indirect_dlc.txt
 822F8168 0 822FBA28 822FC0A0 822FC9B0   # census indirect_dlc.txt
 82304880 0 822CFD68   # 560508, 100.00 %
+82304EC8 0 82304880   # census census_gateway.txt
 82305498 0 82304880   # 895251, 100.00 %
 82305D28 0 82304880   # census indirect_dlc.txt
+82306B40 1 8249EA40   # census census_gateway.txt
 82306C78 0 822CFD68   # census indirect_dlc.txt
+82306C78 1 82306B40   # census census_gateway.txt
 82312A30 0 82313E50   # census indirect_dlc.txt
+82312A90 1000 823129E8   # census census_gateway.txt
+82312B80 0 82280008   # census census_gateway.txt
 82324418 1 82324210   # census indirect_dlc.txt
 82332B10 0 82333D10   # 161728, 100.00 %
 82334200 0 823334E0   # 505091, 100.00 %
@@ -105,11 +131,16 @@
 82367A98 0 822801A8   # 161386, 100.00 %
 82367B50 0 8227FFC0   # 161386, 100.00 %
 82367BD0 0 8227FFF0   # 161386, 100.00 %
+82367CB0 0 82280090   # census census_gateway.txt
 82367DF8 0 82280090   # 150735, 100.00 %
 82367E88 0 82280090   # 141937, 100.00 %
 823686A8 0 82280128   # census indirect_dlc.txt
 823686A8 1 82280008   # census indirect_dlc.txt
 823686A8 3 82280008   # census indirect_dlc.txt
+82368D78 1 82280090   # census census_gateway.txt
+82368D78 2 82280090   # census census_gateway.txt
+82368D78 3 82280090   # census census_gateway.txt
+82368D78 4 82280090   # census census_gateway.txt
 82368D78 5 82280090   # census indirect_dlc.txt
 8236E6E0 0 824C6B90   # 307389, 100.00 %
 8236E7C0 0 824C6B90   # 296776, 100.00 %
@@ -122,6 +153,7 @@
 8236FE20 8 82272760 823E8028   # census indirect_dlc.txt
 8236FE20 9 8233DCB0 82262E18   # census indirect_dlc.txt
 8236FE20 11 82272898 82262C58   # census indirect_dlc.txt
+8236FE20 12 82272660 82262BA8   # census census_gateway.txt
 823949F0 0 822CFAF8   # census indirect_dlc.txt
 82395510 4 82333340   # census indirect_dlc.txt
 82396288 0 822CFB70   # 11228156, 100.00 %
@@ -130,6 +162,9 @@
 82398FB8 1 8253CE50   # 147871, 100.00 %
 82398FB8 2 8253CE50   # 265740, 100.00 %
 823992A8 0 8253D388   # census indirect_dlc.txt
+823A2D78 0 822CB758   # census census_gateway.txt
+823A6D08 0 823C14E8   # census census_gateway.txt
+823A6D68 0 823C14E8   # census census_gateway.txt
 823A74F8 0 82A56030 823C14E8   # census indirect_dlc.txt
 823A74F8 1 823A9948   # census indirect_dlc.txt
 823A74F8 2 823A9948   # census indirect_dlc.txt
@@ -138,7 +173,9 @@
 823A8B88 2 82A56030 823C14E8   # census indirect_dlc.txt
 823B7C10 0 823BC0A0   # census indirect_dlc.txt
 823B7C10 1 823BC0A0   # census indirect_dlc.txt
+823B99E0 0 82280008   # census census_gateway.txt
 823BA860 0 823BC0A0   # census indirect_dlc.txt
+823BA860 1 823BC0A0   # census census_gateway.txt
 823BAA80 0 823BC0A0   # census indirect_dlc.txt
 823BAA80 1 823A8128   # census indirect_dlc.txt
 823BAA80 2 823BB5E0   # census indirect_dlc.txt
@@ -154,6 +191,11 @@
 823BE9C8 2 8261E1D8   # 1965872, 100.00 %
 823BE9C8 4 828600C0   # 498876, 100.00 %
 823BE9C8 5 821BA0B8   # 145442, 100.00 %
+823BFA40 0 8234CBA8   # census census_gateway.txt
+823BFA40 1 827EFB40   # census census_gateway.txt
+823BFA40 2 827EFB40   # census census_gateway.txt
+823BFA40 4 828600A0   # census census_gateway.txt
+823BFA40 5 828623D8 82866080   # census census_gateway.txt
 823C3668 1 823BD318   # 456732, 100.00 %
 823C40F0 0 823BD3D8   # census indirect_dlc.txt
 823D5650 0 8235A790   # census indirect_dlc.txt
@@ -166,6 +208,7 @@
 823E8548 5 823C14E8 823DB5B8   # 417848, 100.00 %
 823E8548 6 823C14E8 823EB168   # 417841, 100.00 %
 823E92C0 0 823E8548   # 767242, 100.00 %
+823E94E0 0 823EAD80 823DE1F0 823E2938   # census census_gateway.txt
 823EED28 0 822CA788   # 185987, 100.00 %
 823EED28 1 822CA788   # 185987, 100.00 %
 823EED28 2 822CA788   # 185987, 100.00 %
@@ -238,7 +281,7 @@
 826DD0E0 10 82739400   # 162090, 100.00 %
 826DEBC0 0 826DF798   # 162090, 100.00 %
 826E5540 0 82752030   # 189853, 100.00 %
-826E5E50 0 826E5E50 826EEE40   # census indirect_dlc.txt
+826E5E50 0 826E5E50 826EEE40 82751468   # census indirect_dlc.txt
 826E5E50 1 826F0DB0   # 176391, 100.00 %
 826EEE40 0 8274B230   # 867181, 100.00 %
 826EF9D0 0 82745DD8   # 501018, 100.00 %
@@ -273,6 +316,7 @@
 827C6BD8 0 827BEE78   # 344361, 100.00 %
 827C6BD8 2 828A9348 828A9AB0 828AA430   # census indirect_dlc.txt
 827C6BD8 3 828A9448 828A9B48 8261AA78   # census indirect_dlc.txt
+827C6FD8 0 827AFF50 827B2E00   # census census_gateway.txt
 827C84C0 1 827C1130   # 592030, 100.00 %
 827C92D0 0 827C2708   # 309201, 100.00 %
 827C92D0 1 827C6BD8   # 309201, 100.00 %
@@ -350,6 +394,7 @@
 828039E8 2 82800460   # census indirect_dlc.txt
 828039E8 3 82800460   # census indirect_dlc.txt
 828039E8 4 827FE9A0   # census indirect_dlc.txt
+82803AD8 0 82805558   # census census_gateway.txt
 82803AD8 1 82800458   # 182867, 100.00 %
 82803AD8 2 82800458   # 182867, 100.00 %
 82803AD8 3 82800458   # 182867, 100.00 %
@@ -377,10 +422,14 @@
 8285FC60 0 828DFAD8 828DD0B8   # census indirect_dlc.txt
 8285FD28 0 827CAF70   # census indirect_dlc.txt
 82862090 0 827CB560   # census indirect_dlc.txt
+82862A20 0 82864AC0   # census census_gateway.txt
+82862A20 1 82864AC0   # census census_gateway.txt
+82862A20 2 828600C0   # census census_gateway.txt
 82862A20 4 8286A658   # 1824891, 100.00 %
 82862A20 5 8286A630   # 1094244, 100.00 %
 82862A20 6 8286A658   # 1094244, 100.00 %
 82862A20 10 827CA2D8 827C69E8   # 3856806, 99.86 %
+82863280 0 8286A658   # census census_gateway.txt
 82863280 2 8286A610   # 1755967, 100.00 %
 82863280 3 8286A610   # 1755967, 100.00 %
 82863280 4 8286A600   # 1755967, 100.00 %
@@ -407,8 +456,10 @@
 82877418 0 82800460 82A56030 82805938   # 1639372, 75.65 %
 82877568 0 827FE9D8   # 1046471, 100.00 %
 828775D8 0 827FE9A0   # 633041, 100.00 %
-828776D0 0 827FF0C0   # 1531407, 100.00 %
+828776D0 0 827FF0C0 82805558   # 1531407, 100.00 %
 82877790 0 82800458   # 142653, 100.00 %
+828778D0 0 82805948   # census census_gateway.txt
+828778D0 1 82805958   # census census_gateway.txt
 828778D0 2 82805948   # census indirect_dlc.txt
 828778D0 3 82805958   # census indirect_dlc.txt
 82877CD8 0 827FEE98   # 1417068, 100.00 %
@@ -446,6 +497,9 @@
 82879CA8 0 82800460   # census indirect_dlc.txt
 82879D98 1 82A56030 823C14E8 82B5AAD8   # 1731104, 71.64 %
 82879D98 2 827FF088   # 1731104, 100.00 %
+8287BF90 0 82800460   # census census_gateway.txt
+8287BF90 1 82800460   # census census_gateway.txt
+8287BF90 2 82800460   # census census_gateway.txt
 8287CFE0 0 82800458   # 221271, 100.00 %
 8287CFE0 1 82800460   # 221271, 100.00 %
 828861D0 0 828890B0 827F0918 828D3280   # 8585508, 100.00 %
@@ -458,7 +512,7 @@
 82895520 1 82A56030 82800458   # 1141696, 100.00 %
 82895520 2 827FFB40   # census indirect_dlc.txt
 82895520 3 827FE9A0   # 490378, 100.00 %
-82895520 4 827FF0C0   # 490378, 100.00 %
+82895520 4 827FF0C0 82805558   # 490378, 100.00 %
 82895520 5 827FE9A0   # 490378, 100.00 %
 82895870 0 827FF270 828039E8   # 4629892, 97.14 %
 82897048 0 827FF0C0 82805558   # 1632074, 95.56 %
@@ -468,6 +522,11 @@
 82897600 2 82A56030 82800460   # 4174792, 97.37 %
 828995B8 0 82A56030 82800460   # 1340790, 100.00 %
 828995B8 1 82A56030 82800458   # 1340790, 100.00 %
+828995B8 7 827FCBC8   # census census_gateway.txt
+828995B8 8 82805538   # census census_gateway.txt
+828995B8 9 8287C578   # census census_gateway.txt
+828995B8 10 82800460   # census census_gateway.txt
+828995B8 11 8287C700   # census census_gateway.txt
 828995B8 17 827FCBC8   # 1340790, 100.00 %
 828995B8 18 82800438 82805538 82805918   # 1340790, 92.49 %
 828995B8 19 82A56030 823C14E8 823BBC90   # 1340790, 92.49 %
@@ -481,6 +540,7 @@
 8289AB58 3 8233D768   # 1314399, 100.00 %
 8289AB58 6 82A56030 82B5AAD8 823C14E8   # 4629892, 86.99 %
 8289AB58 7 823C14E8   # census indirect_dlc.txt
+8289AB58 8 823C0490   # census census_gateway.txt
 8289AB58 11 82A56030 82B5AAD8 823C14E8   # 4629892, 86.99 %
 8289AB58 12 823C14E8 82A56030   # 4578940, 100.00 %
 8289AB58 13 823C0490   # 3727647, 100.00 %
@@ -492,8 +552,11 @@
 8289AB58 34 823C0490   # 396193, 100.00 %
 8289AB58 35 82B5AAD8   # 291284, 100.00 %
 8289AB58 36 827FE9D8   # 291284, 100.00 %
+8289E9D0 0 823C14E8   # census census_gateway.txt
+8289E9D0 1 823C14E8   # census census_gateway.txt
 8289E9D0 2 823C14E8   # 1133168, 99.90 %
 828ACCA8 0 828AD420   # census indirect_dlc.txt
+828AD038 0 828AB9A8   # census census_gateway.txt
 828AD6F8 0 828AB6A8   # census indirect_dlc.txt
 828AD6F8 1 824CD3B0   # census indirect_dlc.txt
 828AD760 0 828AB6A8   # census indirect_dlc.txt
@@ -501,6 +564,7 @@
 828AD800 0 828AB6A8   # 201262, 100.00 %
 828AD8A0 0 828AB6A8   # 305252, 100.00 %
 828AE8A0 0 827AFF50   # 575806, 87.92 %
+828AF148 0 827AFF50   # census census_gateway.txt
 828B0750 0 827AFF50 827B2E00   # census indirect_dlc.txt
 828B0F10 0 827AFF50   # 257063, 100.00 %
 828B2F08 0 827AFF50   # census indirect_dlc.txt

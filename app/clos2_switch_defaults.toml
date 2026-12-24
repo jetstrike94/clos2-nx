@@ -160,6 +160,8 @@ banjo_deko3d_latency_trim = false
 banjo_display_sync = true
 banjo_display_phase_auto = true
 banjo_display_phase_max_us = 12000
+# clos2-nx (2026-12-25): at the 30 fps cap every image stays two refreshes on the screen, as on the 360 (docs/clos2-notes.md, section 40). Nothing at 60 or without a cap.
+street12_present_two_refreshes = true
 banjo_deko3d_txq_constants = true
 banjo_deko3d_early_z = true
 banjo_deko3d_gpr32 = false

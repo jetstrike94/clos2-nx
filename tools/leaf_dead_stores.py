@@ -75,6 +75,9 @@ fmul fmuls fnabs fneg fnmadd fnmadds fnmsub fnmsubs frsp fsel fsqrt fsqrts fsub 
 mfctr mfxer mulhw mulhwu mulhd mulhdu mulld mulli mullw neg nor not or orc ori oris rldicl rldicr rldic rldcl rotldi
 rotlw rotlwi rlwinm rlwnm sld slw srad sradi sraw srawi srd srw subf subfc subfe subfic subfme subfze xor xori xoris
 mr li lis extlwi extrwi slwi srwi sldi srdi clrrwi clrrdi'''.split())
+# clos2-nx (2026-12-25): three the table lacked, so each read everything: the estimates fres and frsqrte (11 in this game) and nand (2;
+# reg_liveness.py had its own line for it).
+WRITE_FIRST |= {'fres', 'frsqrte', 'nand'}
 ADDI_FORMS = {'addi', 'addis', 'la'}                    # rA = r0 is the literal 0
 READ_DEST = {'rlwimi', 'rldimi', 'insrwi', 'inslwi', 'insrdi'}
 LOADS = set('''lbz lbzu lbzux lbzx ld ldarx ldbrx ldu ldux ldx lfd lfdu lfdux lfdx lfs lfsu lfsux lfsx lha lhau lhaux

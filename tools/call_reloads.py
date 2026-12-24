@@ -139,6 +139,8 @@ def hooked_named(gen, files, hooked, direct_calls):
         paths = [root] if os.path.isfile(root) else [os.path.join(d, f) for d, _, fs in os.walk(root) for f in fs
                                                       if f.endswith(direct_calls.CODE_SUFFIXES + ('.toml', '.txt'))]
         for path in paths:
+            if direct_calls.names_only(path):  # clos2-nx (2026-12-25): names that replace nothing
+                continue
             try:
                 text = open(path, encoding='utf-8', errors='ignore').read()
             except OSError:

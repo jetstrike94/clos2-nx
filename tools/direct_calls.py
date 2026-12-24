@@ -62,6 +62,28 @@ def code_address_re(gen):
     return r'(?<![0-9A-Fa-f])(82[0-9A-Fa-f]{6})(?![0-9A-Fa-f])'
 
 
+# clos2-nx (2026-12-25): sources whose names replace nothing. app/src/renut_branch_thunks.inc (port 688) lists `b target` thunks:
+# each one is registered at its own address and runs its target, which stays the generated function. And the code generator's
+# own sources, which no port runs, name the save / restore helpers they look for in an image. Read as hooks (here and in the
+# three scans by name: dead_ctx_defs.hooked_names, call_reloads.hooked_named, localize_native's Hooks) they made this game's
+# __restgprlr_14, 16, 22 and 25 to 29 look replaced. With the register diet off nearly every function with a frame ends in one
+# of them, so each such end counted as a call that reads every register: nothing in front of it was dead, every caller handed
+# everything over, every copy wrote every register back, and 3,754 callees stayed out of their callers' copies.
+# (tools/leaf_dead_stores.py's address_taken still reads the list: a thunk's target can be entered from anywhere.)
+# RENUT_THUNKS_AS_HOOKS=1: read as hooks, as before.
+NAMES_ONLY = [os.path.normcase(os.path.abspath(p)) for p in (os.path.join(APP, 'src', 'renut_branch_thunks.inc'),
+                                                             os.path.join(SDK, 'src', 'codegen'),
+                                                             os.path.join(SDK, 'include', 'rex', 'codegen'))]
+
+
+def names_only(path):
+    """Does this source only name functions (NAMES_ONLY)?"""
+    if os.environ.get('RENUT_THUNKS_AS_HOOKS', '0') == '1':
+        return False
+    path = os.path.normcase(os.path.abspath(path))
+    return any(path == p or path.startswith(p + os.sep) for p in NAMES_ONLY)
+
+
 def hooked(gen=GEN):
     names = set()
     addr_re = code_address_re(gen)  # port 144
@@ -76,6 +98,8 @@ def hooked(gen=GEN):
             # hooks and calls nothing. Read as hooks, its 267 names kept the job roots' calls weak and out of the copies (243 of
             # Beautiful Katamari's copies gone at the next regeneration). RENUT_HOT_OPT_NAMED=1: read, as before the fix.
             if os.path.basename(path) == 'banjo_hot_opt.inc' and os.environ.get('RENUT_HOT_OPT_NAMED', '0') != '1':
+                continue
+            if names_only(path):  # clos2-nx (2026-12-25)
                 continue
             try:
                 text = open(path, encoding='utf-8', errors='ignore').read()
