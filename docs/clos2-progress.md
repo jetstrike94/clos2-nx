@@ -76,4 +76,5 @@
 - 09:37 `verify8`: the patient guard now also for calls that stop outside their copy.
 - 09:43 Handoff: patch 11 did not apply to the base (it was made on Dragon Age II's key); made again; all five patches tried on copies.
 - 09:52 `verify8` ended: 356,802,592 calls compared, 0 differences; of 230,683,248 that stop outside their copy none stayed different. The 42 and 20 of the runs before were races.
+- 09:56 The installer page opened in a real browser for the first time: it shows its steps, and in Edge and Chrome (headless) its worker starts and `sw.js`, which streams the finished zip, registers and takes the page over. Not in the desktop app's browser pane, which blocks service workers. A whole package was only made in Node, not by clicking through the page.
 - 09:57 Everything of this session ended; the report.
