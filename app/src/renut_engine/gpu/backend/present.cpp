@@ -77,8 +77,9 @@ REXCVAR_DEFINE_BOOL(banjo_renut_game_gamma, false, "Banjo/Renut",
 // something like that because it's so bright"; sasrt-nx's sasrt_display_gamma, as steps): the menu's Brightness row.
 REXCVAR_DEFINE_INT32(ssasr_brightness, 0, "SSASR",
                      "Display: the picture's midtones at scan-out, -5 (darker) to +3 (brighter); 0 is the game's own "
-                     "look. An exponent of 1 - 0.1 x this on the game's gamma ramp (banjo_renut_game_gamma), so black "
-                     "and white stay and it costs nothing a pixel. Applied at once (the game menu's Brightness row)")
+                     "look. An exponent of 1 - 0.1 x this on the game's gamma ramp (banjo_renut_game_gamma) or, without "
+                     "that, on a straight one, so black and white stay. Applied at once (the game menu's Brightness "
+                     "row)")
     .range(-5, 3);
 
 REXCVAR_DEFINE_BOOL(renut_vsync, true, "Nuts&Bolts/Graphics",
@@ -303,14 +304,23 @@ void UploadGammaLutLocked(VideoState &s, const std::array<uint16_t, 3 * 1024> &r
 // Before the frame's passes (a copy may not be recorded inside one). Caller holds s.mutex.
 void PrepareGameGammaLocked(VideoState &s) {
   g_gamma.param = 0.0f;
-  if (!REXCVAR_GET(banjo_renut_game_gamma))
+  // clos2-nx (2026-12-25, the user: "check the brightness setting as well if it works or not"): the menu's Brightness row did
+  // nothing here. Its exponent went on the game's own ramp alone, which this port leaves out (banjo_renut_game_gamma off).
+  // Without that ramp it goes on a straight one; at step 0 there is no ramp at all, the picture as before.
+  constexpr uint32_t kStraightRampVersion = 1u << 23;  // the game's ramps count up from 1, the step's bits start at 24
+  const bool game_ramp = REXCVAR_GET(banjo_renut_game_gamma);
+  if (!game_ramp && REXCVAR_GET(ssasr_brightness) == 0)
     return;
   std::array<uint16_t, 3 * 1024> ramp;
   uint32_t version;
-  {
+  if (game_ramp) {
     std::lock_guard lock(g_gamma.mutex);
     ramp = g_gamma.ramp;
     version = g_gamma.version;
+  } else {
+    for (uint32_t i = 0; i < ramp.size(); ++i)
+      ramp[i] = uint16_t(i % 1024);
+    version = kStraightRampVersion;
   }
   if (!version || !Video::EnsureCommandListLocked())
     return;

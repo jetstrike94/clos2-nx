@@ -6,6 +6,9 @@
   play.py do "<buttons>:<seconds> ..." [n]          the pad held like that for that long, step by step; then the last n
                                                     pictures (one every 2 s) side by side in out/live.png
   play.py sheet [n]                                 the pictures alone
+  play.py ui "<buttons>:<seconds> ..." [n]          the emulator only: the same for the menus drawn by the port (the Switch's own
+                                                    buttons: A B X Y L R ZL ZR PLUS MINUS UP DOWN LEFT RIGHT); "MENU" the six
+                                                    that open the game menu, whose picture is the screen's, not the captures'
 Buttons: A B X Y LB RB LT RT START BACK UP DOWN LEFT RIGHT joined by +; the left stick < > ^ v, the camera ( ) [ ] (left,
 right, up, down); "-" is nothing. clos2-nx (2026-12-24): renut_vsync off, because with the
 PC's screen asleep every present takes 500 ms (3.8 fps).
@@ -50,6 +53,14 @@ def pad(state=''):
             time.sleep(0.005)
 
 
+HID = dict(A=1, B=2, X=4, Y=8, L=0x40, R=0x80, ZL=0x100, ZR=0x200, PLUS=0x400, MINUS=0x800, LEFT=0x1000, UP=0x2000, RIGHT=0x4000,
+           DOWN=0x8000, MENU=0xCF)
+
+
+def ui(state=''):
+    (PAD.parent / (PAD.name + '.ui')).write_text(f"{sum(HID[p] for p in state.split('+') if p):X}\n")
+
+
 def sheet(n):
     from PIL import Image
     files = sorted(CAP.glob('*.png'), key=lambda p: p.stat().st_mtime)[-n - 1:-1]
@@ -92,6 +103,16 @@ if __name__ == '__main__':
     what = sys.argv[1]
     if what == 'start':
         start(sys.argv[2], float(sys.argv[3]), sys.argv[4:])
+    elif what == 'ui':
+        try:
+            for step in sys.argv[2].split():
+                state, seconds = step.rsplit(':', 1)
+                ui('' if state == '-' else state)
+                time.sleep(float(seconds))
+        finally:
+            ui()
+        if len(sys.argv) > 3:
+            sheet(int(sys.argv[3]))
     elif what == 'do':
         try:
             for step in sys.argv[2].split():

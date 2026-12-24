@@ -8,7 +8,7 @@ svcSetProcessMemoryPermission and svcMapProcessMemory (0xE401): the guest memory
 
   python tools/relink_emu.py [--from switch] [--to switch-emu] [-n]
 """
-import os, re, shlex, subprocess, sys
+import os, re, shlex, struct, subprocess, sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 arg = lambda k, d: sys.argv[sys.argv.index(k) + 1] if k in sys.argv else d
@@ -17,7 +17,9 @@ DST = os.path.join(ROOT, 'app', 'out', arg('--to', 'switch-emu'))
 DRY = '-n' in sys.argv
 # unit -> its key, its object. dmc4-nx (2026-12-18): input_system.cpp too, for input_live_file (a pad driven by hand).
 UNITS = {'guest_memory_switch.cpp': ('-DREX_GM_SELF_HANDLE=1', 'guest_memory_self_handle.o'),
-         'input_system.cpp': ('-DREX_INPUT_LIVE=1', 'input_system_live.o')}
+         'input_system.cpp': ('-DREX_INPUT_LIVE=1', 'input_system_live.o'),
+         # clos2-nx (2026-12-25): the menus' pad too (tools/play.py ui)
+         'window_switch.cpp': ('-DREX_INPUT_LIVE=1', 'window_switch_live.o')}
 
 
 def edges(path):
@@ -70,6 +72,26 @@ open(rsp, 'w', newline='\n').write('\n'.join(o.replace('\\', '/') for o in objs 
 run([CXX] + split(v.get('FLAGS', '')) + [p(o) for _, o in UNITS.values()] + flags + split(v.get('LINK_PATH', '')) + ['@' + rsp, '-o', p('renut')])
 DKP = 'C:/devkitPro'
 run([DKP + '/devkitA64/bin/aarch64-none-elf-strip.exe', '--strip-all', '-o', p('renut.stripped.elf'), p('renut')])
+# clos2-nx (2026-12-25): GCC 16's unwinder has `mrs xN, gcspr_el0` behind a chkfeat test that no Switch passes; Ryujinx translates it all the
+# same and stops at a register it does not know ("Unknown MRS 0xD53B2521"), so every C++ exception ended the run. Here it reads 0.
+if not DRY:
+    elf = bytearray(open(p('renut.stripped.elf'), 'rb').read())
+    shoff, = struct.unpack_from('<Q', elf, 0x28)
+    shentsize, shnum = struct.unpack_from('<HH', elf, 0x3A)
+    patched = 0
+    for k in range(shnum):
+        _, kind, sflags, _, off, size = struct.unpack_from('<IIQQQQ', elf, shoff + k * shentsize)
+        if kind != 1 or not sflags & 4:  # SHT_PROGBITS, SHF_EXECINSTR
+            continue
+        at = elf.find(b'\x25\x3b\xd5', off, off + size)
+        while at >= 0:
+            word, = struct.unpack_from('<I', elf, at - 1)
+            if (at - 1 - off) % 4 == 0 and word & 0xFFFFFFE0 == 0xD53B2520:
+                struct.pack_into('<I', elf, at - 1, 0xD2800000 | word & 31)  # mov xN, #0
+                patched += 1
+            at = elf.find(b'\x25\x3b\xd5', at + 1, off + size)
+    open(p('renut.stripped.elf'), 'wb').write(elf)
+    print(f'{patched} reads of gcspr_el0 made 0 for the emulator')
 run([DKP + '/tools/bin/elf2nro.exe', p('renut.stripped.elf'), p('renut.nro'), '--nacp=' + os.path.join(SRC, 'renut.nacp').replace('\\', '/'),
      '--icon=' + os.path.join(ROOT, 'tools', 'switch', 'icon', 'clos2_icon.jpg').replace('\\', '/')])
 if not DRY:

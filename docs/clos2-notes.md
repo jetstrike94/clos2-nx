@@ -760,3 +760,44 @@ Also looked at: the fight in the throne room, walking in the laboratory, map, pa
   lines the GPU held can gain, and what the game thread would allow there is not known), and nothing in the slow stretch, where the game thread is behind in 90 of 93 lines.
 - What PGO + LTO took off the game thread elsewhere: 17 % in SASRT (29.8 to 24.6 ms), 47 % in Katamari (9.81 to 5.18 ms). Estimates for this game with 17, 30 and 47 %: at 30 fps or more 83, 89 and
   93 % of the time; the slow stretch (24.5 fps now) 29.5, 34.5 and 39.8 fps. The table the user chose by (2026-12-24, 23:21) assumed 30 % and 2 ms of GPU: 91 % and 34.5 fps.
+
+## 39. The port's own settings tried; Brightness made to work; 60 fps checked (2026-12-25, the user: "Does other port settings like -Upscaler -lsfg -dynamic resolution work?", "I want the port to have both 30 and 60 option", "check the brightness setting as well if it works or not")
+
+All in the emulator (the user's save, the gateway) and on the PC build. Nothing of this was tried on the console.
+
+| Setting | Result |
+|---|---|
+| Resolution, 540 to 720 lines handheld, 720 to 1080 docked | Right picture at every step, no seam, no flash at a change, HUD sharp. Below 720 lines two needless whole-screen copies a frame: fixed, see below |
+| Dynamic resolution | Changes size while playing without a flash (also with the emulator switched between handheld and docked) |
+| Upscaling: bilinear, FSR Full, FSR Lite, MAKO | All four work and differ. Sharpness (mean Laplacian) at 576 lines 2.20 / 2.96 / 2.50 / 2.93; docked, 720 to 1080 lines, 1.17 / 1.69 / 1.44 / 1.72. Nothing to do at handheld 720 (the last stretch, 1024 to 1280 wide, is the present's bilinear) |
+| Frame generation (LSFG) | 30.0 real frames shown as 59.9 to 60.0; 17 self-checks byte for byte, 0 different. Small fixed text over a moving background smears while the camera turns. Without its shader files: a warning, real frames only |
+| Brightness, -5 to +3 | Did nothing in this port. Fixed, see below |
+| Frame rate cap 30, 60, Off | The game runs at the right speed at each |
+| The menu (hold A+B+X+Y+L+R) | Opens, closes with +, writes the file, all of the above take effect |
+
+**The copies below 720 lines** (`renut_resolve_alt_scale`, A/B 262, on): below 720 lines two resolve destinations take a scaled and an unscaled picture in turn within a frame. Each change of scale
+made the host texture anew and copied the whole old one into it: 1.23 to 1.55 million pixels a frame. Both textures are kept now (`render/alt_resolve_rule.h`): 0.16 to 0.27 million at every height.
+By the console's 0.53 ms a million pixels (section 38) that is 0.6 to 0.7 ms a frame, not measured there. Frame by frame (480 consecutive frames, halves of 4 s): no flash, no step at the flips. Nothing
+changes at 720 lines.
+
+**Brightness.** `ssasr_brightness` puts an exponent on the game's gamma ramp, and the present looked the ramp up only with `banjo_renut_game_gamma`, which is off here (the 360's display curve would
+darken the shadows). Now the exponent goes on a straight ramp when the game's is left out (`present.cpp`, `PrepareGameGammaLocked`). Step 0 makes no ramp at all: the picture and the cost as before.
+Measured at the gateway against the step 0 picture, level by level: every step from -5 to +3 is on its curve, 255 (L / 255)^(1 - 0.1 step), to within 1 of 255; 0 and 255 stay
+(`out/refcmp/tool/brightness.py`). The window's own picture (the 1024 to 1280 stretch) the same. Started with +3 in the file: right from the first frame (RenderDoc, the scan-out and the emulator's
+window image). With frame generation: real and generated frames equally bright (28.3 / 28.2 to 28.3 / 28.3).
+
+- A trap: a black picture of the emulator's window is no proof of a black game. `PrintWindow` gave black once nobody had used the PC for a while, at brightness 0 as well. Look at the captures or RenderDoc.
+
+**60 fps** (PC build): the game's 1,636 clocks run at 1.000 of real time (0.995 to 1.005) at 30, 45, 60 and uncapped (about 117 fps). Walking 155.1 / 155.3 / 156.6 units a second at 30 / 60 / 147 fps,
+the camera's turn takes the same time, a jump 377.5 high and 1.094 s at 30, 375.8 to 377.3 and 1.079 to 1.094 s at 60. So 30 and 60 are both sound choices. The default is 30 from this build on
+(`app/clos2_switch.toml`, written when the player has no file); the user's own file on the card says Off.
+
+**The menu's words**: the frame cap's help spoke of "busy tracks" (another port's game), now "busy scenes" in all twelve languages; the resolutions are named by their lines (720p), since this
+game's picture is 1024 wide at 720 lines, not 1280.
+
+**The emulator stopped with LSFG on and no shader files**: GCC 16's exception unwinder holds `mrs xN, gcspr_el0` behind a test the Switch never passes; Ryujinx translates it anyway and stops at the
+unknown register. Not the port's fault. `tools/relink_emu.py` writes 0 there in the emulator's copy only.
+
+Tests: 141 of the 166 scripts in `tools/tests` pass as they are. `resolve_clears_held_test.py` follows section 38's change now (142). The other 24 do not: 9 of them fail in the base's
+own folder too (run there), the rest need arguments or a tool that is not on PATH here, look for another game's list, or for text this port changed on purpose (the guard's patience, the quoted
+include path).

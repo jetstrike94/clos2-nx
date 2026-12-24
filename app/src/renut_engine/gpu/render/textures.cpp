@@ -149,6 +149,13 @@ REXCVAR_DEFINE_BOOL(spacemarine_renut_resolve_alt_cache, false, "SpaceMarine/GPU
                     "scale and size) is parked and taken back when its format comes round again, instead of retired and "
                     "made again (at most 16 textures, 48 MB). Off by default, not measured alone. false: remade, as before")
     .lifecycle(rex::cvar::Lifecycle::kInitOnly);
+// clos2-nx (2026-12-25): the same cache for a destination that alternates between two scales (render/alt_resolve_rule.h).
+REXCVAR_DEFINE_BOOL(renut_resolve_alt_scale, false, "Renut",
+                    "A resolve destination remade only because its scale changed (the same address, format and description) is "
+                    "parked and taken back when that scale comes round again, instead of made again: a game that resolves the "
+                    "scene (below the display's lines) and the finished picture into one texture remade it twice a frame, each "
+                    "time with a whole copy (exact; A/B 262; at most 16 textures, 48 MB). false: remade, as before")
+    .lifecycle(rex::cvar::Lifecycle::kInitOnly);
 
 namespace renut::gpu {
 
@@ -1865,6 +1872,11 @@ bool AltResolveOn() {
   return on;
 }
 
+bool AltScaleOn() {  // clos2-nx (2026-12-25)
+  static const bool on = REXCVAR_GET(renut_resolve_alt_scale);
+  return on && banjo::renut_gpu::g_ab_off_plain != 262;
+}
+
 void UnlinkResolvePointersLocked(const HostTexture &t) {
   std::erase_if(g_resolve_targets, [&t](const auto &entry) { return entry.second == &t; });
   for (auto it = g_resolve_targets_previous.begin(); it != g_resolve_targets_previous.end();) {
@@ -1935,6 +1947,11 @@ bool TakeAltResolveLocked(u32 va, plume::RenderFormat format, RenderScale scale,
     return false;
   for (size_t i = g_rt_alt.size(); i-- > 0;) {
     AltResolveTexture &e = g_rt_alt[i];
+    // clos2-nx (renut_resolve_alt_scale): one no resolve has asked for in a while (a scale the 3D has left) goes.
+    if (e.t && AltResolveStale(e.t->used_frame, g_frame)) {
+      EvictAltResolveAtLocked(i, true);
+      continue;
+    }
     if (!e.t || !AltResolveMatches(e.va, va, e.format == format, e.t->texture != nullptr, e.t->render_target,
                                    e.t->scale == scale,
                                    e.t->alloc_width == scale.Size(e.t->width) &&
@@ -1951,8 +1968,8 @@ bool TakeAltResolveLocked(u32 va, plume::RenderFormat format, RenderScale scale,
     if (TextureMemo &memo = TextureMemoFor(va); memo.va == va)
       memo = {};
     if ((++g_rt_alt_taken & (g_rt_alt_taken - 1)) == 0)
-      RGPU_INFO("[renut] {} alternate-format resolve destinations taken back, {} parked so far (spacemarine_renut_"
-                "resolve_alt_cache)", g_rt_alt_taken, g_rt_alt_parked);
+      RGPU_INFO("[renut] {} alternate resolve destinations taken back, {} parked so far (spacemarine_renut_"
+                "resolve_alt_cache, renut_resolve_alt_scale)", g_rt_alt_taken, g_rt_alt_parked);
     return true;
   }
   return false;
@@ -2024,7 +2041,14 @@ HostTexture *ResolveTarget(u32 texture_va, plume::RenderFormat format, RenderSca
                                  slot->host_format != format, slot->scale == scale,
                                  slot->alloc_width == scale.Size(slot->width) &&
                                      slot->alloc_height == scale.Size(slot->height));
-  if (alt_eligible)
+  // clos2-nx (2026-12-25, renut_resolve_alt_scale): or for its scale or size alone.
+  const bool alt_scale =
+      slot && AltResolveScaleEligible(AltScaleOn(), depth, keep_other_format, slot->render_target, slot->texture != nullptr,
+                                      slot->words != nullptr, std::memcmp(slot->desc, desc, sizeof(desc)) == 0,
+                                      slot->host_format != format, slot->scale == scale,
+                                      slot->alloc_width == scale.Size(slot->width) &&
+                                          slot->alloc_height == scale.Size(slot->height));
+  if (alt_eligible || alt_scale)
     TakeAltResolveLocked(texture_va, format, scale, desc, slot);
   {  // blur-nx (2026-11-17, audit #5): the reason a destination is made (ResolveRemakeReport)
     uint32_t why = 0;
@@ -2064,8 +2088,10 @@ HostTexture *ResolveTarget(u32 texture_va, plume::RenderFormat format, RenderSca
         slot->extra_levels == 0)
       carry_from = std::move(slot);
     if (slot) {
-      if (alt_eligible && slot->host_format != format)
-        ParkAltResolveLocked(texture_va, slot);  // port 972 (slot is null after)
+      // clos2-nx (renut_resolve_alt_scale): only one written in this very frame alternates; one of the frame before is a step of
+      // the dynamic resolution (every destination changes once), and goes to the pool as before.
+      if ((alt_eligible && slot->host_format != format) || (alt_scale && slot->used_frame == g_frame))
+        ParkAltResolveLocked(texture_va, slot);  // port 972, renut_resolve_alt_scale (slot is null after)
       else {
         Retire(*slot);
         slot.reset();

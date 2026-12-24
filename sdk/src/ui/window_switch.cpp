@@ -19,6 +19,12 @@
 #include "rex/ui/switch_saltynx.h"
 
 REXCVAR_DECLARE(bool, input_xbox_layout);  // defined in switch_input_driver.cpp
+#if defined(REX_INPUT_LIVE)  // clos2-nx (2026-12-25): the emulator's NRO only (tools/relink_emu.py)
+#include <cstdio>
+
+#include <rex/ui/keybinds.h>
+REXCVAR_DECLARE(std::string, input_live_file);  // defined in input_system.cpp
+#endif
 
 namespace rex::ui {
 
@@ -227,6 +233,32 @@ void ReadUiEntry(UiEntry& output, float touch_to_logical_x, float touch_to_logic
     output.stick_right_x = right.x;
     output.stick_right_y = right.y;
   }
+#if defined(REX_INPUT_LIVE)
+  // clos2-nx (2026-12-25): the pad driven by hand (input_live_file) for the menus too, which read HID and not the game's
+  // pad: "<input_live_file>.ui" holds the HID buttons held, in hex (tools/play.py ui). The game menu's six open it as in
+  // the input driver (switch_input_driver.cpp, input_menu_combo).
+  {
+    static const std::string base = REXCVAR_GET(input_live_file);
+    static const std::string path = base.empty() ? std::string() : base + ".ui";
+    static uint64_t held = 0;
+    if (!path.empty()) {
+      unsigned long long now = 0;
+      if (std::FILE* f = std::fopen(path.c_str(), "r")) {
+        if (std::fscanf(f, "%llx", &now) != 1)
+          now = held;  // caught half written
+        std::fclose(f);
+      }
+      constexpr uint64_t kMenu = kButtonA | kButtonB | kButtonX | kButtonY | kButtonL | kButtonR;
+      if ((now & kMenu) == kMenu && (held & kMenu) != kMenu) {
+        KeyEvent keystroke(nullptr, VirtualKey::kF8, 1, false, false, false, false, false);
+        ProcessKeyEvent(keystroke);
+      }
+      held = now;
+      output.connected_gamepad = true;
+      output.buttons |= now;
+    }
+  }
+#endif
 
   HidTouchScreenState touch{};
   if (hidGetTouchScreenStates(&touch, 1) != 0 && touch.count > 0) {

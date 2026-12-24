@@ -569,9 +569,10 @@ std::vector<Setting> MakeSettings(const std::string& file) {
     caps.push_back(Q(Tr(C_OFF), "Off"));
     add(T_FRAMERATE, "frame_cap", false, std::move(caps), 0, Tr(H_FRAMERATE));
   }
+  // clos2-nx (2026-12-25): by its lines. The base's "1280x720" is not this game's width: it draws 1024x720, stretched to 16:9.
   add(T_HANDHELD, "banjo_renut_render_height_handheld", false,
-      {C("960x540", "540", "540"), C("1024x576", "576", "576"), C("1088x612", "612", "612"),
-       C("1152x648", "648", "648"), C("1216x684", "684", "684"), C("1280x720", "720", "720")},
+      {C("540p", "540", "540"), C("576p", "576", "576"), C("612p", "612", "612"),
+       C("648p", "648", "648"), C("684p", "684", "684"), C("720p", "720", "720")},
       5, Tr(H_HANDHELD));
   // rr6-nx (2026-11-22, the user: "a separate toggle for handheld and docked dynamic resolution"): each mode's switch
   // under its fixed resolution; the help says its range (banjo_renut_dynamic_*_low / _high, as set).
@@ -579,9 +580,9 @@ std::vector<Setting> MakeSettings(const std::string& file) {
   add(T_DYN_HANDHELD, "banjo_renut_dynamic_resolution_handheld", false, on_off(), 1,
       TrDD(H_DYN_HANDHELD, lines("banjo_renut_dynamic_handheld_low"), lines("banjo_renut_dynamic_handheld_high")));
   add(T_DOCKED, "banjo_renut_render_height_docked", false,
-      {C("1280x720", "720", "720"), C("1408x792", "792", "792"), C("1536x864", "864", "864"),
-       C("1600x900", "900", "900"), C("1664x936", "936", "936"), C("1728x972", "972", "972"),
-       C("1792x1008", "1008", "1008"), C("1920x1080", "1080", "1080")},
+      {C("720p", "720", "720"), C("792p", "792", "792"), C("864p", "864", "864"),
+       C("900p", "900", "900"), C("936p", "936", "936"), C("972p", "972", "972"),
+       C("1008p", "1008", "1008"), C("1080p", "1080", "1080")},
       5, Tr(H_DOCKED));
   add(T_DYN_DOCKED, "banjo_renut_dynamic_resolution_docked", false, on_off(), 0,
       TrDD(H_DYN_DOCKED, lines("banjo_renut_dynamic_docked_low"), lines("banjo_renut_dynamic_docked_high")));

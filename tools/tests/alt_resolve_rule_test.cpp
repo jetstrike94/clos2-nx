@@ -43,6 +43,17 @@ int main() {
       v[k] = all[k] != (k == flip);
     expect(!AltResolveEligible(v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7], v[8], v[9]), "one condition short");
   }
+  // clos2-nx (renut_resolve_alt_scale): its scale or its size, and nothing else, differs; never both rules at once
+  for (int bits = 0; bits < 1024; ++bits) {
+    bool v[10];
+    for (int k = 0; k < 10; ++k)
+      v[k] = (bits >> k) & 1;
+    const bool scale = AltResolveScaleEligible(v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7], v[8], v[9]);
+    const bool want = v[0] && !v[1] && !v[2] && v[3] && v[4] && !v[5] && v[6] && !v[7] && (!v[8] || !v[9]);
+    expect(scale == want, "the scale rule");
+    expect(!(scale && AltResolveEligible(v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7], v[8], v[9])), "one rule at a time");
+  }
+  expect(!AltResolveStale(500, 500) && !AltResolveStale(500, 800) && AltResolveStale(500, 801), "stale after 300 frames");
   // matches: the same address, format, description, scale and size
   expect(AltResolveMatches(0x40F15684, 0x40F15684, true, true, true, true, true, true), "match");
   expect(!AltResolveMatches(0x40F15684, 0x40F15688, true, true, true, true, true, true), "another address");

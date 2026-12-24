@@ -1453,6 +1453,7 @@ const char *AbName(int target) {
   case 758: return "the setter and refcount lists' lines asked for once a line (renut_host_round4)";
   case 260: return "targets at the size the game uses (renut_surface_trim_width / _height)";  // clos2-nx (2026-12-24)
   case 261: return "a tiled frame's strips joined for every target, its targets trimmed (renut_resolve_strips_whole)";  // clos2-nx
+  case 262: return "a resolve destination of two scales in turn kept, not remade (renut_resolve_alt_scale)";  // clos2-nx
   // pgr3-nx (2026-12-14): its per-draw batch's items on this base.
   case 413: return "pgr3_fills_off_thread";
   case 421: return "pgr3_fetch_copies_off_thread";

@@ -43,8 +43,8 @@ check('FlushHeldClears returns at once unless armed or while this thread pushes,
 qr = queued[queued.index('void QueueResolve('):]
 qr = qr[:qr.index('\n}\n')]
 check('QueueResolve: no rect, an empty one or one not apart flushes the held clears first',
-      re.search(r'source_rect && source_rect->x2 > source_rect->x1 &&\s+source_rect->y2 > source_rect->y1', qr) is not None and 'g_ab_off_plain != 620' in qr and
-      'if (!passes)\n    FlushHeldClears();' in qr)
+      re.search(r'source_rect &&\s+source_rect->x2 > source_rect->x1 &&\s+source_rect->y2 > source_rect->y1', qr) is not None and 'g_ab_off_plain != 620' in qr and
+      re.search(r'if \(!passes\) \{\n    FlushHeldClears\(\);', qr) is not None)  # clos2-nx: a block since renut_resolve_strips_whole
 check('a resolve that cannot be joined or held never passes a held one; a full hold flushes first',
       '(joins || h.copies)' in qr and 'FlushHeldClears();\n      PushResolve(args);' in qr)
 check('a joined capture goes back to the pool as the game thread\'s (Give(.., true) is the render thread\'s own list)',

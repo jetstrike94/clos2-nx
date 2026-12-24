@@ -256,3 +256,8 @@ renut_occlusion_real = true
 # each target is one whole resolve and one whole clear, and those targets have the game's size too: no copy. On the console (in-run A/B
 # 261, handheld) 27.23 to 26.07 ms of GPU time a frame, 36.6 to 38.3 fps, the picture the same.
 renut_resolve_strips_whole = true
+
+# clos2-nx (docs/clos2-notes.md section 39, 2026-12-25): below 720 lines (a lower resolution, dynamic resolution) one texture takes
+# the scene at the 3D's size and the finished picture at the display's in each frame: both sizes kept, so neither is made again
+# and copied. Nothing at 720 lines.
+renut_resolve_alt_scale = true

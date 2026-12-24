@@ -4,8 +4,8 @@
 # Samples per pixel of edge smoothing (MSAA): 1 (off, the default), 2 or 4. More gives smoother edges and more GPU work.
 msaa_level = 1
 
-# Frame rate cap: "Off" (the game's own) or "30".
-frame_cap = "Off"
+# Frame rate cap: "30" (steady, the default), "60" (for a console with raised clocks), a number between, or "Off" (none).
+frame_cap = "30"
 
 # Language (the console's language numbers): 1 = English.
 user_language = 1
