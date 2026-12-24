@@ -492,7 +492,10 @@ knows this (its port 343, from dmc_devil-nx) but keeps it behind the translator'
 **Checked**: PC, the frozen lesson with the old and the new program from one save (`out/pc_runs/light2/shots/lesson_before.png`, `lesson_after.png`): the line and the
 light beyond the beam are gone, the rest of the room is as it was. A fight through the room without a straight edge. The picture is darker where the stray light was:
 that is the original's instruction, not a choice of this port. The emulator (`out/emu_runs/kill_emu`, the Switch build with the new shaders): the same, no error line.
-Not looked at on the console yet.
+On the console (16:00, `out/console/run5`, the package's NRO): the line and the stray light are gone there too.
+
+**Not a fault**: Dracula's shadow on the carpet can look like a box with straight sides and a thin slit. It is his long coat, seen with the light behind him and the shoulders
+outside the picture; `out/pc_runs/far1` picture 121, from before the fix, has the same legs, hem and straight sides.
 
 **The prebuilt shaders afterwards**: a changed text is a changed key, so the variants of the 2,379 changed shaders had to be compiled again.
 `tools/runtime_log_rebase.py` writes the run-time variants older logs name for the new texts; `tools/dksh_cache_carry.py` brings over what the emulator had

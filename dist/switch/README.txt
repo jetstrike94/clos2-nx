@@ -37,8 +37,8 @@ What to test on the console
 ---------------------------
 First console runs, 2026-12-24 (handheld): title, opening scene and the throne room's first fights, no fault, 25 to 30 fps there.
 Since then: the GPU's copies between surfaces left out (measured on the console in one frozen scene: 31.8 to 28.1 ms of GPU time a frame,
-31 to 35.5 fps), and projected lights end where the game ends them (before, one could stop at a straight vertical line on the screen). This
-program with both has run in Ryujinx, not on a console yet.
+31 to 35.5 fps), and projected lights end where the game ends them (before, one could stop at a straight vertical line on the screen). Both
+seen on the console on 2026-12-24: 36 fps in the frozen scene, 30 to 33 fps in the throne room's fight, no fault.
 Not seen on a console yet: anything after those fights, the DLC, the TV. In this order:
 
 1. Start it with configs/renut.toml copied as clos2.toml. The title comes after about 40 s on a PC; the first start on a console may
