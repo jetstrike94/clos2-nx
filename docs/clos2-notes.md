@@ -541,7 +541,7 @@ pipeline in the console's own list is in it.
 
 **Checked** in the emulator with the user's save (`out/emu_runs/occl_emu`, `rawvin_emu`): the same camera positions as in the PC run before the fix, side by side in
 `out/report/lights_before_after.png`. The stars on the walls are gone, lamps in sight keep theirs. 25,000 answers: 18,968 of them "nothing seen", none missing. No
-error line. **Not yet seen on the console.** The PC version has no real queries (Vulkan path) and still shows the lights through walls. Not looked at: the
+error line. **Seen on the console** the same evening (section 36). The PC version has no real queries (Vulkan path) and still shows the lights through walls. Not looked at: the
 conditional surveys (8292F460, 8292F520), also answered "visible".
 
 ## 32. Dark areas: the same as on the original console (2026-12-24)
@@ -559,6 +559,7 @@ brightest channel at the 5th, 10th, 25th, 50th, 75th, 90th, 95th and 99th percen
 Two more are comparable, one could not be matched to a moment of the recording. The recording is compressed video, so a level or two means nothing.
 **The game's own setting works**: Configuration, Video, Gamma; at its maximum the dark room goes from 0 2 7 19 37 65 92 to 4 7 18 37 66 97 114. It is kept in the save.
 The display's gamma ramp that the port leaves out is almost neutral with the TV curve (20 to 17). A brighter default would change the picture: the user's decision.
+Looked at again the same evening with better references: section 36.
 
 ## 33. The user's own session: 73 minutes with the profiler (run 10, 2026-12-24)
 
@@ -649,3 +650,34 @@ variants, 60 %; 0.01: 60,593, 77 %. A twin of every prediction with the other de
 0 error lines in each; 1,915 records unpacked in 146 ms in all. One run each. pred_on_emu is void: Ryujinx started a minute later than usual and the presses came before the title.
 **Not yet on the console**: neither the gain nor the start with the bigger file (the first start walks it once and writes its index).
 The installer page still makes the old set (its variants.txt); it needs `--predicted`, `--dksh-dict` and these two options at the next release.
+
+## 36. On the console: lights, freezes, speed; and the dark areas a second time (run 12, 2026-12-24)
+
+Package `2026-12-24_2028_lights_and_freezes_fixed` on the card, 22:15 to 22:21, handheld, the user's save (Bioquimek room), log `out/console/run12/renut_012.log`.
+
+- **Lights**: no star shines through walls, crates or heads in the cutscene, at rest or with the camera turned once around. 125,000 answers, 87,472 of them "nothing seen", none missing.
+- **Freezes**: 0 compiles, 0 draws that waited, 0 error lines. Longest frame in play 52 ms, 94 ms at the first picture of the scene. Of the user's session with the old version an hour earlier
+  (run 11) the 30 shaders the Switch compiled were all in the predicted set. One pause of 1.4 s in the menu: START at the title opens the Revelations package.
+- **Start**: the cache's first walk (74,097 variants) 1.56 s; from now on its `.idx` answers. 2,167 variants unpacked in 155 ms in the whole run.
+- **Speed**: not changed. The same room 22 to 25 fps with 870 to 970 draws, before 23 to 25 with 790 to 970; GPU 26 to 28 ms a frame in both. Not an A/B. The main thread is the limit there (PGO's case).
+
+**The dark areas** (the user: "The blacks are still crushed", "pretty obvious from dracula's hair and any object that was a grey or black color"):
+
+1. The Switch shows what the PC version draws: the same frozen tutorial message ("You can distract certain enemies"), Switch screenshots p1-p6 against PC run blk1: within about one level in the dark parts.
+2. The original shows the same: the recording QuzL6AP1GcA has this frozen message at 3002 s. Brightest channel at the 5th, 10th, 25th, 50th, 75th, 90th, 95th percentile:
+
+| Place | Original | Switch |
+|---|---|---|
+| Dracula's hair | 4 5 6 7 19 33 37 | 5 6 6 8 19 29 34 |
+| grey tank | 8 11 17 23 32 45 72 | 9 12 18 22 29 41 72 |
+| white tank | 6 12 24 35 59 80 214 | 8 14 23 31 53 73 203 |
+| dark wall | 0 0 2 5 9 11 13 | 1 1 2 5 9 13 15 |
+
+3. Digital Foundry's direct captures (youtube u0mg2AoO56Y, 360 against PS3; AYPdSs0_uxI, PS3 against PC): the 360 itself is darker in the shadows than the other two, 7 11 15 26 46 against the PS3's
+   13 17 21 29 43 (1st, 5th, 10th, 25th, 50th; 20.2 s). PS3 and PC are close to each other. The port's picture of that cutscene (far1, 713) has 20 26 29 36 50: not the same instant, but on the light side.
+   It fits the display curve the port leaves out: applying it (`banjo_renut_game_gamma`) would make the shadows darker still.
+4. **The Gamma setting** works in the game's shaders, not in the display curve (the ramp did not change while the slider moved), so on the Switch as well. The user's save has it at 55 %.
+   Same place, middle against maximum: hair median 4 against 14 (the strands show), grey box 27 against 41, wall 2 against 11. `out/report/gamma_middle_and_maximum.png`.
+5. False leads: `banjo_gpu_no_texture_signs` belongs to the older renderer; Renut's `sasrt_renut_texture_signs` is on. The emulated GPU draws no 3D scene here, so it is no reference.
+
+Not done: a setting of the port's own that lightens the shadows only. It changes the picture: the user's decision, and before PGO's training run.
