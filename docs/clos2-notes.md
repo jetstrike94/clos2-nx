@@ -591,3 +591,23 @@ The six other rows: 18:18:10 (550 ms), 18:31:13, 18:40:04, 19:15:37, 19:19:08 (1
 
 **For the last batch of machine copies before PGO**: of the game code's samples in this session 88 % are in functions that have one; 132 functions without a copy take over 0.02 %
 each, 7.3 % together (`out/uncopied.py`'s list).
+
+## 34. The shader variant predictor: in the tree, not used so far (2026-12-24)
+
+`tools/deko3d_variant_predict.py` and `predict_curve.py` are the base's, unchanged, but no cache of ours was made with them: the shipped `deko3d_shaders.bin` holds the
+recorded variants and the `--generic` form of every shader, uncompressed (version 1). The installer page's variants.txt has no `--predicted` part either.
+
+What it would have given the user's session: `predict_curve.py --sample out/console/run9/pipeline_list.bin --truth out/console/run10/pipeline_list.bin`
+(1,695 records before the session; 1,149 stage variants known after it, 583 of them before = 51 %):
+
+| Of the variants known after the session | Predicted variants needed | MB, uncompressed | Score |
+|---|---|---|---|
+| 80 % | 18,162 | 270 | 0.1202 |
+| 85 % | 38,789 | 576 | 0.0214 |
+| 90 % | 63,245 | 939 | 0.0077 |
+| 95 % | 101,331 | 1,504 | 0.0004 |
+
+All predictions together reach 95.3 %. "Known" is what this port has recorded up to 19:22, not the whole game. The raw vertex inputs' constants are not in these counts: they
+are not in the pipeline record. So the predictor alone would not have removed the 64 waits of section 33 (all raw vertex inputs); `renut_raw_vertex_no_wait` does that.
+What it can remove is the rest of the session's 608 compiles on the console (394 ms each on average; 289 of them the prebuild waited for). The gain on the console is not measured.
+Compression (`--dksh-dict`) needs Python 3.14; this PC's `python` is 3.11.
