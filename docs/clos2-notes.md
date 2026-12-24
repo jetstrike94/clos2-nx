@@ -490,7 +490,13 @@ knows this (its port 343, from dmc_devil-nx) but keeps it behind the translator'
 
 **Checked**: PC, the frozen lesson with the old and the new program from one save (`out/pc_runs/light2/shots/lesson_before.png`, `lesson_after.png`): the line and the
 light beyond the beam are gone, the rest of the room is as it was. A fight through the room without a straight edge. The picture is darker where the stray light was:
-that is the original's instruction, not a choice of this port.
+that is the original's instruction, not a choice of this port. The emulator (`out/emu_runs/kill_emu`, the Switch build with the new shaders): the same, no error line.
+Not looked at on the console yet.
+
+**The prebuilt shaders afterwards**: a changed text is a changed key, so the variants of the 2,379 changed shaders had to be compiled again.
+`tools/runtime_log_rebase.py` writes the run-time variants older logs name for the new texts; `tools/dksh_cache_carry.py` brings over what the emulator had
+compiled itself (without it the first run compiled 111 shaders, 74 of them before the title) and leaves the old texts' variants out. 8,367 variants, 67 MB; every
+pipeline in the console's own list is in it.
 
 **For the tools**: RenderDoc's constant views and its shader debugger show wrong constants here (one descriptor set object serves both stages at two offsets);
 `tools/rdc_ps_consts.py` reads them at the offset bound at the draw.

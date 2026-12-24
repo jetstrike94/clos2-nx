@@ -36,6 +36,9 @@ configs/renut_profile.toml    renut.toml with the console profile on
 What to test on the console
 ---------------------------
 First console runs, 2026-12-24 (handheld): title, opening scene and the throne room's first fights, no fault, 25 to 30 fps there.
+Since then: the GPU's copies between surfaces left out (measured on the console in one frozen scene: 31.8 to 28.1 ms of GPU time a frame,
+31 to 35.5 fps), and projected lights end where the game ends them (before, one could stop at a straight vertical line on the screen). This
+program with both has run in Ryujinx, not on a console yet.
 Not seen on a console yet: anything after those fights, the DLC, the TV. In this order:
 
 1. Start it with configs/renut.toml copied as clos2.toml. The title comes after about 40 s on a PC; the first start on a console may
@@ -54,3 +57,5 @@ Two comparisons worth a session each, the same NRO and the same place, in turns 
 
 Edges are smoothed with SMAA (decided 2026-12-24; the game itself has no anti-aliasing). It costs 1.44 ms of GPU time a frame.
 The in-game menu's "Handheld anti-aliasing" and "Docked anti-aliasing" rows switch it off or to FXAA.
+The copies are left out by renut_surface_trim_width, _height and _save (on in the program); renut_surface_trim_width = "" and
+renut_surface_trim_height = "" in clos2.toml bring them back.
