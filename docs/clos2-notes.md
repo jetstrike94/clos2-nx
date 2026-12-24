@@ -446,6 +446,7 @@ out (`tools/still_compare.py --settle 4`):
 | PC, SMAA off (41 on, 42 off) | 84.1 % | **0** |
 | Emulator (deko3d, copies really left out), SMAA off (26 on, 27 off) | 94.1 % | **0** |
 | PC, SMAA on (19 on, 21 off) | 73.1 % | 270: 227 in the 16 columns at the right edge (at most 121 levels), 43 elsewhere (at most 2 levels) |
+| Emulator, SMAA on, as it ships (16 on, 18 off) | 95.8 % | 191, none at the right edge (nothing bright touches it in that view), at most 2 levels |
 
 The game's own picture is the same. **SMAA's result changes at the right edge**: it runs on the whole target, so until now it saw the black unused
 columns next to column 1023, took that for an edge and darkened the last one or two columns. With the trim that border is gone. The 43 others are most likely
