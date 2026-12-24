@@ -430,8 +430,9 @@ ScanOutPlan PlanScanOut(VideoState &s, const PresentImage &image, uint32_t out_w
   const uint32_t src_h = image.source_height ? image.source_height : image.height;
   // clos2-nx (2026-12-24, renut_present_16_9): the frame's shape on the screen is not its size in pixels. This game draws and
   // swaps 1024x720 and the 360's video scaler stretches that over the whole 16:9 screen. Fitted by its size (1.42) it was
-  // squeezed between bars with 15 % of its height cut off (the first console run). Not the diagnostic view of one texture.
-  const bool wide = REXCVAR_GET(renut_present_16_9) && !(image.gamma > 0.0f);
+  // squeezed between bars with 15 % of its height cut off (the first console run). Not the diagnostic view of one texture, and
+  // not a target of exactly the frame's size (nfsmw_captura's pictures): that one gets the frame as it is.
+  const bool wide = REXCVAR_GET(renut_present_16_9) && !(image.gamma > 0.0f) && !(out_w == src_w && out_h == src_h);
   plan.fit = wide ? FitFrame(out_w, out_h, 16, 9) : FitFrame(out_w, out_h, src_w, src_h);
   const FrameFit &fit = plan.fit;
   const plume::RenderViewport &vp = fit.viewport;
