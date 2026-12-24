@@ -526,3 +526,68 @@ pipeline in the console's own list is in it.
 
 **For the tools**: RenderDoc's constant views and its shader debugger show wrong constants here (one descriptor set object serves both stages at two offsets);
 `tools/rdc_ps_consts.py` reads them at the offset bound at the draw.
+
+## 31. Lights that shone through walls: the occlusion queries (2026-12-24)
+
+**Seen** by the user on the console (ten screenshots, `out/console/run10/album`): stars of lamps and visors over walls, crates and heads.
+
+**The cause**: the game asks the GPU how many samples of each light's test box pass (128 queries a frame in three sets; made in 82872C00, read in 82872910 and
+828729B0 as samples seen / samples expected) and dims the light's flare by the answer. The renderer answered always 1000, "all of it". 32 more queries (82897708,
+828995B8) let the game leave out lights whose test sees nothing.
+
+**The fix, Switch only** (`d3d/hooks/state.cpp`): `renut_occlusion_real = true` in `app/clos2_switch_defaults.toml`. New: the count is given in the console's samples
+(divided by the ratio of the host target), and while the newest answer is not in yet, the newest of up to three older ones of the same query is given instead of
+"visible" (`renut_occlusion_last_known`), so that a flare does not flash.
+
+**Checked** in the emulator with the user's save (`out/emu_runs/occl_emu`, `rawvin_emu`): the same camera positions as in the PC run before the fix, side by side in
+`out/report/lights_before_after.png`. The stars on the walls are gone, lamps in sight keep theirs. 25,000 answers: 18,968 of them "nothing seen", none missing. No
+error line. **Not yet seen on the console.** The PC version has no real queries (Vulkan path) and still shows the lights through walls. Not looked at: the
+conditional surveys (8292F460, 8292F520), also answered "visible".
+
+## 32. Dark areas: the same as on the original console (2026-12-24)
+
+The user found the black levels wrong in many places. No fault was found. The chain (light, luminance readback 0.035, tone map, grading) does in a capture what the game's
+shaders say; the tone map itself takes 0.03 off every value. Compared with a recording of the console version (youtube.com/watch?v=QuzL6AP1GcA), the
+brightest channel at the 5th, 10th, 25th, 50th, 75th, 90th, 95th and 99th percentile:
+
+| Screenshot | This port | Original |
+|---|---|---|
+| 19:06:58 | 0 0 1 10 84 116 128 143 | 0 0 0 5 84 116 128 140 |
+| 19:09:34 | 5 7 17 57 93 121 135 154 | 5 7 19 54 92 129 145 168 |
+| 18:44:31 | 1 2 5 9 18 51 83 112 | 0 2 6 9 18 60 95 124 |
+
+Two more are comparable, one could not be matched to a moment of the recording. The recording is compressed video, so a level or two means nothing.
+**The game's own setting works**: Configuration, Video, Gamma; at its maximum the dark room goes from 0 2 7 19 37 65 92 to 4 7 18 37 66 97 114. It is kept in the save.
+The display's gamma ramp that the port leaves out is almost neutral with the TV curve (20 to 17). A brighter default would change the picture: the user's decision.
+
+## 33. The user's own session: 73 minutes with the profiler (run 10, 2026-12-24)
+
+18:09 to 19:22, handheld, CPU 1,020 MHz, GPU 460.8 MHz, SMAA on, no cap. `python tools/session_report.py out/console/run10/renut_010.log` gives one row per 10 s.
+No crash, no error line, memory level (572 MB of the game's from the first level to the end, 1,194 MB of heap free), at most 47 C at the chip, one gap in the sound in 73 minutes.
+
+**The frame rate** (396 rows of 10 s with a scene): mean 30.2, median 29.5. Under 20 fps 1.5 %, 20 to 25: 16 %, 25 to 28: 21 %, 28 to 30: 16 %, 30 to 33: 23 %, above: 22 %. The profiler
+was running and costs something itself (not measured); without it the numbers should be a little better.
+
+**What held the frame**: the GPU in 219 rows, the game's own thread in 175.
+
+- **The slow stretch, 18:46 to 19:02: 20 to 25 fps, all of it the game thread** (38 to 48 ms a frame; the GPU 26 to 27 ms, the render thread 16 to 20). 1,250 to 1,700 draws
+  a frame, two to three times the other places. 39 of the 47.5 ms are the game's own code in 1,769 functions, the first ten together 8.7 ms: no single thing to
+  fix. This is the case for PGO + LTO. 7.3 ms are the renderer's part of that thread.
+- **GPU limited, 24 to 30 fps**: 18:25 to 18:40 (34 ms, up to 43 at 18:39) and 19:05 to 19:15 (30 to 31 ms). Copies out of the targets 4.5 to 6.5 ms, the rest spread over
+  many full-screen passes. The answers of section 31 may take some of the light passes away: to be measured.
+
+**The freezes**: 30 rows have a frame over 150 ms; in 24 of them the render thread waited for a shader compile ("uam: BLOCKING (a draw waits)", 64 times, 15.7 s in
+all, the longest 4.6 s at 18:20 because the compiler was busy with another shader). All 64 were vertex shaders with only the constants 1430 to 1445, the raw vertex inputs
+(`pgr3_gpu_raw_vertex_inputs`). A draw whose shader is still being compiled takes the generic variant, but these constants are kept there too, because the vertex layout goes with
+them: so the "generic" one had to be compiled first, while the draw waited.
+
+**The fix** (`renut_raw_vertex_no_wait`, on; `plume_deko3d.cpp`, `createGraphicsPipeline`): a pipeline made on a drawing thread whose vertex shader has no raw variant at hand
+takes the plain vertex inputs, which the shipped cache has for every shader (`--generic`). They are the form the raw ones were made from, so the same bits; the GPU fetches a few more attributes until the
+pipeline's own form is ready. In the emulator, the same way to the same scene with a cache without any raw variant and no pipeline list: **37 draws waited 5.8 s before,
+none after** (247 pipelines took the plain inputs; `out/emu_runs/raw_off_emu`, `raw_on_emu`). Not yet run on the console.
+
+The six other rows: 18:18:10 (550 ms), 18:31:13, 18:40:04, 19:15:37, 19:19:08 (156 to 204 ms) are waits of the game thread at changes of scene (data archives, saves);
+18:10:49 is the first level's start.
+
+**For the last batch of machine copies before PGO**: of the game code's samples in this session 88 % are in functions that have one; 132 functions without a copy take over 0.02 %
+each, 7.3 % together (`out/uncopied.py`'s list).
