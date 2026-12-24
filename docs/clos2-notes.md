@@ -392,3 +392,33 @@ the game's frame before this step, and their contact sheets were stretched to 64
 **SMAA costs 1.44 ms of GPU time a frame** (run 2, A/B target 19, the frozen picture of the blocking lesson in the throne room, 19 periods of
 10 s): on 31.79 ms and 31.38 fps, off 30.35 ms and 32.87 fps, each period the same to 0.02 ms. Control (target 1): 31.80 and 31.80 ms.
 The game itself has no anti-aliasing. **The user's decision (2026-12-24): it stays on**, handheld and docked.
+
+## 28. Where the GPU's time goes on the console (run 3, 2026-12-24)
+
+Handheld, the card's program (052a5b0), SMAA on, cap off; `renut_gpu_profile = 10.0`, `banjo_renut_diag_gpu_shaders`, `renut_gpu_profile_counters`,
+`deadpool_frame_diag_at_s = 300` (`out/console/run3`: toml, log, one frame's whole report). The profiler marks one frame in 8. Fight in the throne
+room, 12:00:00 to 12:02:10: 27.5 to 32.1 fps, GPU 30.3 to 35.9 ms a frame. Average of the 25 blocks from 28 ms up (32.5 ms a frame,
+`tools/gpu_profile_summary.py`):
+
+| Work | ms a frame | Share |
+|---|---|---|
+| Draws into the 1040x720 targets | 18.0 | 55 % |
+| **Colour resolves (copies out of a target, and clears after)** | **7.8** | **24 %** |
+| SMAA | 1.5 | 5 % |
+| Draws into the 560x368 targets | 1.4 | 4 % |
+| Depth resolves | 1.3 | 4 % |
+| Depth-only draws at 1040x720 | 1.0 | 3 % |
+| Present | 0.5 | 2 % |
+
+No single shader stands out: the dearest is 1.5 ms (5BCA818868C5B659, one full-screen draw).
+
+**The resolves are the first thing to go after.** The base can leave a resolve in the target's image instead of copying it
+(`banjo_deko3d_color_handover`, on). Here it does nothing, for two reasons, both in `HandOverResolveLocked`:
+1. The target is 1040 wide (1024 rounded up to a multiple of 80, the EDRAM's tile), the texture 1024; it asks for equal sizes. The same for
+   560 against 512. The log: "drawn at once: part of the target into another size" 12,722 in one report.
+2. It is off while SMAA is on, unless `sasrt_gpu_handover_with_smaa` is set (it is not).
+
+What it can give at most: in the frame looked at (34.4 ms, 42 colour resolves with a texture) the resolves whose target is cleared right after,
+the ones that need no copy at all, are 4.0 ms with their clears. Not all of that will be won. 33.3 ms is 30 fps.
+How: a target that is never drawn past column 1024 can be made 1024 wide, or the texture reads the wider image through a view of its own size.
+Both have to be proven (no draw, clear or resolve past the edge) and then compared on the console in one run (A/B).
