@@ -216,7 +216,19 @@ With the armored costume in, "Revelations" is the third line of the Additional C
 **On the console** (2026-12-24, 16:20 to 16:33, handheld, `out/console/run7`): all four packages opened; the armored costume at the title and in the throne room, the dark
 skin on top of it, Revelations from its title through the opening scene, the courtyard, the bridge and the first bat cloud. No fault in the picture or the log. The rune pack
 is loaded; its relics come later in the game. The courtyard: 36 fps, GPU 27.7 ms. **On the ledge after the bat cloud, for one 10 s line 27.8 fps with the GPU still at 27.8 ms**
-(mean frame 36 ms, median 38): there the game thread is the limit, not the GPU. The first such place found on the console; not looked into.
+(mean frame 36 ms, median 38): there the game thread is the limit, not the GPU. **Looked into (runs 8 and 9): it is
+an event of the level itself.** Once, some 20 s after the landing, for 58 frames (2.7 s together) the main thread needs about 47 ms a frame instead of
+25, and computes all the time (1 to 2 % waiting). Three runs of three had it, whatever the camera did; the PC's profile has the same burst of the same
+functions for some 4 s (`out/pc_profile_slow2.log`, windows 90 and 91), where it costs too little to be seen. At that moment new sounds start (1,771 XMA
+frames decoded against 4), the first controller rumble goes out, 20 pipelines are built and the draws a frame change (800, 670, 800); nothing of it is in
+the pictures, so what the event shows is not known. What the frame has more: Lua 9.7 ms, small memory blocks 5.8, the calls between scripts and objects
+5.4, the C runtime 3.5, ray tests and physics 3.3 (the groups are read off the functions' addresses); the render engine does less; the port's own code
+0.02. Not the cause: loading, shader compiles, the garbage collector's thread, clocks, heat, the port's guard (not in the console's build). No single
+function stands out (the first has 1.2 ms), so no hand-written copy mends it: only what makes the whole main thread faster does, that is PGO + LTO (step
+9; it took the main thread from 9.81 to 5.18 ms a frame in the base's own measurement, docs/bolt-switch.md there; not measured in this game). To hold
+30 fps in the event the main thread must get 30 % faster. **To sample one thread on the console:** `switch_profile_stacks = true`,
+`switch_profile_stacks_ms = 1`, `switch_profile_stacks_thread = "Main XThread"` (9,500 samples in 10 s; without the last key 130), read with
+`tools/main_thread_profile.py`.
 20 shaders were not in the prebuilt cache (one of them held a draw up for 0.3 s); they are in it now. Revelations keeps its progress in a save folder of its own (`savegamedlc`);
 costume and skin are in the main save.
 
@@ -265,7 +277,10 @@ room's fight (the search used these) and one in the DLC's courtyard (the test, w
 - **Prefetch rules:** 11 kept (`app/src/cpu/hot/prefetch_ahead.txt`), 2.4 % of the modelled cycles in the first room, **1.4 % in the
   courtyard** (thread 1 -3.3 %, thread 8 -5.8 %, thread 3 -0.9 %). A quick search: `--top 40 --rounds 1`.
 - **The trail** (`memory_trail`): 446 loads, 76 % of the waits, by the guide's quick way from the recorder's list. It gained nothing on
-  the console in Dragon Age II, so `configs/renut_no_trail.toml` is in the package for an A/B.
+  the console in Dragon Age II, so `configs/renut_no_trail.toml` is in the package for an A/B. **Seen in run 8 (no A/B):** when its judge
+  took it off LUAGC (its own measure: +2.0 % CPU a visit) and gave it to the main thread, the main thread went from 24.8 to 24.1 ms a frame on the
+  ledge and from 22.2 to 20.9 ms looking away, LUAGC from 21 to 14 % of a core. At the start it follows LUAGC for minutes. An A/B candidate: no trail
+  for LUAGC, or none at all.
 - **Run-ahead rules: none.** 64 candidates; one covers 0.75 % of the waits that are left, the rest 0.00 %. A helper thread for that
   would only move work to another core.
 - **Silent stores:** 12.
