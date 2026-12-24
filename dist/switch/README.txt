@@ -41,8 +41,10 @@ Nothing of this port has run on a console yet: PC and Ryujinx only. In this orde
    take longer. Then: START, choose a save, Dracula difficulty, and the opening scene leads to the throne room.
 2. The throne room's fight, two minutes. Its light shafts should be faint and grainy. A strong, smooth fan of light around the
    door is Ryujinx's fault and must not show on the console; if it does, take a screenshot.
-3. The DLC, if you put it in dlc/: pause menu, down to "Additional Content", then "Revelations". Alucard's snowy courtyard is the
-   second scene all measurements were made in.
+3. The DLC, if you put its packages in dlc/ (all four work together, as they are, not unpacked): pause menu, down to "Additional
+   Content": "Armored Dracula" (the costume) and "Revelations". Alucard's snowy courtyard is the second scene all measurements were
+   made in. The Dark Dracula costume is under Configuration, Game Options, "Skin". The Relic Rune Pack shows in the relics menu
+   after the first relic you find.
 4. Bring back the whole logs folder. Lines that count: "[renut] 10.0 s: ... fps".
 
 Two comparisons worth a session each, the same NRO and the same place, in turns A B B A:

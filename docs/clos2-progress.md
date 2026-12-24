@@ -78,3 +78,5 @@
 - 09:52 `verify8` ended: 356,802,592 calls compared, 0 differences; of 230,683,248 that stop outside their copy none stayed different. The 42 and 20 of the runs before were races.
 - 09:56 The installer page opened in a real browser for the first time: it shows its steps, and in Edge and Chrome (headless) its worker starts and `sw.js`, which streams the finished zip, registers and takes the page over. Not in the desktop app's browser pane, which blocks service workers. A whole package was only made in Node, not by clicking through the page.
 - 09:57 Everything of this session ended; the report.
+- 10:06 The user put in the untouched Revelations package and three more: Armored Dracula Costume, Dark Dracula Costume, Relic Rune Pack. Extracted again; only `DataEnglish.packed` differs from the translated copy, no new shader anywhere, the installer's place in the package is the same. The old copy kept in `dlc_old_fan_translation`.
+- 10:09 to 10:22 PC run `dlc1` with all four: both costumes worn, the rune pack switched on, Revelations from its menu to the courtyard, every text in English. No fault, 30.0 fps under the cap. Notes, section 18.

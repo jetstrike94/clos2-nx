@@ -10,7 +10,8 @@ Progress by time is in clos2-progress.md, the not-exact switches in clos2-near-e
 - The brief's `000D0000` package holds one ISO, extracted to `E:/Lords of Shadows 2/game` (tools/extract_iso.py). The title update's
   `default.xexp` lies beside `default.xex` there, and the build is made on the updated code. Every address of the disc's code is
   different, so nothing found on the disc image may be reused.
-- One downloadable content package (`dlc/38092AB4...`: Revelations and the outfits), extracted.
+- Four downloadable content packages (`dlc/`, a folder each; section 18), extracted. The first, translated copy of Revelations is kept in
+  `dlc_old_fan_translation`.
 - Data: `Data00.packed` (2.94 GB), `Data01`, `Music`, `English` and 645 Bink movies.
 - Sections: .rdata 82000600, .pdata 82160400 (35,132 functions), BINKCONS 821A4E00, .text 821B0000-82C86A34, BINK 82C86C00, RADCODE 82C99C00,
   BINKBSS 82CA0000, .data 82CA6000, .tls 82DFC600.
@@ -194,10 +195,21 @@ The page's installer therefore copies the archives and movies as they are.
 
 - The package is read in place from `dlc/` and shows up in the book's "Additional Content" page. From the pause menu: down four
   times, A, down, A, left (the question starts on "No"), A. It then starts its own title screen, with Alucard.
-- **Its texts are Russian, drawn with the game's Latin letters ("Íàæìèòå START").** That is this package, not the port: its
-  `DataEnglish.packed` holds a Russian translation under the English names (`language/english.txt`, 207,264 of 490,929 bytes are
-  Cyrillic in code page 1251, with files named after the PC version). The original English texts are still in the same package's
-  `Data00.packed`. An untouched package would show English.
+- The first copy of this package was a Russian fan translation: texts in code page 1251 drawn with the game's Latin letters
+  ("Íàæìèòå START"). Only its `DataEnglish.packed` differed from the untouched package, which the user put in on 2026-12-24
+  (08:36 by the folder's date): there the English texts come from `Data00.packed`. Every other file is the same, byte for byte, so what was measured,
+  counted and profiled with the first copy holds. The one shader the installer reads from the package lies at the same place in both.
+
+**The four packages** (all LIVE, signed, content ID right; the game opens them at the start as `root00` to `root03`):
+
+| Package | Folder inside | What it is | Where it shows | Seen on the PC (run `dlc1`) |
+|---|---|---|---|---|
+| Dark Dracula Costume (25E8D7D7..., 57 KB) | DLC1 | a key: `content.dat` holds "100" | Configuration, Game Options, "Skin: Default / Dark" (A switches it) | white hair and beard |
+| Relic Rune Pack (F59C8ED7..., 57 KB) | DLC2 | a key, the same | the relics menu (D-pad down), after the first relic drop | the game's variable `COD_2_Status` (82CEE9EC) is true, as the dark costume's `COD_1_Status` (82CEE6AC); the relics themselves: not yet, they come later in the game |
+| Armored Dracula Costume (2AEC8B31..., 5.3 MB) | DLC3 | 45 textures, no shader | Additional Content, "Armored Dracula" | title, cut scene, corridor; goes with the dark skin |
+| Revelations (38092AB4..., 827 MB) | DLC4 | Alucard's chapter | Additional Content, "Revelations" | menus and scenes in English |
+
+With the armored costume in, "Revelations" is the third line of the Additional Content page (one step further down than above).
 
 ## 19. The self-checks of the second pass (2026-12-24, PC)
 
