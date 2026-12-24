@@ -611,3 +611,41 @@ All predictions together reach 95.3 %. "Known" is what this port has recorded up
 are not in the pipeline record. So the predictor alone would not have removed the 64 waits of section 33 (all raw vertex inputs); `renut_raw_vertex_no_wait` does that.
 What it can remove is the rest of the session's 608 compiles on the console (394 ms each on average; 289 of them the prebuild waited for). The gain on the console is not measured.
 Compression (`--dksh-dict`) needs Python 3.14; this PC's `python` is 3.11.
+
+**Since the same evening it is used: section 35.**
+
+## 35. The predicted shaders in the shipped cache, compressed (2026-12-24, the user: "Yes, add them", "also, update the python for compression")
+
+`out/deko3d_shaders/deko3d_shaders.bin` is now a version 2 cache: **74,097 variants, 85 MB** (367 MB unpacked, 4.2x; the guide's 6x is another game's). All 8,999 of the
+console's own cache are in it with the same bytes, and the whole file read back equal to the uncompressed one. Made with Python 3.14.11 in `C:\Python314` (`python` stays 3.11;
+`switch_shaders.ps1` takes 3.14 by itself from now on):
+
+    python tools/deko3d_variant_predict.py --sample out/deko3d_shaders/pipeline_list.bin --table out/deko3d_shaders/shader_cache_deko3d.cpp
+        --glsl out/deko3d_shaders/glsl_opt --out out/predict/predicted_all.txt
+    C:\Python314\python.exe tools/deko3d_variant_cache.py --list out/deko3d_shaders/pipeline_list.bin --raw-inputs out/deko3d_shaders/pipeline_list.bin
+        --raw-inputs-borrow 2 --predicted out/predict/predicted_all.txt --predicted-min-score 0.01 --shipped-only --generic --generic-wide-only
+        --glsl out/deko3d_shaders/glsl_opt --runtime-log <the console's log> --merge <the console's cache> --out <a new file> --jobs 10
+    C:\Python314\python.exe tools/deko3d_dksh_dict.py <that file> out/deko3d_shaders/deko3d_shaders.dict      (then the same command with --dksh-dict, or write_cache)
+
+About 65,000 compiles, 30 minutes, 0 failed. No `--res-copies`: every record of this port is at 1x (both render heights are 720).
+
+**Two new options in deko3d_variant_cache.py:**
+- `--generic-wide-only`: no classic generic variant beside the wide one. The build asks for the wide one first and the cache has it; 13,000 variants less at score 0.12.
+- `--raw-inputs-borrow 2`: a vertex shader nobody has drawn takes the two most common raw layouts of the known ones with the same inputs: 57 of the 69
+  (shader, layout) pairs the user's session added would have been right.
+
+**Held back** (`out/predict/holdout.py`: everything from before the user's session, asked for the 566 variants the session added; raw layouts not counted): score 0.12: 18,195
+variants, 60 %; 0.01: 60,593, 77 %. A twin of every prediction with the other depth-write constant (909) doubles the set for 2 to 3 points more: left out.
+
+**In the emulator** (`out/predict/emu_test.sh`), the user's save, a place the "before" cache had never seen, the same way there:
+
+| Run | Cache | Compiles | Draws that waited |
+|---|---|---|---|
+| pred_off_emu | before the session (8,390) | 68 | 0 |
+| pred_on_emu2 | the same + predictions, score 0.12, no borrowed layouts | 48 | 0 |
+| pred_on_emu3 | the same + predictions, score 0.01, borrowed layouts | 30 | 0 |
+| pred_final_emu | the shipped file (the scene is in its recordings) | 0 | 0 |
+
+0 error lines in each; 1,915 records unpacked in 146 ms in all. One run each. pred_on_emu is void: Ryujinx started a minute later than usual and the presses came before the title.
+**Not yet on the console**: neither the gain nor the start with the bigger file (the first start walks it once and writes its index).
+The installer page still makes the old set (its variants.txt); it needs `--predicted`, `--dksh-dict` and these two options at the next release.

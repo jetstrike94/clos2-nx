@@ -18,7 +18,7 @@ sdmc:/switch/clos2-nx/game_root/    the disc's files: default.xex, Data00.packed
                                     update next to default.xex
 sdmc:/switch/clos2-nx/dlc/          optional: the DLC packages (Xbox 360 content files), read in place
 sdmc:/switch/clos2-nx/deko3d_shaders.bin, pipeline_list.bin
-                                    the prebuilt shaders (66 MB): with them the first visit to a scene does not stop to
+                                    the prebuilt shaders (85 MB): with them the first visit to a scene does not stop to
                                     compile. The program adds to both; without them it makes them itself, with stutters
 
 The program was made from the updated executable: without default.xexp it does not match the game's code.

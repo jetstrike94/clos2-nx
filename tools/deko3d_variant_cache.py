@@ -953,6 +953,12 @@ def main():
                     help="also every GLSL file's generic variant (2026-10-21, banjo_deko3d_async_variants: what a draw "
                          "uses while its own variant compiles in the background; no constant of the key's state, the "
                          "configuration's A/B ones as for the pipelines)")
+    ap.add_argument('--raw-inputs-borrow', type=int, default=0, metavar='N',
+                    help="clos2-nx (2026-12-24): with --raw-inputs, a vertex shader without a known layout takes the N most common layouts of the known "
+                         "ones with the same inputs (Lords of Shadow 2: 57 of 69 new ones right with N = 2)")
+    ap.add_argument('--generic-wide-only', action='store_true',
+                    help="clos2-nx (2026-12-24): with --generic, a pipeline's classic generic variant only where it is the wide one too: a build with "
+                         "renut_deko3d_generic_drops_wide asks for the wide one first, and this cache has it")
     ap.add_argument('--variants', action='append', default=[])
     ap.add_argument('--list', action='append', default=[], help="a Renut pipeline list (renut_pipeline_list)")
     # ssasr-nx (2026-12-02; the user: "tools that can generate all the variants a game needs based on a small subset"):
@@ -1150,6 +1156,17 @@ def main():
                 for s in sets:
                     if s not in raw.setdefault(vs, []):
                         raw[vs].append(s)
+        by_inputs = {}  # clos2-nx (2026-12-24), --raw-inputs-borrow: the inputs' locations -> {layout constants: how many shaders}
+
+        def inputs_of(vs):
+            shader = glsl_of('vs', vs)
+            return frozenset(re.findall(r'const uint g_rv(\d+) = ', shader[0])) if shader else frozenset()
+        if a.raw_inputs_borrow:
+            for vs, sets in raw.items():
+                for s in sets:
+                    counts = by_inputs.setdefault(inputs_of(vs), {})
+                    counts[tuple(sorted(s.items()))] = counts.get(tuple(sorted(s.items())), 0) + 1
+        borrowed = {}
         out, unknown = [], set()
         predicted_old, predicted_at = predicted_at, set()
         for i, (h, sp) in enumerate(pipelines):
@@ -1158,13 +1175,18 @@ def main():
             elif h[0] in raw:
                 sets = raw[h[0]]
             else:
-                sets = [{}]
-                unknown.add(h[0])
+                if h[0] not in borrowed:
+                    counts = by_inputs.get(inputs_of(h[0]), {})
+                    borrowed[h[0]] = [dict(k) for k in sorted(counts, key=lambda k: (-counts[k], k))[:a.raw_inputs_borrow]]
+                sets = borrowed[h[0]] or [{}]
+                if not borrowed[h[0]]:
+                    unknown.add(h[0])
             for s in sets:
                 if i in predicted_old:
                     predicted_at.add(len(out))
                 out.append((h, {**sp, **s}))
-        print(f'deko3d_variant_cache: --raw-inputs: layouts of {len(raw)} vertex shaders; {len(unknown)} others in these pipelines have none known')
+        print(f'deko3d_variant_cache: --raw-inputs: layouts of {len(raw)} vertex shaders; {len(unknown)} others in these pipelines have none known'
+              + (f'; {sum(1 for v in borrowed.values() if v)} took the layouts of others with the same inputs' if a.raw_inputs_borrow else ''))
         pipelines = out
     # pgr3-nx (2026-12-03): --drop, the constants of features the shipped settings now leave off taken out of every
     # pipeline (the lists were recorded with them on; the game asks for the variants without them).
@@ -1210,7 +1232,7 @@ def main():
                 # wide generic below is not: without it the prebuild compiled it, blocking, and every specialised
                 # pipeline queued behind it (one took 354 s on core 3 in a race, 3 draws a frame on the generic pipeline
                 # meanwhile).
-                gens = [{k: v for k, v in s.items() if not generic_drops(k)} for s in sspecs]
+                gens = [] if a.generic_wide_only and GENERIC_WIDE else [{k: v for k, v in s.items() if not generic_drops(k)} for s in sspecs]
                 if GENERIC_WIDE:  # port 986: the wide generic variants too
                     gens += [{k: v for k, v in s.items() if not generic_drops_wide(k)} for s in sspecs]
                 for g in gens:
