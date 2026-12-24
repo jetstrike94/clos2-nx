@@ -32,6 +32,8 @@ LOG = """# A test's log (clos2-nx): logs/ next to the NRO, with Renut's report e
 # Bring the logs folder back after a test. renut_play.toml is the same without it.
 log_level = "info"
 log_file_writer = true
+# The renderer's report, every 10 s. The game thread builds it (a hitch of about 95 ms each time), so what ships has 0.
+prototype_report_seconds = 10
 # L3 + R3 (both sticks pressed in together) shows or hides the profiler window: frame pacing, the game thread's CPU and
 # waits, Renut's render thread, the GPU, each thread's CPU. While it shows, a line a second goes to
 # logs/rex/rex_overlay.log. For stack sampling as well, put an empty file named perfil_pilas.flag next to the NRO

@@ -14,6 +14,9 @@ msaa_level = 1
 banjo_shader_misses = ""
 log_level = "off"
 log_file_writer = false
+# clos2-nx (2026-12-24): no 10 s report in what ships. The game thread builds it at its Swap (about 95 ms, a hitch every
+# 10 s) even when no log is written. The test files (renut.toml, renut_ab.toml, configs/) turn it on again.
+prototype_report_seconds = 0
 switch_software_keyboard = true
 banjo_show_profiler = false
 banjo_show_fps = false

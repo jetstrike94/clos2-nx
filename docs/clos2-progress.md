@@ -59,3 +59,7 @@
 - 08:02 Emulator run `emu6` with it and the new DKSH cache.
 - 08:12 `emu6` ended after 9 minutes: title, fights, pause menu, DLC title, courtyard; no fault; 7 shaders compiled at run time (64 in emu5), all in the first loading screen. The cache made again with them (8,362).
 - 08:15 Package of the fourth pass.
+- 08:14 Package `builds/2026-12-24_0813_first_console_package` (NRO of commit 4644dd19d2, 98.5 MB, prebuilt shaders, configs, ELF, source).
+- 08:19 The installer's program (`BANJO_RENUT_RELEASE_SHADERS`, 72.7 MB, no game shader in it: three samples of the shader package looked for, none there); `tools/renut_release_shaders.py` has to run first.
+- 08:25 `poison4` (final code, 12 minutes: throne room, fights, a death, DLC courtyard, flight, tower): no fault.
+- 08:27 Found while checking the package: the player build still made the 10 s report on the game thread (about 95 ms each) with the log off. `prototype_report_seconds = 0` is built in now, the test files set 10. Both programs and the package are made again.
