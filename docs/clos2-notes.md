@@ -223,6 +223,8 @@ bytes, as this game's original does, so the guard compares every call of the sin
 verify5 (12 minutes, 268,806,923 calls, 1,456 copies and natives): one difference, the save slots of the block copy 826A4CD4 (r30, r31,
 v64, v65 below its stack pointer, restored before the return). `ChunkFrame` in the same tool leaves those bytes for the three block
 copies that have them, compiled only where the guard compares.
+**verify6** (fourth pass, the packaged code, 14 minutes): 373,232,852 calls compared, 1,456 copies and natives reached and all still on,
+**0 differences**.
 
 ## 20. The memory predictor's rules (2026-12-24)
 
@@ -304,3 +306,21 @@ mean lost pixels in every frame. It does not:
 
 Nothing changed in the shipped settings. The line "Resolve through a view, N so far" (at 1, 2, 4, 8...) is new in `draw.cpp`: a count
 that keeps growing under the written-last rule in a later chapter would be a real case.
+
+## 24. The prebuilt shader cache (DKSH) and the emulator runs of the packaged code (2026-12-24)
+
+    python tools/deko3d_variant_cache.py --list <the emulator's pipeline_list.bin> --glsl out/deko3d_shaders/glsl_opt
+        --runtime-log <the run's renut_001.log> --merge <the run's deko3d_shaders.bin> --generic
+        --out out/deko3d_shaders/deko3d_shaders.bin --jobs 5
+
+8,362 shaders, 66 MB, 9 minutes beside a build, 0 failed. `--generic` is the form of every shader that a draw can use while its own is
+compiled: scenes nobody has visited yet start with it. `tools/package_switch.ps1` takes the cache and `pipeline_list.bin` from
+`out/deko3d_shaders/`. Of the 482 shaders the emulator had made itself before, 479 of 481 in both were the same bytes; two differ
+(not looked into: the merge keeps the emulator's).
+
+| Run | Code | Shaders compiled in the run | Scenes | Frame rate under the 30 cap |
+|---|---|---|---|---|
+| emu5 | third pass | 64, some in play | title, throne room's fights, a death, the DLC's title, opening scene, courtyard, bat flight, tower | 27-30; 20-23 for the 10 s of a load |
+| emu6 | fourth pass, the packaged code | 7, all in the first loading screen | title, fights, pause menu, the DLC's title and courtyard | 27-30; 20 once, at the load of the throne room |
+
+The frame rates are the emulator's on a PC with an i7-12650H: they say that nothing stalls, not what a console does.

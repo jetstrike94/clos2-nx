@@ -55,3 +55,7 @@
 - 07:39 `verify5` (12 minutes): 268,806,923 calls compared over 1,456 copies and natives; one difference, the save slots of the block copy 826A4CD4 (dead bytes below r1). The three block copies now leave the original's bytes where the guard compares (nothing on the console). `poison3`: 13 minutes in both scenes, no fault.
 - 07:47 The DKSH cache for the package made on the PC: 8,355 shaders (emu5's pipeline list, its run-time variants, the generic form of every shader), 66 MB, 0 failed. Before this the package had none: emu5 started with 482 and compiled 64 in play.
 - 07:48 PC build with all of it; `verify6` started; Switch build started.
+- 08:01 `verify6` (fourth pass, final code; throne room and fights, 14 minutes): 373,232,852 calls compared over 1,456 copies and natives, 0 differences. Switch build of the same code: fixed_ctx_check 0 and 0, no self loops.
+- 08:02 Emulator run `emu6` with it and the new DKSH cache.
+- 08:12 `emu6` ended after 9 minutes: title, fights, pause menu, DLC title, courtyard; no fault; 7 shaders compiled at run time (64 in emu5), all in the first loading screen. The cache made again with them (8,362).
+- 08:15 Package of the fourth pass.
