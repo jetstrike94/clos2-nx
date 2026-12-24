@@ -1305,10 +1305,13 @@ static bool AsuraLogRsqAbs() {
 // the wrong lanes for a mask like .yw). Off unless DMC_RECOMP_KILL_LANES=1 in the translator's environment: every
 // shader's text as before. On, only shaders with such a kill or DST change (their GLSL, hence their DKSH keys: the
 // variants are compiled again or come from a cache built from the new package).
+// clos2-nx (2026-12-24): on unless DMC_RECOMP_KILL_LANES=0. 464 of this game's 5,818 shaders (tools/kill_lanes_census.py: its
+// projected lights) end the light at its four edges with one KILLGT on (u, v, 1 - u, 1 - v) that writes nothing; with x alone the light
+// went on past three edges, up to the outline of its box on the screen (a straight line across floor and characters).
 static bool DmcKillAllLanes() {
     static const bool on = [] {
         const char* v = std::getenv("DMC_RECOMP_KILL_LANES");
-        return v != nullptr && v[0] == '1';
+        return v == nullptr || v[0] != '0';
     }();
     return on;
 }

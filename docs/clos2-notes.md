@@ -426,8 +426,8 @@ Both have to be proven (no draw, clear or resolve past the edge) and then compar
 
 ## 29. Targets at the size the game uses: the copies can be left out (2026-12-24)
 
-The follow-up to section 28. **On the console: 3.75 ms of GPU time a frame less, 31.35 to 35.55 fps in the frozen lesson** (below). Off by default until
-the user has decided about the right edge.
+The follow-up to section 28. **On the console: 3.75 ms of GPU time a frame less, 31.35 to 35.55 fps in the frozen lesson** (below). **On by default since
+2026-12-24, the user's decision ("Yes, turn it on")**, right edge included: in `app/clos2_switch_defaults.toml`, so in the NRO. The PC build has no hand-over and leaves it off.
 
 **Keys** (`surfaces.cpp`, read at start): `renut_surface_trim_width = "1040:1024,560:512"`, `renut_surface_trim_height = "368:360"`,
 `renut_surface_trim_save = true`. A listed D3D size gets a host target of the game's size, so whole resolves and clears count as whole and the
@@ -471,9 +471,26 @@ targets 260, 73 (the hand-over itself) and 1 (control) in turn, halves of 20 s:
 The render thread's time is the same (10.0 against 9.7 ms). Two periods in the fight after it: 31.7 against 34.3 ms and 24.9 against 28.8 ms, but there each
 half is another moment of the fight, so no measurement. No error line, the guard quiet, the save unchanged.
 
-## 30. Open: a light that ends in a straight vertical line (seen 2026-12-24)
+## 30. A light that ended in a straight vertical line: vector kills compared one component (2026-12-24)
 
-In the throne room a bright light stops at a vertical line on the screen: left of it lit, right of it dark (or the other way round), across the floor and across
-Dracula's coat (`out/console/run4/d_02.jpg`, `d_04.jpg`; in the frozen lesson at about x = 122 of 640, below the text). **Not the trim's**: run 2 (picture of 11:20), before it,
-has the same line in the same place, and in the emulator both halves of the A/B are the same there. Not looked into yet: a light's rectangle on the screen (scissor or
-clip) that is too narrow, or the game's own look. Next: a RenderDoc capture on the PC in that view, the draw of that light, its scissor and vertices.
+**Seen**: in the throne room a bright light stopped at a vertical line on the screen, across the floor and across Dracula's coat
+(`out/console/run4/d_02.jpg`; in the frozen lesson at about x = 122 of 640). On the Switch, in the emulator and on the PC; older than section 29's trim.
+
+**The draw** (RenderDoc, `out/pc_runs/light1/capture_01_frame30134.rdc`, event 1296): a projected light from a window, drawn as a box of 36 vertices over the
+G-buffer, additive. The lit pixels beside the line are outside the beam: in the light's own picture u = 1.45, where the beam is 0 to 1. The line is the outline of
+the box on the screen. Nothing had cut the light off at u = 1, and the light's pattern (slot 7, wrapping) repeated out there.
+
+**The cause**: the original shader ends the light with one instruction, `KILLGT 0 > (u, v, 1 - u, 1 - v)`, which kills a pixel if any of the four compares is true and
+writes no register. XenosRecomp took the lanes of the operands from the write mask; with an empty mask it compared x only, so three of the four edges were open. The base
+knows this (its port 343, from dmc_devil-nx) but keeps it behind the translator's environment key `DMC_RECOMP_KILL_LANES`, off. **Here it is on unless that key is 0**
+(`shader_recompiler.cpp`).
+
+**How many**: `tools/kill_lanes_census.py` reads the microcode: **464 of the 5,818 shaders** have such a kill, all KILLGT, none uses DST (the key's other half). The text of
+2,379 shaders changes (the operands are written out in full); the other 1,915 mean the same as before.
+
+**Checked**: PC, the frozen lesson with the old and the new program from one save (`out/pc_runs/light2/shots/lesson_before.png`, `lesson_after.png`): the line and the
+light beyond the beam are gone, the rest of the room is as it was. A fight through the room without a straight edge. The picture is darker where the stray light was:
+that is the original's instruction, not a choice of this port.
+
+**For the tools**: RenderDoc's constant views and its shader debugger show wrong constants here (one descriptor set object serves both stages at two offsets);
+`tools/rdc_ps_consts.py` reads them at the offset bound at the draw.

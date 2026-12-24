@@ -239,3 +239,11 @@ profiler_overlay_combo = false
 # Port 611's census (tools/acted_census.py, 2026-12-24): never acted in 27 logs of this game (menus, throne room, fights, the
 # Revelations courtyard and tower); off changes no pixel either way and saves its test at every draw.
 sasrt_gpu_skip_cull_both = false
+
+# clos2-nx (docs/clos2-notes.md section 29; on by the user's decision, 2026-12-24): the game draws 1024x720 into surfaces of 1040x720
+# (and 512x360 into 560x368); targets of the used size let the colour and depth hand-over leave the copies out. On the console 31.81 to
+# 28.06 ms of GPU time a frame, 31.35 to 35.55 fps. The picture is the same but for the last one or two columns at the right edge, which
+# SMAA no longer darkens. Empty lists switch it off.
+renut_surface_trim_width = "1040:1024,560:512"
+renut_surface_trim_height = "368:360"
+renut_surface_trim_save = true
