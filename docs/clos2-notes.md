@@ -159,7 +159,7 @@ PC build with `renut_vsync` off (`tools/play.py`, `run_pc.ps1`, `run_pc_rdc.ps1`
 - **The frame's end** (`banjo_renut_diag_draw_log_s`, frame 2518 in the throne room): motion pass, motion blur, bloom, light shafts,
   then the final composite, a full-screen draw with pixel shader **2704783DB3104059**, then the HUD (588F9351EA802D51), two overlays
   and the last copy (3CE60B3347AEC370). `banjo_renut_smaa_after_ps` names the composite, so SMAA runs before the HUD.
-  The game has no anti-aliasing of its own; SMAA is on because the base has it on.
+  The game has no anti-aliasing of its own; SMAA is on because the base has it on, and the user keeps it on (section 27).
 - **720 lines on the TV as well:** with the composite named, the base would draw gameplay at 1080 lines when docked. This port keeps
   the game's own 720 (`banjo_renut_render_height_docked = 720`) until a console test says otherwise.
 - **Command buffers:** the game records none, so `ultimate_renut_replay_inherit_same = false` and `banjo_renut_tags_check = 256`
@@ -391,4 +391,4 @@ the game's frame before this step, and their contact sheets were stretched to 64
 
 **SMAA costs 1.44 ms of GPU time a frame** (run 2, A/B target 19, the frozen picture of the blocking lesson in the throne room, 19 periods of
 10 s): on 31.79 ms and 31.38 fps, off 30.35 ms and 32.87 fps, each period the same to 0.02 ms. Control (target 1): 31.80 and 31.80 ms.
-The game itself has no anti-aliasing. On or off is the user's decision.
+The game itself has no anti-aliasing. **The user's decision (2026-12-24): it stays on**, handheld and docked.

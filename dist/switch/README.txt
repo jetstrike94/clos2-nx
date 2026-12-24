@@ -52,5 +52,5 @@ Two comparisons worth a session each, the same NRO and the same place, in turns 
   the memory helper     renut.toml against configs/renut_no_trail.toml (Dragon Age II gained nothing from it on the console)
   a profile             configs/renut_profile.toml, two minutes in the throne room: it says which functions to write by hand next
 
-A picture question to look at once: edges are smoothed with SMAA because the base has it on. The game itself has no anti-aliasing.
+Edges are smoothed with SMAA (decided 2026-12-24; the game itself has no anti-aliasing). It costs 1.44 ms of GPU time a frame.
 The in-game menu's "Handheld anti-aliasing" and "Docked anti-aliasing" rows switch it off or to FXAA.
