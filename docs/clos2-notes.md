@@ -699,7 +699,8 @@ between two pictures, `gate2.py`, `hang.py`). Album pictures are taken before th
 
 ## 38. The scene's four images without copies: strips joined for every target, tiled targets trimmed (2026-12-24, the user: "Steady 30")
 
-Built and proven in the emulator; **not yet measured on the console**. On in `app/clos2_switch_defaults.toml`, off in the code and on the PC.
+Same pixels in the emulator, and **measured on the console: 1.1 to 1.2 ms less GPU time a frame, 36.6 to 38.3 fps** at the user's save (cap off). `renut_resolve_strips_whole` is on in
+`app/clos2_switch_defaults.toml`, off in the code and on the PC. `pgr3_post_handover` brought nothing on top and is off again.
 
 **Found.** Run 10 (73 minutes on the console) copied 3.6 million pixels whole a frame, about 4.9 images of 1024x720; colour resolves were 4.78 of 32.7 ms of GPU, depth
 resolves 1.34. In a level the game draws its scene as two tiles (1024x384, 1024x336) into four colour targets and depth, and resolves and clears each in two strips. Three causes:
@@ -723,7 +724,7 @@ Keys: **`renut_resolve_strips_whole`** (all three, in-run A/B **261**; needs `re
 
 (The second scene ran below 30 fps in the emulator, so its true numbers a frame are higher, by the same factor in both columns.) The one left is most likely AEE53970 into
 AEE52F70, which blended draws follow: it needs its copy. The cover proof took one image a frame and refused none at a target that held one; it makes no difference to the
-"copied whole" counter, so its own gain is not shown yet. The one-frame report (`out/strips_frame.log`) has one whole resolve and one whole clear for each of the four targets.
+"copied whole" counter (see the console below: with the strips joined there is none left for it). The one-frame report (`out/strips_frame.log`) has one whole resolve and one whole clear for each of the four targets.
 
 **The picture.** `tools/still_compare.py --settle 3.9 --target 261` (or 433; new: the halves of one target, from the lines "[renut A/B] target N on|off from this frame"):
 
@@ -736,4 +737,26 @@ AEE52F70, which blended draws follow: it needs its copy. The cover proof took on
 
 Also looked at: the fight in the throne room, walking in the laboratory, map, pause menu. No resolve lost, no error line.
 
-**Next**: the console A/B (`out/console/strips_ab.toml`: 261, 433 and 1 as control, halves of 20 s, cap off), with the user's word.
+**On the console** (run 14, 2026-12-24 23:57 to 2026-12-25 00:11, "Yes, measure it"; handheld, cap off, SMAA on, one NRO, 505fdb50..., `out/console/strips_ab.toml`: 261, 433 and
+1 as control, halves of 20 s; the user's save, camera still; `out/refcmp/tool/ab_periods.py`):
+
+| Target | View | GPU ms on / off | fps on / off | Render thread ms on / off | GPU ms saved, each period |
+|---|---|---|---|---|---|
+| 261, strips joined | the bright gateway | **26.07 / 27.23** | **38.3 / 36.6** | 8.99 / 9.31 | 1.19, 1.17, 1.16, 1.14 |
+| 261, strips joined | the red pipe | **21.77 / 22.87** | **45.9 / 43.6** | 5.99 / 6.12 | 1.10 (the other period caught the end of the walk) |
+| 433, cover proof | the bright gateway | 26.04 / 25.98 | 38.4 / 38.4 | 8.96 / 8.86 | -0.09, -0.07, 0.00 |
+| 433, cover proof | the red pipe | 21.80 / 21.84 | 45.8 / 45.8 | 6.00 / 5.90 | 0.05, 0.02 |
+| 1, control | the bright gateway | 26.07 / 26.01 | 38.3 / 38.4 | 8.99 / 8.97 | -0.10, -0.01, 0.01, -0.13 |
+
+- Copied there: 3.09 against 0.87 million pixels a frame, 4.2 against 1.2 images of 1024x720. So an image costs about 0.39 ms, and what is left is under half a millisecond: three
+  resolves a frame that draws write over afterwards (their copy is needed) and the small ones of the blur chain.
+- **The estimate before the run, 2.5 to 4.5 ms, was too high.** It came from the 4.78 ms that run 10's profile books as colour resolves. That time holds more than the copies
+  themselves (not looked into; probably the wait for the draws before them). Do not take a copy's cost from that line again: 0.53 ms a million pixels is measured.
+- 433 has nothing to do any more: its log line counts about one image a frame in the halves with 261 off and none in those with 261 on (366 images in 10 s of 36.6 fps, none in the
+  20 s before). It costs the render thread 0.1 ms, so its key is out of the defaults; the code stays, off.
+- Pictures right in both halves, standing and moving. No error line, no resolve lost (every hand-over line says 0), no shader compiled, no draw waited. The "Resolve through a view" warnings
+  are the ones of every earlier run (19; 18 to 22 in runs 10 to 12).
+- For "steady 30" (`out/refcmp/tool/whatif2.py`: run 10's 10 s lines with this gain): 49 % of the time at 30 fps or more now. This gain alone: at most 58 %, 30.2 to 31.2 fps on average (only the
+  lines the GPU held can gain, and what the game thread would allow there is not known), and nothing in the slow stretch, where the game thread is behind in 90 of 93 lines.
+- What PGO + LTO took off the game thread elsewhere: 17 % in SASRT (29.8 to 24.6 ms), 47 % in Katamari (9.81 to 5.18 ms). Estimates for this game with 17, 30 and 47 %: at 30 fps or more 83, 89 and
+  93 % of the time; the slow stretch (24.5 fps now) 29.5, 34.5 and 39.8 fps. The table the user chose by (2026-12-24, 23:21) assumed 30 % and 2 ms of GPU: 91 % and 34.5 fps.
