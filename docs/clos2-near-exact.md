@@ -74,8 +74,8 @@ proven by a comparison of two runs.
 | `kernel_critsec_direct_futex` (Switch only) | 4 to 11 waits a second | off: under what it needs |
 | `thread_mutant_acquire_fast` | 0 to 6 mutant waits a second | off: under the 1,000 it needs |
 | `thread_event_pulse_exact` | 0 PulseEvent, 0 SignalObjectAndWait | off, nothing to act on |
-| `sasrt_gpu_skip_cull_both` | 0 pipelines cull both sides | not decided: one scene |
-| `renut_edram_stencil` | not live on the PC (deko3d only) | not decided |
+| `sasrt_gpu_skip_cull_both` | 0 pipelines cull both sides in 27 logs, the Revelations package among them | off: nothing to act on, and the picture is the same either way |
+| `renut_edram_stencil` | deko3d only: acted 0 times in the emulator's logs of both scenes | left on, as the base has it, until later chapters are logged |
 | `BLUR_NX_R1_ASSUME` | would raise the functions known to keep r1 from 27,688 to 52,165 | off: only `r1_local.py` reads that set, and its list is empty here, so it changes no code |
 | `BLUR_LOCALIZE_ABI_TRUST` | `python tools/abi_breakers.py`: 119 of 52,561 functions change a preserved register they did not save | **off**: the promise it trusts is not kept here |
 
