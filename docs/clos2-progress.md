@@ -63,3 +63,10 @@
 - 08:19 The installer's program (`BANJO_RENUT_RELEASE_SHADERS`, 72.7 MB, no game shader in it: three samples of the shader package looked for, none there); `tools/renut_release_shaders.py` has to run first.
 - 08:25 `poison4` (final code, 12 minutes: throne room, fights, a death, DLC courtyard, flight, tower): no fault.
 - 08:27 Found while checking the package: the player build still made the 10 s report on the game thread (about 95 ms each) with the log off. `prototype_report_seconds = 0` is built in now, the test files set 10. Both programs and the package are made again.
+- 08:27 Package again: `builds/2026-12-24_0827_first_console_package` (commit fcc0ff7276); the first one deleted.
+- 08:33 The check build (merged loads, late forms, stale reads) stopped: Dragon Age II's PGO build runs, never two builds at once. It goes on when that is done.
+- 08:44 The installer page's complete run with the new release program: 1,009 s, 5,817 shaders, 7,232 variants; `check_zip.py`: OK. Its shaders and the native ones: the same machine code, all 5,817.
+- 08:35 to 08:55 PC run `far1`: health held in memory, the throne room's lessons passed one after another (block and counter, dodge, quick recovery); at "feed from a stunned enemy".
+- 08:57 Emulator run `emu7_play`: this code with exactly the settings a player gets (no log, no frame cap, no reports): title, menu, throne room; no log folder content, as intended.
+- 08:58 `far1`: Void Sword and Chaos Claws got; 09:03 the throne room done for the first time, on into the castle corridor. Ended at 09:07 after 33 minutes, no fault. Save kept.
+- 09:07 `verify7`: every copy compared again, from the new save (new scenes).

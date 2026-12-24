@@ -324,3 +324,25 @@ compiled: scenes nobody has visited yet start with it. `tools/package_switch.ps1
 | emu6 | fourth pass, the packaged code | 7, all in the first loading screen | title, fights, pause menu, the DLC's title and courtyard | 27-30; 20 once, at the load of the throne room |
 
 The frame rates are the emulator's on a PC with an i7-12650H: they say that nothing stalls, not what a console does.
+
+## 25. The installer page's shaders against the native ones (2026-12-24)
+
+`test/full_node.mjs --native-glsl` in clos2-nx-installer reports "863 the same, 4954 differ". The texts differ only in how SPIRV-Cross splits
+and numbers intermediate values (the page has its own build of it). Every one of the 4,954 was compiled in both forms with the console's
+compiler (uam, generic form): **4,954 of 4,954 give the same bytes**, the other 863 have the same text. The page makes the native
+build's shaders. The package it makes was checked entry by entry (`test/check_zip.py`): 519 entries, 513 game files, the update, the program,
+5,817 shaders and 7,232 compiled variants, all right.
+
+## 26. Playing further by script: the health held, golden knights found (2026-12-24)
+
+The scripted fights always died in the throne room, so nothing after it had been seen. For PC test runs only (nothing of it is in the
+port): `out/gmem.py` reads and writes the guest memory of my own game process. Dracula's health is a big-endian float out of 200; it was
+found by comparing snapshots while the bar fell (94, 88, 88, 82, 76: 6 a hit). Its address belongs to the run (437B85C8 in `far1`): search again
+after each start. `out/fight3.py` answers the lessons (block 1.3 s, then X without a break; dodge LT and stick; A to get up), and
+`out/feed.py` walks to a golden (stunned) knight it sees in the captures and presses B at the moment the two circles meet.
+
+**What this showed (`far1`, final code, 33 minutes, no fault and no error line):** the throne room to its end for the first time: block and
+counter, dodge, quick recovery, feeding, the Void Sword (LB) and the Chaos Claws (RB) with their scenes and effects, the shield knights,
+the door scene with the siege titan, then the castle corridor after it (chasm, double jump, "Jump up to grab on"). Every picture was
+looked at on contact sheets (one every 2 seconds): no fault found in any of the new scenes. 30.0 fps under the 30 cap, 1 % low 26.8.
+The save made after the throne room is `out/saves/after_throne_room` (this PC only): a second starting point, 25 minutes further.

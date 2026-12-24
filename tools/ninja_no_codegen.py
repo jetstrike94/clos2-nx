@@ -19,6 +19,16 @@ for i, b in enumerate(blocks):
         b = b.replace(m.group(0), '  COMMAND = C:\\WINDOWS\\system32\\cmd.exe /C "exit 0"')
         blocks[i] = re.sub(r'(?m)^  (?:depfile|deps) = .*\n', '', b)
         done += 1
+# clos2-nx (2026-12-24): a second build folder (app/out/pc_check) need not translate the 5,818 shaders again (10 minutes): with
+# renut_gpu/shader_cache.cpp copied from app/out/pc (it embeds that folder's packed files by their full paths) and an empty
+# renut_gpu/shader_cache_taken.txt beside it, the rule that makes it does nothing.
+if (folder / 'renut_gpu' / 'shader_cache_taken.txt').exists():
+    for i, b in enumerate(blocks):
+        m = re.search(r'(?m)^  COMMAND = .*$', b)
+        if m and b.startswith('build renut_gpu/shader_cache.cpp '):
+            b = b.replace(m.group(0), '  COMMAND = C:\\WINDOWS\\system32\\cmd.exe /C "exit 0"')
+            blocks[i] = re.sub(r'(?m)^  (?:depfile|deps) = .*\n', '', b)
+            print('the shader table is taken as it is (shader_cache_taken.txt)')
 if done != 1:
     sys.exit(f'{done} generator rules found, 1 expected')
 (folder / 'build_nogen.ninja').write_text(''.join(blocks), encoding='utf-8', newline='\n')
