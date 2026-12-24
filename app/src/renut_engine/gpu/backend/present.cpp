@@ -407,6 +407,9 @@ void PrepareGameGammaLocked(VideoState &s) {
 REXCVAR_DEFINE_BOOL(renut_rcas, false, "Renut",
                     "Sharpen a frame shown one to one (no upscale: the render height is the display's) with AMD FidelityFX "
                     "RCAS as it is presented. Not with FSR Full (its RCAS has run). false: as before");
+REXCVAR_DEFINE_BOOL(renut_present_16_9, true, "Renut",
+                    "Show the game's frame as a 16:9 picture whatever its size in pixels, as the 360's video scaler did (this "
+                    "game's is 1024x720). false: by its size, trimmed and with bars");
 REXCVAR_DEFINE_DOUBLE(renut_rcas_stops, 1.0, "Renut",
                       "renut_rcas's attenuation in stops: 0 is the strongest, each stop halves it (1: half, 2: a quarter)")
     .range(0.0, 2.0);
@@ -425,9 +428,20 @@ ScanOutPlan PlanScanOut(VideoState &s, const PresentImage &image, uint32_t out_w
   ScanOutPlan plan;
   const uint32_t src_w = image.source_width ? image.source_width : image.width;
   const uint32_t src_h = image.source_height ? image.source_height : image.height;
-  plan.fit = FitFrame(out_w, out_h, src_w, src_h);
+  // clos2-nx (2026-12-24, renut_present_16_9): the frame's shape on the screen is not its size in pixels. This game draws and
+  // swaps 1024x720 and the 360's video scaler stretches that over the whole 16:9 screen. Fitted by its size (1.42) it was
+  // squeezed between bars with 15 % of its height cut off (the first console run). Not the diagnostic view of one texture.
+  const bool wide = REXCVAR_GET(renut_present_16_9) && !(image.gamma > 0.0f);
+  plan.fit = wide ? FitFrame(out_w, out_h, 16, 9) : FitFrame(out_w, out_h, src_w, src_h);
   const FrameFit &fit = plan.fit;
   const plume::RenderViewport &vp = fit.viewport;
+  static uint64_t shown = 0;  // the sizes last logged (one thread presents)
+  if (const uint64_t sizes = (uint64_t(src_w) << 48) | (uint64_t(src_h) << 32) | (out_w << 16) | out_h; sizes != shown) {
+    shown = sizes;
+    REXLOG_INFO("[renut] the game's {}x{} frame on a {}x{} screen: {:.0f}x{:.0f} at {:.0f},{:.0f}, {:.1f} % of its width and "
+                "{:.1f} % of its height shown (renut_present_16_9 {})", src_w, src_h, out_w, out_h, vp.width, vp.height, vp.x,
+                vp.y, fit.visible[0] * 100.0f, fit.visible[1] * 100.0f, wide);
+  }
   UtilityPush &push = plan.push;
   // The frame's share of the texture, less what the fit trims from its edges.
   const float frame_u = image.width ? float(src_w) / float(image.width) : 1.0f;
