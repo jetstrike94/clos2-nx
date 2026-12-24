@@ -368,3 +368,27 @@ counter, dodge, quick recovery, feeding, the Void Sword (LB) and the Chaos Claws
 the door scene with the siege titan, then the castle corridor after it (chasm, double jump, "Jump up to grab on"). Every picture was
 looked at on contact sheets (one every 2 seconds): no fault found in any of the new scenes. 30.0 fps under the 30 cap, 1 % low 26.8.
 The save made after the throne room is `out/saves/after_throne_room` (this PC only): a second starting point, 25 minutes further.
+
+## 27. The first console runs (2026-12-24)
+
+Handheld, 1280x720, Sphaira opened with R held on a game's tile (title 0100D0B01C4F4000): the program has cores 0 to 2, not core 3; that needs a
+forwarder of its own. Logs and pictures: `out/console/run1`, `run2`. The log can be fetched only after the game has ended, and each start
+writes the next number (renut_001, renut_002).
+
+| Scene (run 1, SMAA on, frame cap off) | Frame rate | GPU a frame | Render thread a frame |
+|---|---|---|---|
+| Title | 33 to 35 fps | 28 to 30 ms | 8 ms |
+| Opening scene | 26 to 28 fps | 35 to 38 ms | 11 to 21 ms |
+| Throne room, tutorial and the soldiers' fight | 25.4 to 29.7 fps | 34 to 39 ms | 11 to 17 ms |
+
+**The GPU is the limit** in every scene so far; the render thread and the game thread have time left. No shader was compiled in play, no
+fault, no error line. The light shafts are faint and grainy, as section 13 expected.
+
+**The frame is 1024x720.** The game draws and swaps that size, and the 360's video scaler stretched it over the 16:9 screen. The base fitted the
+frame by its size in pixels: 15 % of the height cut off, bars of 38 pixels left and right. `renut_present_16_9` (on) shows it as 16:9; run 2:
+"1280x720 at 0,0, 100.0 % of its width and 100.0 % of its height shown". The PC and Ryujinx had the fault as well: `nfsmw_captura_*` pictures are
+the game's frame before this step, and their contact sheets were stretched to 640x360 by the tool.
+
+**SMAA costs 1.44 ms of GPU time a frame** (run 2, A/B target 19, the frozen picture of the blocking lesson in the throne room, 19 periods of
+10 s): on 31.79 ms and 31.38 fps, off 30.35 ms and 32.87 fps, each period the same to 0.02 ms. Control (target 1): 31.80 and 31.80 ms.
+The game itself has no anti-aliasing. On or off is the user's decision.

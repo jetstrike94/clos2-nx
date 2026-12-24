@@ -12,7 +12,7 @@ whose README is [docs/base-README.md](docs/base-README.md). The Switch is the go
 
 > [!WARNING]
 > State of 2026-12-24: runs on the PC and in Ryujinx, from the title through the whole throne room (on the PC on into the castle corridor), and in the Revelations package up to
-> its tower. **It has not run on a console yet**, so nothing is known about its speed there. Chapters 2 and later are not tested.
+> its tower. **On a Switch** (handheld): title, opening scene and the throne room's first fights, 25 to 30 fps there, no fault; the GPU is the limit. Chapters 2 and later are not tested.
 
 ## Where things are
 

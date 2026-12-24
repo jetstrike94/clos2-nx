@@ -35,7 +35,8 @@ configs/renut_profile.toml    renut.toml with the console profile on
 
 What to test on the console
 ---------------------------
-Nothing of this port has run on a console yet: PC and Ryujinx only. In this order:
+First console runs, 2026-12-24 (handheld): title, opening scene and the throne room's first fights, no fault, 25 to 30 fps there.
+Not seen on a console yet: anything after those fights, the DLC, the TV. In this order:
 
 1. Start it with configs/renut.toml copied as clos2.toml. The title comes after about 40 s on a PC; the first start on a console may
    take longer. Then: START, choose a save, Dracula difficulty, and the opening scene leads to the throne room.
