@@ -41,3 +41,5 @@
 - 06:01 The second pass's checks ended: 526 million calls compared in both scenes, one known difference; 15 minutes of poison in both scenes, no fault.
 - 06:05 The library's natives counted out (notes section 22): exp and the two shader-constant writers added to the third pass before its copies were made: 27 of 56 in.
 - 06:07 Census of the DLC's courtyard started (`out/pc_runs/census2`); Alucard crosses to the tower as a bat swarm and climbs: new ground.
+- 06:27 Third code pass done: 372 hooks, 0 bypassed; 0 built pointers; 438 of the memory rules in, 566 promoted indirect calls, 64 silent stores. PC build started.
+- 06:31 Courtyard census written into docs/clos2-near-exact.md: every self-check 0 differences, the same verdicts as in the throne room.

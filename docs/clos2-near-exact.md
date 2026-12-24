@@ -2,7 +2,9 @@
 
 From one census run on the PC (`tools/cg13_census.ps1` with the porting prompt's keys): `out/pc_runs/census1`, 2026-12-24, 04:06 to
 04:31, 1,496 s of game time at a full 30 frames a second. Scenes: the title and menus, the throne room of the first chapter (its
-fights, the block, counter and feeding lessons, several deaths and reloads). **Nothing after the throne room is counted yet.**
+fights, the block, counter and feeding lessons, several deaths and reloads). A second run, `out/pc_runs/census2` (06:07 to 06:31, the
+second code pass's program), counted the Revelations package: its title, its opening scene, the snowy courtyard, the bat swarm and 20
+minutes of climbing on the tower. **Nothing of chapters 2 and later is counted yet.**
 Switches: docs/off-by-default.md and the porting prompt's step 7. "Cleared" means the census allows it; "on" means built or set so.
 
 ## Checks that must be 0
@@ -16,6 +18,10 @@ Switches: docs/off-by-default.md and the porting prompt's step 7. "Cleared" mean
 | Flush-mode checks proven redundant | 5,146,207,912 | 0 had to switch |
 | Loads folded to read-only constants | 1,884,472,351 | 0 |
 | Critical section owners from the PCR | 28,518,682 | 0 |
+
+The Revelations run (`census2`): r1 mirror 1,282,804,479, stack forwards 535,212,824, call reload forwards 10,706,301, flush-mode
+checks 4,288,958,070, folded constants 1,300,733,621, promoted indirect calls 277,826,986, critical section owners 29,289,051, delta
+layout guard 4,096 marked groups with 543 changed: **0 differences in every one**.
 
 The same checks in a second run (`prof1`, the profile run in the same room, about 30 minutes): r1 mirror 4.87 billion calls, stack
 forwards 274.6 million, call reload forwards 3.4 million at the time they were read: 0 differences.
@@ -34,13 +40,25 @@ was the port's own check at the start:
 | sub_8227C080 | 43,784 | sine and cosine of angles into a rotation |
 | sub_82535758 | 347 | a step of the physics |
 
-The three were read in the code. None divides by the flushed value, takes a root of it or compares it, and what they store goes
+In the Revelations run (143 windows, 141 with denormals, at most 2,361 regions a second; the sites are counted by the innermost
+function, because the second code pass has these functions inside their callers):
+
+| Site | Regions | What it does with the value |
+|---|---|---|
+| sub_8223A130 | 265,781 (89.8 %) | the matrix product again |
+| sub_82753520 | 8,822 (3.0 %) | the sound mixer: samples that small are far below hearing |
+| sub_8227C080 | 6,430 (2.2 %) | the sine and cosine rotation again |
+| sub_82850660 | 1,550 (0.5 %) | adds up the weights of a grid (a blur's kernel): a weight that small adds nothing |
+| six physics functions (82743BD8, 82536258, 82742460, 82776250, 82776410, 82741DC8) | 880 in 24 minutes | not read one by one |
+| the port's own check at the start | 12,472 (4.2 %) | on purpose |
+
+The throne room's three were read in the code. None divides by the flushed value, takes a root of it or compares it, and what they store goes
 into vector multiplies, which flush denormals on the Xbox as well. **Verdict: keep the one flush mode.** Read from the code, not
 proven by a comparison of two runs.
 
 ## The switches
 
-| Switch | Census (whole run) | Verdict |
+| Switch | Census (the throne room's run; the Revelations run below) | Verdict |
 |---|---|---|
 | near-exact #1, signalling NaNs at float copy stores | 0 | cleared, not built |
 | #2, NaNs into float-to-integer conversions | 0 | cleared, not built |
@@ -61,7 +79,12 @@ proven by a comparison of two runs.
 | `BLUR_NX_R1_ASSUME` | would raise the functions known to keep r1 from 27,688 to 52,165 | off: only `r1_local.py` reads that set, and its list is empty here, so it changes no code |
 | `BLUR_LOCALIZE_ABI_TRUST` | `python tools/abi_breakers.py`: 119 of 52,561 functions change a preserved register they did not save | **off**: the promise it trusts is not kept here |
 
-The cleared ones (#1, #2, #5, #17, #41) are cleared by one room. They stay unbuilt until later scenes are counted as well: a NaN that
+**The Revelations run says the same:** #1, #2, #17 and #41 0 again; #42 10,602 of 301,218,088; relaxed floats 0 inputs that are not
+singles in 4,724,093,898; denormals through float copies 45,498; 200 words written by compare-and-swaps, 171 of them by one thread;
+FPSCR written 642 times, always to nearest; 3,198 handle lookups a second with 3 finding the lock taken, 6 critical-section waits
+and 5 mutant waits a second; no PulseEvent; no pipeline that culls both sides.
+
+The cleared ones (#1, #2, #5, #17, #41) are cleared by two scenes. They stay unbuilt until later scenes are counted as well: a NaN that
 turns up in chapter 5 would be changed without anyone noticing. `BLUR_NX_ONLY` / `BLUR_NX_SKIP` build them one by one.
 
 ## The log lines of steps 7 l and m
@@ -82,6 +105,6 @@ turns up in chapter 5 would be changed without anyone noticing. `BLUR_NX_ONLY` /
 | Check | State |
 |---|---|
 | Merged vector loads, late forms, elided stack stores (d) | need a check build (app/out/pc_check) |
-| The poison race (i) | needs the PC build of the second code pass |
+| The poison race (i) | done on the second code pass: 15 minutes in both scenes, no fault (notes section 19) |
 | Loose loop barriers, NaN signs (e, f: `SSASR_NON_EXACT`) | need a Switch build of their own |
-| Every scene after the throne room | not counted |
+| Chapters 2 and later | not counted |
