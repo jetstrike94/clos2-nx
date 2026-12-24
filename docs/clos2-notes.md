@@ -681,3 +681,18 @@ Package `2026-12-24_2028_lights_and_freezes_fixed` on the card, 22:15 to 22:21, 
 5. False leads: `banjo_gpu_no_texture_signs` belongs to the older renderer; Renut's `sasrt_renut_texture_signs` is on. The emulated GPU draws no 3D scene here, so it is no reference.
 
 Not done: a setting of the port's own that lightens the shadows only. It changes the picture: the user's decision, and before PGO's training run.
+
+## 37. The user's own screenshots against the recording (2026-12-24, 23:03 to 23:10)
+
+Four album screenshots (`out/console/run13/album`) against the walkthrough QuzL6AP1GcA. Scripts: `out/refcmp/tool` (`curve.py` matches blocks and gives the brightness curve
+between two pictures, `gate2.py`, `hang.py`). Album pictures are taken before the display: the panel's calibration (the user asked) is not in them.
+
+- **The bright gateway, frame 3093 against 23:10:03** (nearly the same camera): the same. Level 0-1: 31 % of the original, 32 % of the Switch; below 8: 49 % and 50 %. Medians original / Switch:
+  hair 0/0, far wall 0/0, wall at the lamp 9/9, lit crate 20/27, right floor 3/11, cloak 31/25. The original's mid-tones are slightly brighter (75th to 95th percentile 29 62 123 against 26 53 105),
+  which would fit the display curve the port leaves out (section 32); not tested. `out/report/frame_3093_original_and_switch.png`.
+- **Hanging from the beam, frame 3049 against 23:03:56 and 23:04:46: OPEN.** The original is lighter than the first shot: wall below the stairs 18 against 5, steel beam 11 to 12 against 6, cloak 38 against 14;
+  the second shot has 23, 17 to 18, 19. The cameras point in different directions (the Switch's view holds the bright windows). A guess, not tested: the game's exposure follows what is in view.
+  The test would be the PC version at the recording's angle; begun (run hang1, not past the guards), then left on the user's word ("Leave it").
+- **Between the two beam shots** the brightness changed along the same curve as the PC's Gamma from middle to maximum (3-6 to 16, 16-24 to 33, 36-52 to 62 in both), so Gamma was probably raised
+  for the second one.
+- **The Gamma value in the save**: `data.dat`, the field `RT_CopyRamp` (little-endian float, one byte after the name), 0 = middle; the user's was 0.0999 and is 0.0499 since about 23:04. `TimePlaying` beside it.
