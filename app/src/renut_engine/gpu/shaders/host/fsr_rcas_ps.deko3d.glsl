@@ -35,19 +35,21 @@ void main()
     vec3 e = ee.rgb;
     float mnG = min(min(b.g, d.g), min(f.g, h.g));
     float mxG = max(max(b.g, d.g), max(f.g, h.g));
+    // da2-nx (2026-12-24): one way out, no early return. Ryujinx lost the green of the pixels that left by the return (a purple picture in the
+    // flat parts); uam's code for it was right.
     if (max(mxG, e.g) - min(mnG, e.g) < g_Push.param1) {
         out_var_SV_Target0 = ee;
-        return;
+    } else {
+        vec3 mn4 = vec3(min(min(b.r, d.r), min(f.r, h.r)), mnG, min(min(b.b, d.b), min(f.b, h.b)));
+        vec3 mx4 = vec3(max(max(b.r, d.r), max(f.r, h.r)), mxG, max(max(b.b, d.b), max(f.b, h.b)));
+        // AMD's limiters (high precision reciprocals), lobe and resolve (the medium precision reciprocal).
+        vec3 hitMin = min(mn4, e) * (1.0 / (4.0 * mx4));
+        vec3 hitMax = (1.0 - max(mx4, e)) * (1.0 / (4.0 * mn4 - 4.0));
+        vec3 lobe3 = max(-hitMin, hitMax);
+        float lobe = max(-0.1875, min(max(max(lobe3.r, lobe3.g), lobe3.b), 0.0)) * g_Push.param0;  // FSR_RCAS_LIMIT
+        float l4 = 4.0 * lobe + 1.0;
+        float rcpL = uintBitsToFloat(0x7ef19fffu - floatBitsToUint(l4));  // AMD's APrxMedRcpF1
+        rcpL = rcpL * (-rcpL * l4 + 2.0);
+        out_var_SV_Target0 = vec4((lobe * (b + d + h + f) + e) * rcpL, ee.a);
     }
-    vec3 mn4 = vec3(min(min(b.r, d.r), min(f.r, h.r)), mnG, min(min(b.b, d.b), min(f.b, h.b)));
-    vec3 mx4 = vec3(max(max(b.r, d.r), max(f.r, h.r)), mxG, max(max(b.b, d.b), max(f.b, h.b)));
-    // AMD's limiters (high precision reciprocals), lobe and resolve (the medium precision reciprocal).
-    vec3 hitMin = min(mn4, e) * (1.0 / (4.0 * mx4));
-    vec3 hitMax = (1.0 - max(mx4, e)) * (1.0 / (4.0 * mn4 - 4.0));
-    vec3 lobe3 = max(-hitMin, hitMax);
-    float lobe = max(-0.1875, min(max(max(lobe3.r, lobe3.g), lobe3.b), 0.0)) * g_Push.param0;  // FSR_RCAS_LIMIT
-    float l4 = 4.0 * lobe + 1.0;
-    float rcpL = uintBitsToFloat(0x7ef19fffu - floatBitsToUint(l4));  // AMD's APrxMedRcpF1
-    rcpL = rcpL * (-rcpL * l4 + 2.0);
-    out_var_SV_Target0 = vec4((lobe * (b + d + h + f) + e) * rcpL, ee.a);
 }

@@ -407,6 +407,9 @@ namespace plume {
         boundIndexFormat = DkIdxFormat_Uint16;
         boundRestart = 1;  // sasrt-nx (2026-10-30)
         boundTexCount[0] = boundTexCount[1] = boundTexCount[2] = 0;
+        // da2-nx (2026-12-24): and Deko3DBindFragmentTextures' ids, left from this list's last use two frames ago: a texture among them may
+        // have been freed since (targets made again at another resolution), and the list's first barrier marked it (markBoundSampled).
+        extraFragTexCount = 0;
         texPipeline = nullptr;  // banjo-nx (2026-10-27)
         texLinesWritten = ~0u;
         sharedBase = 0;

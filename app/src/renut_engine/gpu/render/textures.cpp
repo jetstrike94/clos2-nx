@@ -2983,6 +2983,12 @@ void RecheckUnlockedTexturesLocked() {
     g_recheck.clear();
     return;
   }
+  // da2-nx (2026-12-24): this comes before the draw opens a command list, and the frame's last list may have been submitted already: an
+  // upload without one read address 0 (a crash at the title's menu with the 3D at 612 lines). The textures stay marked for the next frame.
+  if (!Video::EnsureCommandListLocked()) {
+    g_recheck.clear();
+    return;
+  }
   std::vector<u32> list;
   list.swap(g_recheck);
   static uint64_t looked = 0, uploaded = 0, tiled = 0, other = 0;

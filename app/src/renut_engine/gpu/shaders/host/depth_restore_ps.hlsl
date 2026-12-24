@@ -20,7 +20,10 @@
 int SwapHalfTile(int host_x)
 {
     const float scale = max(g_Push.scale.x, 1e-3);
-    const int guest = int(floor(float(host_x) / scale));
+    // da2-nx (2026-12-24): of the pixel's centre. The left edge of a half lies on a whole guest pixel, and a scale such as 0.85 (612 lines) is
+    // not exact in a float: the console divides through the reciprocal and got 39.999996 for 40, so every 40th column took the depth of the
+    // half before it, 80 pixels away (upright lines where smoke meets a wall). At scale 1 it is the same column.
+    const int guest = int(floor((float(host_x) + 0.5) / scale));
     const int swapped = (guest % 80) < 40 ? guest + 40 : guest - 40;
     return host_x + int(round(float(swapped - guest) * scale));
 }
