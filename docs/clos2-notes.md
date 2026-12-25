@@ -890,8 +890,10 @@ Its speed is not known: emulator runs say nothing about it.
 
 **What comes next, each step with the user's word:**
 
-1. Fetch the NRO that is on the card (md5 505fdb50182c1fd1b9ac09e10bc2d087, commit 18268f8): it is nowhere on the PC any more.
-2. The recording build on the card, the user's session of 10 to 20 minutes with the slow stretch and fights, `pgo/banjo_pgo_1.stream` back to the PC.
+1. Done 08:18: the NRO that was on the card (md5 505fdb50182c1fd1b9ac09e10bc2d087, commit 18268f8) is `out/console/run15/clos2-nx_18268f8.nro` now. It was nowhere else on the PC.
+2. The recording build is on the card since 08:22 (the user: "Yes, copy it"; read back, the same md5; saves and `clos2.toml` untouched and backed up in `out/console/run15`; no `pgo` folder was there). Not started on the
+   console by me. The user's session of 10 to 20 minutes comes now, then `pgo/banjo_pgo_1.stream` back to the PC. The slow stretch of 24 December (18:46 to 19:02) was the first walk through the city after the
+   awakening scene (films 0_08_01_Awa_FS01 and FS02 at 18:44); the user's save is past it.
 3. The training for the final build: that stream, with the emulator's two added (`--all`; the same objects made all three, the emulator's cover the throne room and Revelations). `out/pgo_round2/tree.sha256` has the sums of
    the 28,334 source and generated files of the recording build: they must be the same then (`sha256sum -c --quiet`). `pgo-inplace` must hold no `.gcda` before the merge (round 2's are in `out/pgo_round2/gcda`).
 4. The final build, its two checks, its emulator twin, then the comparison on the console against the version of step 1.
