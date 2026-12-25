@@ -6,11 +6,18 @@ A static recompilation of the Xbox 360 game (title 4B4E084D, title update 0.0.1.
 the Switch and on Vulkan on the PC. Made from [renut_nx_ultimate_base](https://github.com/ChanseyIsTheBest/renut_nx_ultimate_base),
 whose README is [docs/base-README.md](docs/base-README.md). The Switch is the goal; the PC build is the step before it and the test bench.
 
-Use the [clos2-nx-installer](https://jetstrike94.github.io/clos2-nx-installer/) to build the game files from your own disc.
-
 > [!IMPORTANT]
 > This repository holds no game files and no code generated from the game. You need your own copy of the game (the disc's files and the
 > title update 0.0.1.4; the Revelations package is optional).
+
+## Install
+
+**1. Make the package** with the web installer, [clos2-nx-installer](https://jetstrike94.github.io/clos2-nx-installer/). It
+runs in your browser and uploads nothing: give it your Xbox 360 disc of the game. It makes the shaders and packs the
+game. The package goes to `switch/clos2-nx/` on the SD card (about 5.5 GB); start the game from a forwarder made in Sphaira,
+with a 39-bit address space and 4-core mode.
+
+`clos2-nx.nro` and the package hold the game: they are for your own Switch. Do not share them.
 
 ## Performance
 
