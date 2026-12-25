@@ -919,4 +919,23 @@ A trap: without `--banjo_hot_bulk_lines=true` a verify run's log gives one total
 **The streaks in the light beam** of the hall at the newest save (the fan above the blue Void Sword light): rough and yellowish, along the beam, strong when the camera stands in it. They are the game's own. The emulator
 (`out/final_pics/two.png`), the PC (`captura_238_0510s.png`, `captura_252_0540s.png` there) and the recording of the original (QuzL6AP1GcA at 4911, 4922 and 4925 seconds) all have them. Nothing to change.
 
-**What comes next, with the user's word:** the final build on the card, compared with the version before (`out/console/run15/clos2-nx_18268f8.nro`) at the same place of the same save, in the order old, new, new, old.
+**On the console: 28.4 to 35.9 fps** (run 16, 2026-12-25, 11:56 to 12:21, the user: "Copy and test"; handheld, charging, cap off, the user's newest save, order new, old, old, new). Old = commit 18268f8 (505fdb50...), new = the final
+build (c2a75051...); settings, shaders and save the same. The save's first picture with nothing pressed, 7 or 8 lines of 10 s a run (`out/console/run16/ab16.py`):
+
+| Run | fps | Frame ms | 99th percentile ms | Slowest 1 % fps | Render thread ms | GPU ms | Draws |
+|---|---|---|---|---|---|---|---|
+| new 1 | **35.95** | 27.82 | 32.4 | 29.5 | 7.90 | 23.13 | 745 |
+| old 1 | **28.70** | 34.85 | 41.2 | 23.8 | 11.50 | 22.99 | 741 |
+| old 2 | **28.17** | 35.50 | 41.3 | 23.4 | 11.42 | 22.91 | 740 |
+| new 2 | **35.85** | 27.89 | 32.5 | 29.7 | 7.72 | 23.06 | 745 |
+
+- fps +26 %, the frame 35.2 to 27.9 ms (-21 %; the game thread holds it in all four runs), render thread -32 %, GPU the same.
+- That is everything since 18268f8 together: the last machine copies, the optimiser tools' corrections and PGO + LTO. How much each brings was not measured. It lies at the low end of the range told before (17 to 47 %).
+- Two more views with the camera turned (not quite the same angle in both, the stick's time is not exact): 29.8 to 36.4 and 31.4 to 36.6 fps.
+- Moving and attacking beside the crates, new version only, one line of 10 s with six screenshots in it: 29.6 fps, 941 draws, GPU 25.9 ms. So a fight costs more than standing; the old version was not measured there.
+- An estimate for the session of 24 December (run 10) if the gain is the same everywhere: 30 fps or more in about 87 % of the time, the slow stretch from 24.5 to about 31 fps on average with a quarter of it still below 30.
+- Right pictures standing and moving, no error line in the four logs (`out/console/run16/{new1,old1,old2,new2}.log`), no crash report.
+
+The final build stays on the card (read back twice, the same md5). The recording's counts (`pgo/banjo_pgo_1.stream`, 10 MB) lie there unused.
+
+**What comes next, with the user's word:** `frame_cap` = 30 in the user's own `clos2.toml` (it says Off), for the "Steady 30" they chose; then their normal play, whose log shows where it still falls below 30.

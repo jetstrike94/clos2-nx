@@ -159,4 +159,4 @@
 - 10:02 to 10:55 The final build: `app/out/switch-pgo-final/renut.nro`, 114,384,106 bytes, md5 c2a750519c4687d83d11d13d552ba3e6. Sources the same as the recording build's (28,334 files), `pgo_profile_check` and `fixed_ctx_check` clean.
 - 11:06 to 11:22 Its emulator twin: final1a (the newest save: fights, menus, map, the port's menu) and final1b (throne room, Revelations): right pictures, no fault. Package `builds/2026-12-25_final_pgo_lto`.
 - 11:22 to 11:45 PC, the newest save: two alarms of the everyday guard, both a race in the game's memory statistics (verify15b: 9.5 million calls of the two functions compared, 0 differences). The streaks in the hall's light beam are in the original too.
-- Not done: the final build on the console. Its speed there is not known. The recording build is still on the card.
+- 11:49 to 12:24 "Copy and test": **console run 16** (`out/console/run16`). Saves and settings backed up, the final build copied and read back, four runs at the newest save (new, old, old, new): 35.95, 28.70, 28.17, 35.85 fps. The final build is on the card, saves and settings unchanged.
