@@ -649,7 +649,7 @@ variants, 60 %; 0.01: 60,593, 77 %. A twin of every prediction with the other de
 
 0 error lines in each; 1,915 records unpacked in 146 ms in all. One run each. pred_on_emu is void: Ryujinx started a minute later than usual and the presses came before the title.
 **On the console** since the same evening (section 36): the first walk took 1.56 s, nothing was compiled in play; the user's 57 minutes of 25 December waited for no shader either (section 40).
-The installer page still makes the old set (its variants.txt); it needs `--predicted`, `--dksh-dict` and these two options at the next release.
+The installer page makes this set too since its release 0.2.0 (section 43).
 
 ## 36. On the console: lights, freezes, speed; and the dark areas a second time (run 12, 2026-12-24)
 
@@ -993,13 +993,13 @@ build from the sources has the new defaults by itself. The user's card needs not
 and A, B, X, Y by letter, and the game runs at 30.0 fps. L+R+PLUS cannot be pressed by the emulator's test pad (`window_switch.cpp` knows only the old six there); the player uses it on the console since 2026-12-24.
 **A trap**: a test script that puts keys in front of `[input_p1]` must look for the whole line, not for the characters (a comment had them too, and the whole file was then not valid and not read).
 
-**For the next release**: the installer's `release/clos2-nx.nro` is still the one of 2026-12-24.
+**For the installer page this file is not the one**: it has the translated game shaders inside. The page needs the same program linked without them (section 43).
 
 ## 42. What is still open, and what is not needed (2026-12-25, the user: "check the still to do list, is it relevant or not required now")
 
 Every list written so far was gone through: "Still to do for a steady 30" (told to the user on 24 December), the morning report's "What is next" and "Your decisions", `clos2-near-exact.md`, and the "not yet" lines of these notes.
 
-**Done, off the list:** the scene's copies measured on the console (section 38); PGO + LTO (40); the 30 fps cap, set by the user and the default; the user's settings as the installer's defaults (41); lights through walls on the
+**Done, off the list:** the fixes of 25 December handed to the base (items 26 to 32 of the handoff); the scene's copies measured on the console (section 38); PGO + LTO (40); the 30 fps cap, set by the user and the default; the user's settings as the installer's defaults (41); lights through walls on the
 Switch (31, 36); the freezes for shaders (33, 35, 36); the dark areas and the smoke, both as in the original (32, 36, 37, 41); untouched DLC files (18); the poison race on the final code; a forwarder on the Home menu (the user's).
 
 **Still needed:**
@@ -1010,8 +1010,7 @@ Switch (31, 36); the freezes for shaders (33, 35, 36); the dark areas and the sm
 | 30 fps in normal play | The opening holds it (below). Not known yet for the city, where the slow stretch of 24 December was | The log of the user's next sessions |
 | TV mode on the console | Only tried in the emulator (section 39). It draws 720 lines there too | The dock, about ten minutes, the user's word |
 | The rest of Revelations on the console | Only its start ran there; its tower and the bat cloud ran on the PC and in the emulator | The user's play or a run with their word |
-| The fixes of 25 December for the ultimate base | The handoff ends at item 25 (00:19). Missing: Brightness without the game's ramp, two textures for scaled and unscaled resolves, even frames at a 30 fps cap, the optimiser tools' misreadings (section 40) | Patches and notes in the handoff folder |
-| The installer for a release | `release/` holds the program of 24 December | Only when the user wants a release |
+| Publishing the installer | `release/` holds the final version since 25 December (0.2.0, section 43). Before it goes out: a run of that program on the console, the check for personal details, `test/check_release.py` with `release/` committed | Only when the user wants a release |
 
 **Not needed now:**
 
@@ -1036,3 +1035,46 @@ looked at. No shader compiled. The three error lines of the log (`xeXamUserReadP
 
 **The saves on the card** (2026-12-25, 14:40, "Put it back"): the user's old save is in place again, all four files the same as the copy on the PC (`out/console/run17/save_user_1252`). The new game's save lies beside it as
 `save_newgame_2026-12-25` (copy: `out/console/run18/save_new_game`).
+
+## 43. The final version in the installer: release 0.2.0 (2026-12-25, the user: "Yes, put it in")
+
+**The program** is the final build (section 40) linked again without the translated game shaders: `app/out/switch-pgo-final` with `-DBANJO_RENUT_RELEASE_SHADERS=ON` (`out/build_fin_release.ps1`; `tools/renut_release_shaders.py` first, for
+the shader table without SPIR-V). 87,223,530 bytes, md5 501770392234a30995821ce089fa8215, kept in `out/release_1225` with its ELF; the final build's own files are kept in `out/final_keep`.
+
+- The same sources: `sha256sum -c out/pgo_round2/tree.sha256`, 28,334 files, only `app/clos2_switch.toml` (the player's defaults) differs. The same profile, no mismatch line; CMake's settings differ only in the shader option and its two paths.
+- No game shader in it: 0 of 600 samples of the shader packages and 0 of 30 original containers are found, while the final build has all 600. No user path, name or home address in it.
+- It is a link of its own, so its code need not lie at the same addresses as in the build measured in section 40. It has not run on the console.
+- `app/out/switch-pgo-final` is now configured without the shaders. For a normal build there: `out/build_fin.ps1` with `-DBANJO_RENUT_RELEASE_SHADERS=OFF` added.
+
+**The shaders**: `variants.txt` has 70,473 variants (7,235 before): the console's list of run 11 and the list of the chapter runs of 25 December, the log of run 15, and the predictions from score 0.01 on, with the options of section 35.
+Of the 93 variants those chapter runs met beyond the emulator's old file, the file on the user's card had 78; the new list has the other 15 from the recording. One level only (`--coverage 77:0.01`): the page adds its further levels to the
+first, so a smaller choice would have to be the default. The number is the held-back measurement of section 35, not a promise.
+
+**No dictionary in the release.** The native shader files are compressed against two zstd dictionaries trained on the game's shaders. Such a dictionary holds pieces of them (51 of 60 samples of ours were found in the compiled shaders), so it is
+game data and must not be handed out. The page now makes both from the player's own shaders (`--own-dicts 1024:512`, manifest `own_dicts`, `lib/zstd.js` `joinDict`): some of them, evenly spread, one after the other, taken by zstd as plain content. The
+NRO reads them as they are (`ZSTD_createDDict`; up to 4 MB). Measured on samples:
+
+| | Trained, 128 KB | From the player's shaders |
+|---|---|---|
+| Compiled variants (2,500) | 4.27 times | 3.92 at 128 KB, 4.30 at 256 KB, **4.79 at 512 KB**; without any 2.40 |
+| Shader texts (700) | the native package: 157 MB to 13.8 MB | 9.7 at 128 KB, 10.0 at 256, 10.6 at 512, **10.9 at 1 MB**, 11.3 at 2 MB |
+
+The texts matter beyond the size: without a dictionary the page wrote 166 MB of plain texts, and the program then reads each from the card when its shader is made. With one it holds them in memory, as the version on the user's card does.
+
+**A trap for the tools here:** `deko3d_variant_cache.py`'s `zstd_dict` takes trained dictionaries only. To read a file made by the page, give `ZstdDict` `is_raw=True` (`out/release_1225/compare.py`). Not changed in `tools/` so that the tree stays the one of the
+PGO training.
+
+**The page's keys are not the native ones.** A variant's key is the hash of its text, and the page spells most texts otherwise (section 25): only 17,528 of the first package's 70,474 keys are in the file of the user's card. By content 70,450 of them are byte for
+byte programs of that file. So `deko3d_glsl.bin` and `deko3d_shaders.bin` of one package belong together: never mix them with those of a full package.
+
+**Checked** (2026-12-25, 15:55 to 16:46):
+
+| What | Result |
+|---|---|
+| The page in Chrome (hidden), the user's disc image, update and DLC folder | 803 s, 4.97 GB, 5,818 shaders, 70,474 variants, none failed; every mix-up of the fields still answered rightly |
+| The same in Node without the DLC, now the manifest's reference | 702 s, 5,817 shaders, 70,461 variants |
+| `check_zip.py` on both | 522 and 518 entries, CRCs, program, update, 512 disc files: OK |
+| `out/release_1225/compare.py` on both | every text and variant unpacks; each text's own compiled form is in the shader file; 70,450 of 70,474 variants are byte for byte programs of the user's card's file, 7 more were compiled by the emulator, 17 are new |
+| The package's shader files, list and program (its emulator twin, `app/out/switch-release-emu`) in the emulator (`out/release_1225/emu_test.sh`) | first start without a settings file: writes the player's defaults; then the user's save, walking and attacking: right pictures, 0 error lines, 14 MB of texts in memory, 9 variants made in the first start and none after it |
+
+With the DLC the page says "not the reference build's", because Revelations brings a shader of its own; the reference is the build without it.
