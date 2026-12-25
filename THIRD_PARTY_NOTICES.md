@@ -4,6 +4,10 @@ This port is built on the work of other projects. Their licenses apply to their 
 derived from it. New code written for this port is copyright (c) 2026 ChanseyIsTheBest and is under the license of the
 folder it is in (see below).
 
+clos2-nx: the folders `natives/` and `shaders/` named below are the ultimate base's and are not in this repository; the natives this game uses are in
+`app/src/cpu/hot`. The third-party libraries are here without their test suites, documentation, examples and the modules no build of this port
+compiles (FFmpeg, SPIRV-Tools, libmspack); every library's licence stays beside it.
+
 ## Projects this port is derived from
 
 | Project | Used for | License |

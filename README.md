@@ -29,6 +29,11 @@ This game's own tools are `tools/clos2_*.py`; its settings are `app/clos2_switch
 `app/clos2_switch.toml` (the player's). The web installer is a repository of its own, clos2-nx-installer. `pgo-inplace/` is the profile the current
 builds were trained with: counts of which code ran, no game code or data.
 
+Not in the repository, and needed to build it: the game's files, the code and shaders made from them (`app/generated`, `app/shaders`, see
+[docs/building.md](docs/building.md)), and for the PC build Microsoft's DirectX Shader Compiler in
+`app/thirdparty/reblue-XenosRecomp/thirdparty/dxc-bin` (its [NOTICE.md](app/thirdparty/reblue-XenosRecomp/thirdparty/dxc-bin/NOTICE.md) names the files). The third-party libraries
+are without their tests, documentation and unused modules; the ultimate base has them whole.
+
 ## Credits
 
 - **reNut and [masterspike52](https://github.com/masterspike52/reNut)**: the renderer, reused with its author's permission.
