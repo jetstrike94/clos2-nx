@@ -10,11 +10,6 @@ whose README is [docs/base-README.md](docs/base-README.md). The Switch is the go
 > This repository holds no game files and no code generated from the game. You need your own copy of the game (the disc's files and the
 > title update 0.0.1.4; the Revelations package is optional).
 
-> [!WARNING]
-> State of 2026-12-25: **on a Switch** (handheld) played from the title to the Sciences District, about step 44 of the 276 in the game's own mission list, with both costumes and the start of Revelations. One start in dozens hung black and took the console down; fixed the same day (notes, sections 44 to 46). The PGO + LTO build
-> does 35.9 fps at the newest save without a cap (28.4 before); 30 fps is the default cap. Everything after that point, the rest of Revelations and the TV mode are not tested on a Switch. What is still open:
-> [docs/clos2-notes.md](docs/clos2-notes.md), section 42.
-
 ## Where things are
 
 | Page | What it is |
