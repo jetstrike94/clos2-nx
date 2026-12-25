@@ -894,14 +894,29 @@ functions; no mismatch line in the build's log; crt0 reaches `__libnx_exception_
 scenes right, no fault, the port's menu opens and writes `clos2.toml`. Code the training never entered is compiled as in a plain build (`-fprofile-partial-training`), so later chapters lose nothing.
 Its speed is not known: emulator runs say nothing about it.
 
-**What comes next, each step with the user's word:**
+**The player's session** (console run 15, "Yes, copy it", 2026-12-25 08:28 to 09:49, 57 minutes with the game running, the console asleep twice): the recording build, from the save at the bright gateway on to the
+Sciences District ("I must investigate Bioquimek Corporation"), handheld, cap off. Mean 30.6 fps with the counters running, no draw waited for a shader compile (64 did in run 10), no error line. Files in
+`out/console/run15`: `pgo/banjo_pgo_1.stream` (9,939,453 bytes, fetched twice, the same md5), both halves of the log, the saves before and after, the NRO that was on the card before
+(`clos2-nx_18268f8.nro`, md5 505fdb50182c1fd1b9ac09e10bc2d087; there is no other copy).
 
-1. Done 08:18: the NRO that was on the card (md5 505fdb50182c1fd1b9ac09e10bc2d087, commit 18268f8) is `out/console/run15/clos2-nx_18268f8.nro` now. It was nowhere else on the PC.
-2. The recording build is on the card since 08:22 (the user: "Yes, copy it"; read back, the same md5; saves and `clos2.toml` untouched and backed up in `out/console/run15`; no `pgo` folder was there). Not started on the
-   console by me. The user's session of 10 to 20 minutes comes now, then `pgo/banjo_pgo_1.stream` back to the PC. The slow stretch of 24 December (18:46 to 19:02) was the first walk through the city after the
-   awakening scene (films 0_08_01_Awa_FS01 and FS02 at 18:44); the user's save is past it.
-3. The training for the final build: that stream, with the emulator's two added (`--all`; the same objects made all three, the emulator's cover the throne room and Revelations). `out/pgo_round2/tree.sha256` has the sums of
-   the 28,334 source and generated files of the recording build: they must be the same then (`sha256sum -c --quiet`). `pgo-inplace` must hold no `.gcda` before the merge (round 2's are in `out/pgo_round2/gcda`).
-4. The final build, its two checks, its emulator twin, then the comparison on the console against the version of step 1.
+**The final build** (`app/out/switch-pgo-final/renut.nro`, 10:55, 114,384,106 bytes, md5 c2a750519c4687d83d11d13d552ba3e6; package `builds/2026-12-25_final_pgo_lto`):
 
-Packages with only the program in them: `builds/2026-12-25_recording_version`, `builds/2026-12-25_fast_version_trained_in_emulator`.
+- Training: the player's stream and the emulator's two (`out/pgo_final/streams`, merged with `--all` into `pgo-inplace`, copy in `out/pgo_final/gcda`). 18,833 of the game's functions ran, 1,040 more than in the emulator's two.
+- `sha256sum -c out/pgo_round2/tree.sha256`: all 28,334 source and generated files as they were for the recording build. The commits in between touch `docs` only.
+- No profile mismatch in the build's log; CMake's settings the same as the trial build's but the time stamp; `pgo_profile_check` 0 missing, 0 changed (353, 1,173 and 184 functions); `fixed_ctx_check` 53,877 functions, 0 and 0; crt0
+  reaches `__libnx_exception_entry` with one jump.
+- Its emulator twin (`app/out/switch-final-emu`, runs final1a and final1b): the player's newest save, fights, menus, map, the port's menu, the throne room's fights, Revelations with the bat cloud: right pictures, 0 error lines.
+- 53 minutes for the build, 23 of them the link (6 to 7 the time before): the PC had other programs open, the 12 link jobs got 40 % of a core each. Order that worked: `renut_recomp` alone with 11 jobs, the 12 shards alone with 4
+  (`out/build_fin.ps1 -Targets`), the rest with 11.
+
+**A false alarm of the PC build's everyday guard** with the newest save (run final_pc15, 33 and 63 seconds after the start, both while the game was loading): `DIFFERENCE sub_8226D9A8` and `sub_8226D8C8`, both on
+the word at 0x82CF22E0. That is the running total of the game's memory statistics (`sub_8226D8C8(freed, size, stats)`, called through 8226D9A8 by its `new`, 8226E1D8, and `delete`, 8226E400, without a lock). In the
+second one copy and original were 44 bytes apart while the call's own size was 76: another thread's block came in between. Checked again with every call compared and the patience on (run verify15b, the same save loaded and
+walked through, 10 minutes): 2,761,042 calls of 8226D9A8 and 6,712,542 of 8226D8C8, 0 differences; over all copies 399,066,784 calls, 1,754 of 1,872 reached, 0 differences. Section 19 had met 8226D9A8 the same way. The
+Switch build has no guard, so nothing of this happens there.
+A trap: without `--banjo_hot_bulk_lines=true` a verify run's log gives one total and does not name the copies it compared. Run verify15 (393 million calls, 0 differences) therefore proves nothing about these two.
+
+**The streaks in the light beam** of the hall at the newest save (the fan above the blue Void Sword light): rough and yellowish, along the beam, strong when the camera stands in it. They are the game's own. The emulator
+(`out/final_pics/two.png`), the PC (`captura_238_0510s.png`, `captura_252_0540s.png` there) and the recording of the original (QuzL6AP1GcA at 4911, 4922 and 4925 seconds) all have them. Nothing to change.
+
+**What comes next, with the user's word:** the final build on the card, compared with the version before (`out/console/run15/clos2-nx_18268f8.nro`) at the same place of the same save, in the order old, new, new, old.
