@@ -775,6 +775,12 @@ All in the emulator (the user's save, the gateway) and on the PC build. Nothing 
 | Frame rate cap 30, 60, Off | The game runs at the right speed at each |
 | The menu (hold A+B+X+Y+L+R) | Opens, closes with +, writes the file, all of the above take effect |
 
+**No upscaler in handheld: the user's wish** (2026-12-25, "I want the upscaling to be off on handheld"), and already so. The pass runs only when the picture's scale is not the display's
+(`UiScaleWillRunLocked`, `render/ui_scale.cpp`): at 720 lines with the dynamic resolution off, never, whatever the Upscaling row says. The card's `clos2.toml` at 08:36 names no height (720 is the default)
+and has `banjo_renut_dynamic_resolution_handheld = false`. Logs of runs 10 and 14, all handheld: 442 and 82 reports, not one "internal resolution" line, which is written as soon as one frame was scaled.
+So the handheld defaults stay 720 lines and dynamic off. Below 720 lines something has to enlarge the picture, so the row has no "Off". What is left is the present's stretch from 1024 to 1280 columns, the
+360's scaler did the same (section 27); without it the picture is too narrow, with bars at the sides.
+
 **The copies below 720 lines** (`renut_resolve_alt_scale`, A/B 262, on): below 720 lines two resolve destinations take a scaled and an unscaled picture in turn within a frame. Each change of scale
 made the host texture anew and copied the whole old one into it: 1.23 to 1.55 million pixels a frame. Both textures are kept now (`render/alt_resolve_rule.h`): 0.16 to 0.27 million at every height.
 By the console's 0.53 ms a million pixels (section 38) that is 0.6 to 0.7 ms a frame, not measured there. Frame by frame (480 consecutive frames, halves of 4 s): no flash, no step at the flips. Nothing
