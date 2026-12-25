@@ -1166,3 +1166,11 @@ The user's version with the fix (`out/fix_1225/renut.nro`, md5 945e7417...) is `
 No difference (run 19 the same evening: 36.76 and 36.94 for the version before the fix).
 - **After it:** the user's settings (30 fps cap) are in place again, the save's four files unchanged. New on the card: `clos2-nx.nro.old`, `clos2.toml.speedtest`, the logs renut_027 to renut_039.
 - If a black start ever comes back: `logs/rex/rex_crash.log` now names the reason, and the "[gm] fallbacks" line of the log says whether the new code stepped in.
+
+## 47. Both repositories on GitHub, private (2026-12-25, 21:05 to 21:20, the user: "cleanup the trees and upload both")
+
+- `jetstrike94/clos2-nx` and `jetstrike94/clos2-nx-installer`, both private (the user's word; without signing in GitHub answers 404). Branch `main`, the whole history; their one-line first commits are joined in, nothing was forced.
+- Checked before: every file of both histories (24,557 and 268). No personal details, no home-network address, no key (one chance match in base64), no game file, game shader or generated code. All commits use the GitHub noreply address.
+- `pgo-inplace/` (the profile of the current builds) is in the repository now. The installer's `release/` too, as 0.2.1; `test/check_release.py`: 4 of 4 files match the manifest, in a fresh clone as well. Its NRO is the recompiled program, without the game's shaders and files.
+- Not done: no GitHub release or tag, no GitHub Pages. Making either repository public is the user's decision. Before that: a package made with 0.2.1 on the console.
+- Work folders (`out/`, `app/out/`) are not in git and were left alone.
