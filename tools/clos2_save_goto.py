@@ -7,6 +7,9 @@ as text all three), u32 length and key, u32 length and value. The checksum is th
 
   python tools/clos2_save_goto.py <data.dat> --show                                            what the checkpoint, the mission and the gamma are
   python tools/clos2_save_goto.py <data.dat> --mission Awake_1 --map Cathepre --out <new.dat>  the same save at that mission's start
+  python tools/clos2_save_goto.py <data.dat> --fresh --mission Chaos_1 --map Dungeon --out <new.dat>
+                                                            as the game's own debug menu does it (TestMission in scripts/menu/debugmenu.lc): every variable cleared, only the map and the
+                                                            mission set. The game then gives the player the abilities of that point of the story (the mission's preset)
 
 The missions and their maps are in levels/missionlist.lc of Data00.packed (docs/clos2-notes.md, section 41). Never write over the player's own save: --out must be another file.
 """
@@ -57,6 +60,7 @@ def main():
     a.add_argument('--show', action='store_true')
     a.add_argument('--mission')
     a.add_argument('--map')
+    a.add_argument('--fresh', action='store_true')
     a.add_argument('--spawn', default='')
     a.add_argument('--sections', default='')
     a.add_argument('--set', action='append', default=[], metavar='KEY=VALUE', help='any other entry that exists')
@@ -89,6 +93,8 @@ def main():
     new.update(s.split('=', 1) for s in o.set)
     for at in BLOCKS:
         title, version, name, entries, used = parse(data, at)
+        if o.fresh:
+            entries = [['S', k, new[k]] for k in ('Checkpoint@Map', 'Checkpoint@Mission', 'Checkpoint@SpawnPoint', 'Checkpoint@SectionList')]
         for e in entries:
             if e[1] in new:
                 e[2] = new[e[1]]
