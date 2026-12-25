@@ -83,7 +83,7 @@ has `BANJO_SWITCH_DIAG_CENSUS` ON (port 236): their checks cost the render threa
 
 ## For the porting prompt
 
-[porting-a-360-game-prompt.md](porting-a-360-game-prompt.md)'s step for `ultimate_renut_replay_inherit_same`,
+[porting-a-360-game-prompt.md](https://github.com/ChanseyIsTheBest/renut_nx_ultimate_base/blob/main/docs/porting-a-360-game-prompt.md)'s step for `ultimate_renut_replay_inherit_same`,
 `sasrt_gpu_skip_inert_draws` and `banjo_renut_tags_check` (port 177) has these two as well (2026-11-20):
 
 - `banjo_renut_stream_redeem` (true): no "made cacheable again" line over whole gameplay sessions: false.

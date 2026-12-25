@@ -2,7 +2,7 @@
 
 The game layer and the renderer of the ultimate base. As checked in it builds Beautiful Katamari; a new port swaps the
 game layer (see the repository's README, "Starting a port from it", and
-[docs/porting-a-360-game-prompt.md](../docs/porting-a-360-game-prompt.md)).
+[docs/porting-a-360-game-prompt.md](https://github.com/ChanseyIsTheBest/renut_nx_ultimate_base/blob/main/docs/porting-a-360-game-prompt.md)).
 
 | Path | What it is |
 | --- | --- |

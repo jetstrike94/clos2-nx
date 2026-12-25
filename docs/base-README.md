@@ -31,7 +31,7 @@ Every fix, with its source port and commit, the evidence for it, how it was test
 | Shader translator and passes | each fetch's own filters and LOD bias, the cube op, tessellation, indexed literals, raw vertex fetch; the fetch spec, plain fetches, the shader rounds (GPU items with in-run A/B targets), early alpha kill, the vertex fetch types | vivapinata-nx, kameo-nx, sasrt-nx, banjo-nx, feedingfrenzy-nx, dishonored-nx |
 | Renderer speed | small captures, the stream cache, NEON delta masks, the texture memo, specialised pipelines, resolves skipped or copied, the render queue as a lock-free ring, dynamic resolution, SMAA | bangaio-nx, kameo-nx, sasrt-nx, vivapinata-nx, sa2-nx, dishonored-nx |
 | Generated code and machine copies | the post-codegen passes (flush-mode flow, single floats, vector forms, dcbz as DC ZVA, stack forwarding); machine copies of hot functions in place, with whole-program register liveness and a guard that compares them with the original; the [memory predictor](memory-predictor.md), which fetches a game's data before it asks | banjo-nx, sa2-nx, sasrt-nx, blur-nx, katamari-nx |
-| Hand-written natives | [natives/](../natives/README.md): every port's, 281 from 29 games, with a finder that lists the ones a new game's code has (reference code, not built) | every port, F3NX, nier-nx, blacklight_reswitch |
+| Hand-written natives | [natives/](https://github.com/ChanseyIsTheBest/renut_nx_ultimate_base/blob/main/natives/README.md): every port's, 281 from 29 games, with a finder that lists the ones a new game's code has (reference code, not built) | every port, F3NX, nier-nx, blacklight_reswitch |
 | Memory, threads, audio, SDK | a memory governor, guest thread stacks pooled (8 MB each), the SDK in the Switch's LTO and PGO, event waits on an address, lock-free XMA kicks (off), the XMA frame cache, rumble, guest sign-in for players 2-4, the time asleep not reaching the game, multi-disc games, LZ4-packed game files | sasrt-nx, blur-nx, feedingfrenzy2-nx, mk9-nx, ds3-nx, LostOdysseyRecomp |
 
 </div>
@@ -73,14 +73,14 @@ a speed-up the console measured as slower, a trial). Any of them can be set from
 
 ## Starting a port from it
 
-[docs/porting-a-360-game-prompt.md](porting-a-360-game-prompt.md) is the whole order of work, as a prompt for a
+[docs/porting-a-360-game-prompt.md](https://github.com/ChanseyIsTheBest/renut_nx_ultimate_base/blob/main/docs/porting-a-360-game-prompt.md) is the whole order of work, as a prompt for a
 coding-agent session. In short:
 
 1. Swap the game layer: `app/renut_manifest.toml` (the code generation config), the game's keys and fixes
    (`app/src/katamari_*`, `app/src/cpu/hot`), its tomls (`app/katamari_switch*.toml`, `tools/make_katamari_tomls.py`,
    `dist/switch/katamari-nx`) and its icon.
 2. Bind the D3D hooks to your game's own functions. They are bound to Katamari's addresses (XDK 2.0.5632); a game on
-   another XDK needs its own device layout ([docs/xdk-notes.md](xdk-notes.md) has what ports at XDK 2.0.11164 met).
+   another XDK needs its own device layout ([docs/xdk-notes.md](https://github.com/ChanseyIsTheBest/renut_nx_ultimate_base/blob/main/docs/xdk-notes.md) has what ports at XDK 2.0.11164 met).
    Some hook bodies wait for a game's own function ([docs/ultimate-fixes.md](ultimate-fixes.md), "Needs the game's
    own function address").
 3. Build as [docs/building.md](building.md) describes: the PC build first (it runs the code generator and the
@@ -104,7 +104,7 @@ Windows, LLVM clang and the VS Build Tools for the PC build; devkitA64, libnx an
 | `pgo/` | katamari-nx's PGO profile (counts of which code ran, no game code or data) |
 | `dist/` | The settings of the test builds |
 | `docs/` | The documentation (below; [docs/README.md](README.md) is its index) |
-| `shaders/` | masseffect-nx's old shader tools, not used by Renut's build ([shaders/README.md](../shaders/README.md)) |
+| `shaders/` | masseffect-nx's old shader tools, not used by Renut's build ([shaders/README.md](https://github.com/ChanseyIsTheBest/renut_nx_ultimate_base/blob/main/shaders/README.md)) |
 
 </div>
 
@@ -114,17 +114,17 @@ Windows, LLVM clang and the VS Build Tools for the PC build; devkitA64, libnx an
 | --- | --- |
 | [docs/README.md](README.md) | The index: where to start for each task, and what each page is |
 | [docs/building.md](building.md) | Building, code generation, the shaders, the Switch builds, PGO, the installer, tests |
-| [docs/porting-a-360-game-prompt.md](porting-a-360-game-prompt.md) | Starting a new port from the base: the order of work and the rules |
-| [docs/syncing-a-port-prompt.md](syncing-a-port-prompt.md) | Bringing a port up to the base's newest commit: the order of work, every 2 days |
+| [docs/porting-a-360-game-prompt.md](https://github.com/ChanseyIsTheBest/renut_nx_ultimate_base/blob/main/docs/porting-a-360-game-prompt.md) | Starting a new port from the base: the order of work and the rules |
+| [docs/syncing-a-port-prompt.md](https://github.com/ChanseyIsTheBest/renut_nx_ultimate_base/blob/main/docs/syncing-a-port-prompt.md) | Bringing a port up to the base's newest commit: the order of work, every 2 days |
 | [docs/ultimate-fixes.md](ultimate-fixes.md) | Every fix the base took, with its source, evidence, tests and switch |
 | [docs/changelog.md](changelog.md) | One line per port |
 | [docs/off-by-default.md](off-by-default.md) | The switches that are off by default, and why |
 | [docs/optimising-functions.md](optimising-functions.md) | The hot-function method: machine copies and hand-written natives (Katamari's numbers) |
 | [docs/hand-and-machine-optimising-guide.md](hand-and-machine-optimising-guide.md) | sasrt-nx's guide to the same, with its later tools |
 | [docs/memory-predictor.md](memory-predictor.md) | The memory predictor: a game's data fetched before it asks, and how to make a game's own rules |
-| [docs/sasrt-batch-cc2.md](sasrt-batch-cc2.md) | The machine copies' register liveness and stack forwarding, and the calling-convention traps |
-| [docs/xdk-notes.md](xdk-notes.md) | What ports at later XDKs met |
-| [docs/katamari-notes.md](katamari-notes.md), [docs/codegen-crash-fixes.md](codegen-crash-fixes.md) | katamari-nx's notes and crash fixes: the worked example |
+| [docs/sasrt-batch-cc2.md](https://github.com/ChanseyIsTheBest/renut_nx_ultimate_base/blob/main/docs/sasrt-batch-cc2.md) | The machine copies' register liveness and stack forwarding, and the calling-convention traps |
+| [docs/xdk-notes.md](https://github.com/ChanseyIsTheBest/renut_nx_ultimate_base/blob/main/docs/xdk-notes.md) | What ports at later XDKs met |
+| [docs/katamari-notes.md](https://github.com/ChanseyIsTheBest/renut_nx_ultimate_base/blob/main/docs/katamari-notes.md), [docs/codegen-crash-fixes.md](https://github.com/ChanseyIsTheBest/renut_nx_ultimate_base/blob/main/docs/codegen-crash-fixes.md) | katamari-nx's notes and crash fixes: the worked example |
 | [renut-nx's docs](https://github.com/ChanseyIsTheBest/renut-nx/tree/master/docs) | The method docs the base was built on: the renderer guide, the enhancements reference, deko3d, PGO and LTO |
 
 ## Credits

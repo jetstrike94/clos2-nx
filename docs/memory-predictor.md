@@ -2,7 +2,7 @@
 
 A guide for any port of the base: what the predictor is, what it is worth, how to make a game's own rules for it, what it
 costs, and what has been tried and lost. The short form of the steps is in both prompts
-([porting](porting-a-360-game-prompt.md), [rebasing](rebasing-a-port-prompt.md)); the numbers behind it are in
+([porting](https://github.com/ChanseyIsTheBest/renut_nx_ultimate_base/blob/main/docs/porting-a-360-game-prompt.md), [rebasing](https://github.com/ChanseyIsTheBest/renut_nx_ultimate_base/blob/main/docs/rebasing-a-port-prompt.md)); the numbers behind it are in
 [game-code-ideas.md](game-code-ideas.md), batch 3.
 
 Not to be confused with the [shader variant predictor](shader-variant-predictor.md), which is about shaders.
