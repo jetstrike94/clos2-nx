@@ -180,3 +180,4 @@
 - 21:05 to 21:20 "cleanup the trees and upload both": both repositories checked over their whole history and pushed to GitHub, private. Section 47.
 - 21:25 to 23:20 "cleanup all unnecessary files from the clos2-nx repo": 25,011 files to 7,666, 511 MB to 188 MB; a fresh clone builds the Switch and the PC version. Section 48.
 - 23:20 to 23:35 Release 1.0 on the public installer page. Section 49.
+- Late evening: README: "Performance" (fps, clocks) and "Port settings" (every row of the menu), from the notes and the source (the user: "Add the following to the clos2-nx").

@@ -10,6 +10,90 @@ whose README is [docs/base-README.md](docs/base-README.md). The Switch is the go
 > This repository holds no game files and no code generated from the game. You need your own copy of the game (the disc's files and the
 > title update 0.0.1.4; the Revelations package is optional).
 
+## Performance
+
+Measured on a Switch in handheld mode, at 720 lines with SMAA on. No overclock was used.
+
+| Clock | Handheld value |
+| --- | --- |
+| CPU | 1020 MHz |
+| GPU | 460.8 MHz |
+| Memory | 1331.2 MHz |
+
+460.8 MHz is one of the Switch's own handheld GPU speeds. The port asks the system for it at every start (it starts at 307.2 MHz) and
+leaves the CPU and memory clocks alone. In TV mode it asks for nothing.
+
+| Where | Frame cap | Average fps | Notes |
+| --- | --- | --- | --- |
+| Opening fights, 5 minutes | 30 | **29.9** | Every 10 seconds between 29.1 and 30.0 |
+| Sciences District, standing still | Off | **36.8** | The slowest 1 % of frames: about 30 fps |
+| Sciences District, one fight | Off | **29.6** | One 10-second sample |
+
+- **There is no average for the whole game.** It has been played on a Switch up to the Sciences District only. An older build, before the
+  final optimisation (PGO + LTO and other work), averaged 30.2 fps over 73 minutes without a cap, with its slowest stretch at 20 to 25 fps. In one spot
+  measured with both, the optimised build was 26 % faster (28.4 to 35.9 fps). Heavy scenes may still fall below 30.
+- **60 fps is not reached at these clocks.** The option is there for raised clocks, which have not been tested. On the PC build the game
+  runs at the right speed at 30, 60 and without a cap.
+- **TV mode has not been measured** on a Switch.
+
+How each figure was measured: [docs/clos2-notes.md](docs/clos2-notes.md), sections 33, 40, 42, 44 and 46.
+
+## Port settings
+
+Hold **L + R + Plus** while playing to open the port's menu. Up and Down choose a row, Left and Right change it, L and R switch between the
+tabs (settings, achievements, controls), and Plus closes it. Changes are saved to `sdmc:/switch/clos2-nx/clos2.toml`. If you delete that file, the next
+start writes the defaults again. This menu is separate from the game's own options.
+
+### Picture and speed
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| Framerate cap | 30 fps | 30 to 60 in steps of 5, or Off. 30 is the steadiest. "Game" means no cap in this game |
+| Fixed handheld resolution | 720p | 540p to 720p. Lower is faster and softer; the HUD stays sharp |
+| Handheld dynamic resolution | Off | Moves between 540 and 720 lines, lower while the GPU is busy. Replaces the fixed resolution |
+| Fixed docked resolution | 720p | 720p to 1080p, for the TV. Higher is sharper and slower |
+| Docked dynamic resolution | Off | Moves between 720 and 1080 lines, lower while the GPU is busy |
+| Handheld / Docked anti-aliasing | SMAA | Smooths edges. SMAA costs about 1.4 ms of GPU time a frame (31.4 against 32.9 fps in one scene). FXAA is cheaper and softer. Off is the original look |
+| MSAA | Off | The game's own kind of edge smoothing: 2x or 4x, more GPU work |
+| Upscaling | Bilinear | How a picture below the screen's resolution is enlarged: Nearest, Bilinear, FSR Full, FSR Lite or MAKO. **Does nothing in handheld at the default 720p** |
+| MAKO sharpness | 0.8 | 0.0 to 1.0, only used with MAKO |
+| Brightness | 0 | -5 to +3. Changes the midtones; black and white stay as they are |
+
+"720p" counts lines. The game draws 1024x720 and the picture is stretched to the screen's width, as on the Xbox 360.
+
+### Frame generation (LSFG)
+
+Shows one generated frame between every two real ones. It is off by default, and needs shader files that the web installer makes from your
+own copy of Lossless Scaling (`Lossless.dll`).
+
+> [!NOTE]
+> It only works with the framerate cap at 40 or more, or Off. **With the default 30 fps cap it does nothing.** Only tested in an emulator,
+> where small text smeared while the camera turned.
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| Frame generation (LSFG) | Off | 30 x2, 25 x2 or 20 x2: the real frames are held at 30, 25 or 20 fps, and the screen shows 60, 50 or 40 |
+| LSFG quality | Performance | Quality is cleaner in motion and costs more GPU time |
+| LSFG motion detail | Quarter | Half and Full follow small, fast things better and cost more |
+| LSFG frame size | 1280x720 | One for handheld, one for TV. Smaller is cheaper; only the generated frames get softer |
+
+### Controls and system
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| Language | System | The game's language. System follows the console. Takes effect at the next start |
+| Rumble | On | Controller vibration |
+| 4-core mode | On | Uses all four CPU cores when started from the Home Menu icon. Leave it on: Off is much slower. Takes effect at the next start |
+| Xbox button layout | On | Face buttons by position (the bottom button is A). Player 1's A, B, X and Y are set by letter in the controls tab, which goes first |
+| Joy-Con sideways | Off | For single Joy-Cons held sideways |
+| Joy-Con sideways stick | On | Turns the stick to match that grip |
+| Right stick throttle | Off | Left over from a racing game's port. Leave it off: it takes the camera off the right stick |
+| Menu buttons | L + R + Plus | The buttons that open this menu |
+| Menu colour, font, background opacity | Green, System, 80 % | The look of this menu |
+
+The controls tabs choose which Switch button presses each Xbox 360 button. A wireless controller used while the Switch is in handheld mode
+counts as player 2, so it has its own tab.
+
 ## Where things are
 
 | Page | What it is |
