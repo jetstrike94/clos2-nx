@@ -31,6 +31,17 @@ bool g_window_blocks = true;
 
 /* port 56 (mk9-nx 1.0.5): waits of 100 ms for the kernel's memory blocks (RexGmCommit), for RexGmFallbacks. */
 std::atomic<uint64_t> g_block_retries{0};
+/* clos2-nx (2026-12-25): pages recorded as in a view that the kernel did not have, mapped again by RexGmFaultIn. */
+std::atomic<uint64_t> g_page_repairs{0};
+
+/*
+ * clos2-nx (2026-12-25): 0xCE01 (2001-0103), out of a kernel table that is shared with other programs, at a view's map.
+ * One start hung black and took the console down: the main thread faulted 148,000 times a second on a page that was
+ * recorded as mapped and was not. A map into a view now waits as RexGmCommit does, kMapWaits times 100 ms in all for one
+ * chunk, and a page counts as mapped only when the kernel says so.
+ */
+constexpr Result kOutOfKernelBlocks = 0xCE01;
+constexpr int kMapWaits = 50;
 
 constexpr size_t AlignDown(size_t v, size_t a) { return v & ~(a - 1); }
 constexpr size_t AlignUp(size_t v, size_t a) { return (v + a - 1) & ~(a - 1); }
@@ -351,14 +362,33 @@ void UnmapWindowRange(State& s, size_t win_off, uint8_t* src, size_t len) {
     }
 }
 
+/* clos2-nx (2026-12-25): one map call, made again after 100 ms while the kernel is out of blocks (kMapWaits above). */
+Result MapWaiting(uint8_t* dst, const uint8_t* src, size_t len, int* waits_left) {
+    for (;;) {
+        const Result rc = svcMapProcessMemory(dst, Proc(), reinterpret_cast<u64>(src), len);
+        if (rc != kOutOfKernelBlocks || *waits_left <= 0) return rc;
+        --*waits_left;
+        g_block_retries.fetch_add(1, std::memory_order_relaxed);
+        svcSleepThread(100000000);
+    }
+}
+
+/* Does the kernel have a page at this window address? */
+bool KernelHasPage(const uint8_t* page) {
+    MemoryInfo mi{};
+    u32 page_info = 0;
+    return R_SUCCEEDED(svcQueryMemory(&mi, &page_info, reinterpret_cast<u64>(page))) &&
+           (mi.type & 0xFF) != MemType_Unmapped;
+}
+
 /*
  * When watched pages are read-only instead of unmapped, the whole range is mapped
  * at once and the watched pages then get their permission lowered. Simpler and
  * faster than skipping them.
  */
 bool MapWindowRangeReadOnly(State& s, size_t win_off, uint8_t* src, size_t len) {
-    const Result rc =
-        svcMapProcessMemory(s.base + win_off, Proc(), reinterpret_cast<u64>(src), len);
+    int waits = kMapWaits;
+    const Result rc = MapWaiting(s.base + win_off, src, len, &waits);
     if (R_FAILED(rc)) {
         s.last_result = rc;
         return false;
@@ -382,6 +412,7 @@ bool MapWindowRange(State& s, size_t win_off, uint8_t* src, size_t len) {
     }
     const size_t end = win_off + len;
     size_t cur = win_off;
+    int waits = kMapWaits;
     auto it = s.protection.lower_bound(cur);
     while (cur < end) {
         if (it != s.protection.end() && it->first == cur) {
@@ -390,9 +421,7 @@ bool MapWindowRange(State& s, size_t win_off, uint8_t* src, size_t len) {
             continue;
         }
         const size_t stop = (it != s.protection.end() && it->first < end) ? it->first : end;
-        const Result rc = svcMapProcessMemory(s.base + cur, Proc(),
-                                              reinterpret_cast<u64>(src + (cur - win_off)),
-                                              stop - cur);
+        const Result rc = MapWaiting(s.base + cur, src + (cur - win_off), stop - cur, &waits);
         if (R_FAILED(rc)) {
             s.last_result = rc;
             /*
@@ -445,11 +474,13 @@ bool MapChunkIntoView(State& s, size_t view_index, const Chunk& c) {
  * frozen at boot). Here the chunk goes in page by page, the pages already mapped skipped, and is then counted as in the
  * view. Protected pages as MapWindowRange treats them: skipped (unmapped on purpose), or, where watched pages are
  * read-only (g_read_only kSi), mapped and made read-only. Counted, with the first failure, for RexGmFallbacks.
+ * clos2-nx (2026-12-25): "already mapped" is asked of the kernel. A page that is not there is a failure: the chunk is
+ * then not counted as in the view, and *failure says why.
  */
 std::atomic<uint64_t> g_pagewise_runs{0};
 std::atomic<uint32_t> g_pagewise_first_rc{0};
 
-bool MapChunkIntoViewPagewise(State& s, size_t view_index, const Chunk& c) {
+bool MapChunkIntoViewPagewise(State& s, size_t view_index, const Chunk& c, uint32_t* failure) {
     const View& v = s.views[view_index];
     size_t lo, hi;
     if (!Intersect(c.offset, c.length, v.offset, v.length, &lo, &hi)) return false;
@@ -457,21 +488,23 @@ bool MapChunkIntoViewPagewise(State& s, size_t view_index, const Chunk& c) {
     uint8_t* src = static_cast<uint8_t*>(c.shadow) + (lo - c.offset);
     uint32_t expected = 0;
     g_pagewise_first_rc.compare_exchange_strong(expected, s.last_result ? s.last_result : 1u);
-    size_t mapped = 0, skipped = 0;
+    int waits = kMapWaits;
     for (size_t p = 0; p < hi - lo; p += kPageSize) {
         const bool protected_page = s.protection.count(win_off + p) != 0;
         if (protected_page && g_read_only != ReadOnly::kSi) continue;
-        if (R_SUCCEEDED(svcMapProcessMemory(s.base + win_off + p, Proc(), reinterpret_cast<u64>(src + p), kPageSize))) {
+        const Result rc = MapWaiting(s.base + win_off + p, src + p, kPageSize, &waits);
+        if (R_SUCCEEDED(rc)) {
             s.mapped += kPageSize;
-            mapped++;
             if (protected_page) ProtectWithPermissions(s.base + win_off + p, true);
-        } else {
-            skipped++;  /* already mapped (the overlap) */
+        } else if (!KernelHasPage(s.base + win_off + p)) {  /* else: already mapped (the overlap) */
+            s.last_result = rc;
+            *failure = rc;
+            return false;
         }
     }
     g_pagewise_runs.fetch_add(1, std::memory_order_relaxed);
     s.view_mapped.insert({view_index, c.offset});
-    return mapped > 0 || skipped > 0;
+    return true;
 }
 
 void UnmapChunkFromViews(State& s, const Chunk& c) {
@@ -611,12 +644,13 @@ uint32_t RexGmLastResult(void) {
 }
 
 void RexGmFallbacks(uint64_t* block_retries, uint64_t* pagewise_maps, uint64_t* unmap_fallbacks,
-                    uint64_t* unmap_page_failures, uint32_t* first_map_failure) {
+                    uint64_t* unmap_page_failures, uint32_t* first_map_failure, uint64_t* page_repairs) {
     *block_retries = g_block_retries.load(std::memory_order_relaxed);
     *pagewise_maps = g_pagewise_runs.load(std::memory_order_relaxed);
     *unmap_fallbacks = g_unmap_page_fallbacks.load(std::memory_order_relaxed);
     *unmap_page_failures = g_unmap_page_failures.load(std::memory_order_relaxed);
     *first_map_failure = g_pagewise_first_rc.load(std::memory_order_relaxed);
+    *page_repairs = g_page_repairs.load(std::memory_order_relaxed);
 }
 
 bool RexGmAddView(uint8_t* base, size_t offset, size_t length) {
@@ -767,6 +801,12 @@ bool RexGmCommit(size_t offset, size_t length, RexGmAccess access) {
 }
 
 bool RexGmFaultIn(uint64_t window_address) {
+    uint32_t failure = 0;
+    return RexGmFaultInResult(window_address, &failure);
+}
+
+bool RexGmFaultInResult(uint64_t window_address, uint32_t* failure) {
+    *failure = 0;
     State& s = S();
     std::lock_guard<std::mutex> lock(s.mutex);
     if (!s.base) return false;
@@ -789,9 +829,32 @@ bool RexGmFaultIn(uint64_t window_address) {
                                            reinterpret_cast<uint64_t>(s.views[vi].base));
     Chunk* c = ChunkAt(s, off);
     if (!c) return false;                                       /* not committed */
-    if (s.view_mapped.count({vi, c->offset}) != 0) return false; /* already there */
+    if (s.view_mapped.count({vi, c->offset}) != 0) {
+        /*
+         * Recorded as there: another thread has just mapped it, or the record is wrong. The kernel knows. Without this a
+         * wrong record made the access fault forever (clos2-nx, 2026-12-25).
+         */
+        uint8_t* const page = s.base + AlignDown(win_off, kPageSize);
+        if (KernelHasPage(page)) return false;
+        int waits = kMapWaits;
+        const uint8_t* const src = static_cast<const uint8_t*>(c->shadow) + (AlignDown(off, kPageSize) - c->offset);
+        const Result rc = MapWaiting(page, src, kPageSize, &waits);
+        if (R_FAILED(rc)) {
+            s.last_result = rc;
+            *failure = rc;
+            return false;
+        }
+        s.mapped += kPageSize;
+        g_page_repairs.fetch_add(1, std::memory_order_relaxed);
+        return true;
+    }
+    s.last_result = 0;
     if (MapChunkIntoView(s, vi, *c)) return true;
-    return MapChunkIntoViewPagewise(s, vi, *c);  /* port 56: mk9-nx's fallback */
+    if (s.last_result == kOutOfKernelBlocks) {  /* page by page would need more blocks still */
+        *failure = s.last_result;
+        return false;
+    }
+    return MapChunkIntoViewPagewise(s, vi, *c, failure);  /* port 56: mk9-nx's fallback */
 }
 
 void RexGmDecommitFigures(size_t* committed, size_t* chunks, size_t* asked, size_t* freed) {

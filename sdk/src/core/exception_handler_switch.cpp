@@ -906,6 +906,15 @@ bool SkipSpeculativeLoad(ThreadExceptionDump* ctx) {
   return false;
 }
 
+// clos2-nx (2026-12-25): see step (2) below.
+[[noreturn]] void EndOnMapFailure(ThreadExceptionDump* ctx, uint32_t rc) {
+  static char reason[96];
+  std::snprintf(reason, sizeof(reason), "guest memory could not be mapped, kernel result 0x%X (%04u-%04u)", rc,
+                2000 + (rc & 0x1FF), (rc >> 9) & 0x1FFF);
+  RexSwitchCrashLog(reason, ctx, ctx->sp.x, ctx->pc.x);
+  diagAbortWithResult(rc);
+}
+
 [[noreturn]] void HandleSwitchException(ThreadExceptionDump* ctx) {
   const uint64_t pc = ctx->pc.x;
   const uint64_t far = ctx->far.x;
@@ -966,10 +975,15 @@ bool SkipSpeculativeLoad(ThreadExceptionDump* ctx) {
     }
 
     /* (2) Committed, but not yet mapped in this view. */
-    if (RexGmFaultIn(far)) {
+    uint32_t map_failure = 0;
+    if (RexGmFaultInResult(far, &map_failure)) {
       RexSwitchPerfCount(18);
       RexResumeFromException(ctx);
     }
+    // clos2-nx (2026-12-25): the page belongs there and the kernel would not map it, after 5 s of waiting when it was out
+    // of blocks. The SDK's handler below would answer "accessible, try again" forever: a black screen that ended with the
+    // whole console. So it ends here, with the reason.
+    if (map_failure) EndOnMapFailure(ctx, map_failure);
 
     /*
      * (3) Uncommitted physical memory: it is committed and mapped.
@@ -989,10 +1003,12 @@ bool SkipSpeculativeLoad(ThreadExceptionDump* ctx) {
       constexpr size_t kChunk = 0x400000;  // 4 MB: fewer chunks and fewer mappings
       size_t offset = 0;
       if (RexGmWindowToOffset(far, &offset) && offset >= kPhysicalIni && offset < kPhysicalEnd) {
-        if (RexGmCommit(offset & ~(kChunk - 1), kChunk, REX_GM_WRITE) && RexGmFaultIn(far)) {
+        if (RexGmCommit(offset & ~(kChunk - 1), kChunk, REX_GM_WRITE) &&
+            RexGmFaultInResult(far, &map_failure)) {
           RexSwitchPerfCount(17);
           RexResumeFromException(ctx);
         }
+        if (map_failure) EndOnMapFailure(ctx, map_failure);
       }
     }
   }

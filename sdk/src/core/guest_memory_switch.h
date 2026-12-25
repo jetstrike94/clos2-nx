@@ -137,6 +137,10 @@ bool RexGmZero(size_t offset, size_t length);
  */
 bool RexGmFaultIn(uint64_t window_address);
 
+/* clos2-nx (2026-12-25): the same; when it answers no because the kernel refused the map of a page that belongs there,
+ * *failure is the kernel's result (else 0). Nothing can serve that access: the exception handler ends with a message. */
+bool RexGmFaultInResult(uint64_t window_address, uint32_t* failure);
+
 /**
  * Changes the logical permissions of a range of the window.
  *
@@ -210,9 +214,10 @@ uint32_t RexGmSelfHandleResult(void);
 
 /* port 56 (mk9-nx's boot-hang fallbacks): the waits of 100 ms for the kernel's memory blocks (RexGmCommit), the
  * chunks FaultIn mapped page by page, the unmaps done page by page and their failed pages, and the result of the first
- * chunk map that failed (1 when it was none recorded). memory_switch.cpp logs them when they change. */
+ * chunk map that failed (1 when it was none recorded). memory_switch.cpp logs them when they change.
+ * clos2-nx (2026-12-25): page_repairs = pages recorded as mapped that the kernel did not have, mapped again. */
 void RexGmFallbacks(uint64_t* block_retries, uint64_t* pagewise_maps, uint64_t* unmap_fallbacks,
-                    uint64_t* unmap_page_failures, uint32_t* first_map_failure);
+                    uint64_t* unmap_page_failures, uint32_t* first_map_failure, uint64_t* page_repairs);
 
 #define REX_GM_ERR_NOMEM    0xFFFF0001u  /* memalign of the backing store failed */
 #define REX_GM_ERR_NOCODEVA 0xFFFF0002u  /* no free space left in the code region */
