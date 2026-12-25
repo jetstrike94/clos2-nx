@@ -839,3 +839,61 @@ Registers that need not be handed over at a call, counted on the finished tree o
 enough for them. Two sessions of 8 and 9 minutes: the gateway and Bernhard's Wing; the throne room with its fights and Revelations' bridge. 621 `.gcda` files, 18,042 of 54,552 generated functions entered; the
 machine copies have 95.9 % of the branches counted in game code. From it: `app/config/hot_edges.txt` (482 callers of 35 small functions, copied into them), `app/config/hot_functions.txt` (3,223 functions laid
 side by side), 8 functions for the copies. Its `.gcda` files stay out of the final build (`out/pgo_round1`): they belong to code pass 5.
+
+**Code pass 6, the final code** (04:07 to 04:39; `out/post_codegen.log`): 372 hooked addresses, 0 bypassed; 0 callback candidates; 1,872 bulk copies and 27 library natives. Against pass 5, which had the same
+functions but the tools' misreadings only partly fixed: members inside the copies 5,824 to 10,761; member calls without a hand-over 8,533 to 16,745; flush-mode checks proven 11,818 to 12,593; functions with
+registers they need not write back 3,265 to 4,454; functions proven to keep r1 9,867 to 10,929; register stores left out of real calls 9,732 to 21,287, of indirect calls 1,079 to 8,991. Callees still left out of
+the copies: a call tree over the size limit 2,971, longjmp 219, a hook 86, RtlCaptureContext 81.
+
+**The copies grew, and why they stay as they are.** 1.58 to 2.33 million lines; a few functions 5 to 15 times (sub_828871C0 435 to 6,661 lines, sub_828873E8 2,587 to 15,849). In Beautiful Katamari copies that grew
+11 times made a thread 12 to 13 % slower on the console (docs/off-by-default.md, section 18). So the same walk (gateway, Bernhard's Wing; 11,429 and 11,272 frames, 10.3 million guest instructions a frame in
+copies) was counted with both (`out/counts5_gate.txt`, `out/counts6_gate.txt`; `out/refcmp/tool/ctx_traffic.py` and `footprint.py`):
+
+| | Pass 5 | Pass 6 | |
+|---|---|---|---|
+| Register stores per 1,000 guest instructions | 347.0 | 258.6 | -25 % |
+| Register loads per 1,000 | 569.9 | 451.8 | -21 % |
+| Real calls per 1,000 | 22.4 | 13.2 | -41 % |
+| Save / restore helpers called per 1,000 | 5.27 | 0.00 | gone |
+| Different instructions run at least once a frame | 139,151 | 161,277 | +16 % |
+| Different instructions that make up 80 / 90 / 99 % of what runs | 12,604 / 26,690 / 93,617 | 17,596 / 34,398 / 119,128 | +40 / 29 / 27 % |
+
+The throne room with its fights (`out/counts5_throne.txt`, `out/counts6_throne.txt`): stores 344.0 to 264.1, loads 559.6 to 447.3, helpers 4.64 to 0.00 per 1,000; different instructions run at least once a
+frame 143,825 to 192,116 (+34 %), those of 80 / 90 / 99 % of what runs 14,972 / 30,377 / 100,739 to 20,600 / 40,266 / 132,294 (+38 / +33 / +31 %).
+
+Less work for somewhat more code: 5.7 members a copy, about what the other ports have (Beautiful Katamari before its big closures: 9,783 members in 1,476 copies). Not the 11 times. The closure limits are the base's
+own. Whether it pays on the console is not measured: only a comparison there says so.
+
+**The checks of pass 6 on the PC, all without a fault:**
+
+| Run | What | Result |
+|---|---|---|
+| verify6a | every call of a copy made twice, copy against original: the user's save, Bernhard's Wing, menus, map | 340,944,593 compared, 0 differences; 1,780 of 1,872 copies reached; 1.48 billion proven flush-mode checks, 0 wrong |
+| verify6b | the same: throne room with fights, the way to the DLC | 499,407,558 compared, 0 differences; 1,823 copies reached; 2.22 billion, 0 wrong |
+| guard6c | the first 4,000 calls of each thread, then one in 8: Revelations' level, seven minutes | 62,347,302 compared, 0 differences; 1.94 billion, 0 wrong |
+| poison6a, poison6b | every register the copies call dead at their end is overwritten: the three scenes | right pictures, no fault |
+| late6a, late6b, late6c | the late forms (`RENUT_LATE_FORMS_CHECK`, `app/out/pc_check`): the three scenes | 589.7 million stack addresses and 36.7 million vector lanes, 0 differences |
+
+A trap of the check build: its shader table (`renut_gpu/shader_cache.cpp`, taken over from `app/out/pc`) names the compressed shaders of `app/out/pc` by path; when those are made again the old table no longer
+fits ("SPIR-V shader cache decompression failed", a black picture, the game runs on). Copy the table again. And the DLC packages must lie in its own `dlc` folder (hard links are enough).
+
+**The recording build** (`app/out/switch-pgo-gen/renut.nro`, 05:24, code pass 6, instrumented and with LTO, 146,488,554 bytes, md5 12d499012d9f6150893125c3a9896e97, the shaders inside): `fixed_ctx_check` 0 and 0. Its
+emulator twin (`tools/relink_emu.py`, a second whole link) played the user's save, Bernhard's Wing, the throne room's fights and Revelations' bridge (runs rec1a and rec1b, 10 minutes each): right pictures, no
+fault, the counts written every two minutes (`out/pgo_round2/streams`, 9.4 MB each). `BANJO_SWITCH_LTO_JOBS=12` makes the link 14 minutes instead of more than an hour (512 pieces of about 0.3 GB each).
+
+**The whole chain tried once, with the emulator's two sessions as the training** (nothing in the tree changed in between): `python tools/pgo_merge.py out/pgo_round2/streams pgo-inplace --all --gen-build
+app/out/switch-pgo-emu/renut.nro` (621 files), then `-DBANJO_PGO=use -DBANJO_SWITCH_LTO=ON -DBANJO_SWITCH_LTO_JOBS=12` into `app/out/switch-pgo-use`: 25 minutes with a PC game running beside it, 6 to 7 of them the
+link. NRO 113,507,562 bytes, md5 0e6914c27b26ef135f203d44dd27953b (the plain build has 103,480,554). `pgo_profile_check`: 0 functions of the three renderer files missing or changed; `fixed_ctx_check` 0 and 0 over 53,708
+functions; no mismatch line in the build's log; crt0 reaches `__libnx_exception_entry` with one jump in both builds (port 738's fault is not here). Its emulator twin (`app/out/switch-use-emu`, runs use1a and use1b): the three
+scenes right, no fault, the port's menu opens and writes `clos2.toml`. Code the training never entered is compiled as in a plain build (`-fprofile-partial-training`), so later chapters lose nothing.
+Its speed is not known: emulator runs say nothing about it.
+
+**What comes next, each step with the user's word:**
+
+1. Fetch the NRO that is on the card (md5 505fdb50182c1fd1b9ac09e10bc2d087, commit 18268f8): it is nowhere on the PC any more.
+2. The recording build on the card, the user's session of 10 to 20 minutes with the slow stretch and fights, `pgo/banjo_pgo_1.stream` back to the PC.
+3. The training for the final build: that stream, with the emulator's two added (`--all`; the same objects made all three, the emulator's cover the throne room and Revelations). `out/pgo_round2/tree.sha256` has the sums of
+   the 28,334 source and generated files of the recording build: they must be the same then (`sha256sum -c --quiet`). `pgo-inplace` must hold no `.gcda` before the merge (round 2's are in `out/pgo_round2/gcda`).
+4. The final build, its two checks, its emulator twin, then the comparison on the console against the version of step 1.
+
+Packages with only the program in them: `builds/2026-12-25_recording_version`, `builds/2026-12-25_fast_version_trained_in_emulator`.
