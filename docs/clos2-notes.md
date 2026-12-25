@@ -773,7 +773,7 @@ All in the emulator (the user's save, the gateway) and on the PC build. Nothing 
 | Frame generation (LSFG) | 30.0 real frames shown as 59.9 to 60.0; 17 self-checks byte for byte, 0 different. Small fixed text over a moving background smears while the camera turns. Without its shader files: a warning, real frames only |
 | Brightness, -5 to +3 | Did nothing in this port. Fixed, see below |
 | Frame rate cap 30, 60, Off | The game runs at the right speed at each |
-| The menu (hold A+B+X+Y+L+R) | Opens, closes with +, writes the file, all of the above take effect |
+| The menu (hold L+R+PLUS since section 41, before that A+B+X+Y+L+R) | Opens, closes with +, writes the file, all of the above take effect |
 
 **No upscaler in handheld: the user's wish** (2026-12-25, "I want the upscaling to be off on handheld"), and already so. The pass runs only when the picture's scale is not the display's
 (`UiScaleWillRunLocked`, `render/ui_scale.cpp`): at 720 lines with the dynamic resolution off, never, whatever the Upscaling row says. The card's `clos2.toml` at 08:36 names no height (720 is the default)
@@ -939,3 +939,58 @@ build (c2a75051...); settings, shaders and save the same. The save's first pictu
 The final build stays on the card (read back twice, the same md5). The recording's counts (`pgo/banjo_pgo_1.stream`, 10 MB) lie there unused.
 
 **What comes next, with the user's word:** `frame_cap` = 30 in the user's own `clos2.toml` (it says Off), for the "Steady 30" they chose; then their normal play, whose log shows where it still falls below 30.
+
+## 41. The smoke, and the player's settings as the defaults (2026-12-25)
+
+**The question** (the user, who had started a new game to compare): does the smoke look greyer than it should? Their reference picture is Dracula's tomb, the first scene after the prologue. **Answer: no
+fault, in the Switch build or the PC build.** The smoke has the reference's colour and thickness; how thick it is at a given moment is chance.
+
+**Going straight to a scene.** The save is `savegame/data.dat` (1,081,348 bytes, little-endian): one block at 0 (the last checkpoint), one at 0x80000 (the mission's start), one at 0x100000 (the profile, with the
+game's own gamma as `RT_CopyRamp`: 0 = middle, negative = darker), then 4 bytes: the sum over all bytes before of (byte xor (position and 255)). A block is a list of keys and values as text (`Checkpoint@Map`,
+`Checkpoint@Mission`, `Checkpoint@SpawnPoint`, `Checkpoint@SectionList`, `MainMission@...`). `tools/clos2_save_goto.py SAVE --show` prints it, `--mission Awake_1 --map Cathepre --out NEW` makes a save that starts there.
+The missions in order are in `levels/missionlist.lc` of `Data00.packed`; the tomb is `Awake_1` on `Cathepre`, the prologue `Siege_1` to `Siege_8B` on `Throne`.
+
+**How the game draws smoke.** Every effect is an XML definition in `Data00.packed` (`fx/**/*.ps.xml`, 2,296 of them). Those with the pass REDUCTION or REDUCTION_LOW go into a layer of half the size (colour in gamma 2, alpha = how much of the
+scene is left), laid over the HDR scene as scene x alpha + colour² x 8. `LightColor` is how much the scene's lamps colour the clouds (0: the fixed colour, 1: the lamps', worked out by
+the CPU; values between are used too, not followed in the code). In the tomb (PC capture): eight fog draws in a fixed brown (0.580, 0.423, 0.235), two in a darker one (0.384, 0.275, 0.157), and `fx/environment/fog/cathedral/fog3`, coloured by the
+candles (0.996, 0.784, 0.549 and darker), two new clouds a second at **random places**, each 12 to 16 seconds long and growing.
+
+**Measured** at the same camera position (the camera flies in on rails; `out/console/run17/refexact.py` finds, for every run, the frame and the crop whose edges fit the reference best, then takes the same places in both), mean
+red/green/blue and the shares:
+
+| Picture | Wall left of the coffin | Wall right of the curtain | At the statue's foot |
+|---|---|---|---|
+| **The user's reference** | 46 31 18 (0.488 0.323 0.188) | 84 57 34 (0.480 0.323 0.196) | 88 62 38 (0.468 0.329 0.203) |
+| Switch build (emulator), run tomb5 | 29 19 10 (0.501 0.322 0.176) | 70 47 29 (0.482 0.321 0.197) | 78 55 33 (0.469 0.330 0.202) |
+| tomb6 | 31 20 11 | 76 52 34 (0.472 0.320 0.208) | 86 60 40 (0.461 0.325 0.214) |
+| tomb2, tomb4 | 35 21 11, 26 16 8 | 64 41 26, 66 41 24 | 76 53 34, 72 49 29 |
+| tomb1, tomb3 (thin) | 16 7 3, 37 23 13 | 50 28 16, 48 24 13 | 54 33 18, 54 32 17 |
+| PC build, two runs | 35 22 13, 44 29 17 | 76 51 33, 74 48 30 | 84 60 39, 73 48 30 |
+
+- Thin smoke is redder (the red curtain and the brown fog show through), thick smoke greyer: that holds for all of them. In thick smoke the shares of red, green and blue are the reference's within about 0.01.
+- The Xbox 360 recording (QuzL6AP1GcA, 1690 to 1706 s) happens to show a thin moment (at 1700 s: 19 9 3, 55 25 10, 61 35 13 in hand-placed areas), the reference a thick one; ours lie between and at both ends. The same recording's health bar and relic icon have our colours (`hud.py`), its solid things in the
+  tomb too.
+- The factory hall of the user's old save, the console's own screenshots of run 16 against the same recording at 4911 to 4925 s: the haze's shares are 0.329 0.360 0.311 and 0.331 0.370 0.299 on the Switch, 0.331 0.363 0.306 and 0.332 0.371 0.298 in
+  the recording. The rough yellowish beam is there too. Picture: `out/console/run17/smoke_side_by_side.png`.
+- The real answers to the light queries (section 31) make no difference to the smoke: three runs with and three without them overlap.
+- The prologue in the user's new game (console screenshots) against the recording: the same colours, darker only by the game's own gamma slider, which stands at -0.66 in that save.
+- Grey steam and grey ground fog are the original's own look in the city: recording part 6 (T8fUNrndlmE) at 585 s, part 7 (GxFi5-5DyXc) at 209 and 495 to 515 s, the gorgon fight in part 5. The factory's steam jet
+  (`fx/environment/steam/pharmaentr/steam1r`) is defined as neutral grey (0.663, 0.663, 0.663), coloured by the lamps to 0.6.
+- The port's own Brightness at +3 makes everything lighter but does not change the smoke's colour against the rest.
+
+**Wrong turns, for the next time:** one run is not enough where the game uses chance. The first pictures (two thick runs of the PC build beside a thin moment of the recording) looked like a fault of the PC build, one thin run of the Switch build like the
+proof that only the PC build has it. Five more runs and the reference measured by numbers showed that both are normal.
+
+**The player's settings as the defaults** ("read my port settings and make those the default for when we bundle the installer"). Read from the console's card at 13:07. The installer brings no `clos2.toml`: the program writes
+`app/clos2_switch.toml`, which is compiled in, at its first start. New in it: `input_menu_combo = "L+R+PLUS"` and `[input_p1]` a = "A", b = "B", x = "X", y = "Y". The rest of the player's choices were the defaults already (30 fps cap, 720 lines and no
+dynamic resolution in handheld, SMAA, brightness 0, English). Left out: `log_level`, `log_file_writer`, `prototype_report_seconds`, `profiler_overlay_combo`, which are there for the measuring only.
+
+**No new build for it.** The new text has exactly the length of the old one (1,193 bytes), so `tools/clos2_set_player_defaults.py IN.nro OUT.nro` puts it into the finished NRO and checks that every byte outside it stays. The program that was trained, measured
+and tested is therefore the one the installer gets: `builds/2026-12-25_final_pgo_lto_defaults` (md5 ec11a8f67be51f86fd9fe9bd1207bf94, made from c2a750519c4687d83d11d13d552ba3e6). A text of another length needs the real build with the same profile. The next
+build from the sources has the new defaults by itself. The user's card needs nothing: its own file holds these values.
+
+**Checked** in the emulator with the twin (`app/out/switch-final-emu-def`, runs first_def and first_def3): without a `clos2.toml` the program writes exactly `app/clos2_switch.toml`; at the next start the port's menu shows 30 fps, 720p, dynamic resolution off, brightness 0, SMAA
+and A, B, X, Y by letter, and the game runs at 30.0 fps. L+R+PLUS cannot be pressed by the emulator's test pad (`window_switch.cpp` knows only the old six there); the player uses it on the console since 2026-12-24.
+**A trap**: a test script that puts keys in front of `[input_p1]` must look for the whole line, not for the characters (a comment had them too, and the whole file was then not valid and not read).
+
+**For the next release**: the installer's `release/clos2-nx.nro` is still the one of 2026-12-24.
