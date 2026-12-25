@@ -1010,7 +1010,7 @@ Switch (31, 36); the freezes for shaders (33, 35, 36); the dark areas and the sm
 | 30 fps in normal play | The opening holds it (below). Not known yet for the city, where the slow stretch of 24 December was | The log of the user's next sessions |
 | TV mode on the console | Only tried in the emulator (section 39). It draws 720 lines there too | The dock, about ten minutes, the user's word |
 | The rest of Revelations on the console | Only its start ran there; its tower and the bat cloud ran on the PC and in the emulator | The user's play or a run with their word |
-| The start that crashed the Switch (section 44) | One start of many; it takes the whole console down. In every version | A fix in `sdk`, so the user's decision about a new training session |
+| The fix for the start that crashed the Switch (section 45), on the console | Checked on the PC and in the emulator, not yet on the console: some starts in a row, then the speed again | The user's word for the copy and the runs |
 | Publishing the installer | `release/` holds the final version since 25 December (0.2.0, section 43). Before it goes out: the fix of section 44, the check for personal details, `test/check_release.py` with `release/` committed | Only when the user wants a release |
 
 **Not needed now:**
@@ -1113,10 +1113,39 @@ of the evening; other homebrew and the remote-control modules use them too).
 
 **Not the installer's:** the same source is in the user's version. All starts seen before, of any version, were good, so it is rare.
 
-**The fix to make:** 0xCE01 at a view's map waits and tries again as the commit does; page by page only 0xD401 counts as mapped already; anything else ends with a message instead of a hang. It is a change in `sdk` after the PGO training: the user's decision.
+**The fix to make** (made the same evening, section 45): 0xCE01 at a view's map waits and tries again as the commit does; page by page only 0xD401 counts as mapped already; anything else ends with a message instead of a hang. It is a change in `sdk` after the PGO training: the user's decision.
 
 **After it:** the user's files are back under their names and read back: program c2a75051..., settings and the four save files unchanged, all 74,124 shader variants readable. The installer's files stay on the card as `*.inst` (about 188 MB; nothing is deleted there).
 
 **Two smaller things:**
 - The buttons by letter in the defaults are `[input_p1]`. A wireless pad used while the console is in the hand counts as player 2 (the console itself is player 1), so it has the buttons by position: there the Switch's B accepts. The remote control is such a pad.
 - Windows kept the hidden Chrome on the four small cores: the package would have taken over an hour. With that limit lifted it went on at full speed. A player's window that is minimised or covered may meet the same; the page does not say so yet.
+
+## 45. The fix for the black start (2026-12-25, 19:35 to 20:35, the user: "Yes, fix it", without a new training session)
+
+**In the code** (commit 53a4982, `sdk/src/core`):
+- A chunk's map into a view waits when the kernel answers 0xCE01, 100 ms at a time, 5 s in all for one chunk, as `RexGmCommit` does. It no longer goes page by page then, which needs more of what is short.
+- Page by page (port 56's case, 0xD401) a page counts as "already mapped" only when the kernel says it has it (`svcQueryMemory`).
+- A page recorded as mapped that the kernel does not have is mapped again (`RexGmFaultIn`). This ends the endless faults whatever made the record wrong, so it does not rest on the 0xCE01 guess of section 44.
+- What still cannot be mapped ends the game with "guest memory could not be mapped, kernel result ..." in `logs/rex/rex_crash.log`, not with a black screen.
+- The "[gm] fallbacks" line also counts lost pages mapped again. In good runs there is no such line at all.
+
+**Test** (`python sdk/tests/guest_memory_shortage_test.py --cxx <clang++>`): the real file against a pretend kernel on the PC, 8 cases. The new code passes all; the old code (`--old d0a15ee`) fails 12 checks and faults forever after a shortage of only 7 tries.
+The emulator cannot show this: Ryujinx delivers no such faults and maps everything at once.
+
+**The profile is kept.** The same training as section 40; the user decided against a new one. Compared function by function with the build on the card (`out/fix_1225/cmpelf.py`, address bits masked): 153,145 of 153,153 the same. Different are the six of the fix
+and `sub_821D7340` (with its second name): the same source, but the call of a register-save helper is a call now instead of a copy, the inliner's limit for the whole program falls one call earlier.
+
+| Build | File | md5 |
+|---|---|---|
+| The user's version | `out/fix_1225/renut.nro`, 114,388,202 bytes | 945e741952503b49d21fac474e86018a (built twice, the same) |
+| The installer's | `out/fix_1225/release/renut.nro`, 87,227,626 bytes | 3f24ac4c79069ca172704f2ed6429958 |
+
+`app/out/switch-pgo-final` is configured WITH the shaders again. The shader files on the card stay as they are for either.
+
+**Emulator** (`out/fix_1225/emu_test.sh`, `emu_test_user.sh`): both versions' twins, each with its own shader files (the user's: the very files of the card): a first start that writes the player's defaults, then the user's save, walking, attacking, both magic weapons: right pictures, 0 error lines, no shader made, no "[gm]" line.
+
+**The installer** is 0.2.1: only the program and its hash changed. 0 of 600 samples of the shader packages are in it, while the user's version has all. A whole package with it was not made again.
+
+**Can the sysmodules be the cause?** (the user's question) In part. By the published kernel source (Atmosphere, `kern_kernel.hpp` and `.cpp`) games have a table of 20,000 memory blocks and system programs one of 10,000 of their own, so sysmodules cannot use up the game's. But the block info (4,000)
+and the page tables are one pool for all, and each being empty gives the same 0xCE01. nvservices, a system program, stopped with it too, which fits a shared pool. So sysmodules can make it tighter; that they did is not shown. The game is by far the larger user, and it had been closed and started several times shortly before.
