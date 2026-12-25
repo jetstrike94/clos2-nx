@@ -1010,8 +1010,7 @@ Switch (31, 36); the freezes for shaders (33, 35, 36); the dark areas and the sm
 | 30 fps in normal play | The opening holds it (below). Not known yet for the city, where the slow stretch of 24 December was | The log of the user's next sessions |
 | TV mode on the console | Only tried in the emulator (section 39). It draws 720 lines there too | The dock, about ten minutes, the user's word |
 | The rest of Revelations on the console | Only its start ran there; its tower and the bat cloud ran on the PC and in the emulator | The user's play or a run with their word |
-| The fix for the start that crashed the Switch (section 45), on the console | Checked on the PC and in the emulator, not yet on the console: some starts in a row, then the speed again | The user's word for the copy and the runs |
-| Publishing the installer | `release/` holds the final version since 25 December (0.2.0, section 43). Before it goes out: the fix of section 44, the check for personal details, `test/check_release.py` with `release/` committed | Only when the user wants a release |
+| Publishing the installer | `release/` holds the final version since 25 December (0.2.0, section 43). Before it goes out: a package made with 0.2.1 (its program has not run on the console; the same fix has, section 46), the check for personal details, `test/check_release.py` with `release/` committed | Only when the user wants a release |
 
 **Not needed now:**
 
@@ -1149,3 +1148,21 @@ and `sub_821D7340` (with its second name): the same source, but the call of a re
 
 **Can the sysmodules be the cause?** (the user's question) In part. By the published kernel source (Atmosphere, `kern_kernel.hpp` and `.cpp`) games have a table of 20,000 memory blocks and system programs one of 10,000 of their own, so sysmodules cannot use up the game's. But the block info (4,000)
 and the page tables are one pool for all, and each being empty gives the same 0xCE01. nvservices, a system program, stopped with it too, which fits a shared pool. So sysmodules can make it tighter; that they did is not shown. The game is by far the larger user, and it had been closed and started several times shortly before.
+
+## 46. The fix on the console (run 20, 2026-12-25, 20:28 to 21:05, the user: "Yes, copy and test")
+
+The user's version with the fix (`out/fix_1225/renut.nro`, md5 945e7417...) is `clos2-nx.nro` on the card since then, read back whole. The one from before lies beside it as `clos2-nx.nro.old`.
+
+- **Starts:** 12 of 12 good, 10 of them in a row, each closed at the title screen and started again within seconds (`out/console/run20/quick.sh`): title screen after 57 to 58 s every time. 0 error lines, no new crash report.
+- **The new code never had to step in:** no "[gm]" line in any of the 12 logs. So the shortage did not come up again, and this shows that the fix harms nothing, not that it cures the fault: that rests on the PC test (section 45). With the fault as rare as it was, 12 good starts were likely without the fix too.
+- **Speed** (cap off, the save's first picture, 7 lines of 10 s each, `ab20.py`):
+
+| Run, in this order | fps | Frame ms | 99th percentile ms | Render thread ms | GPU ms |
+|---|---|---|---|---|---|
+| with the fix 1 | 36.69 | 27.25 | 32.3 | 7.72 | 23.13 |
+| before the fix | 36.54 | 27.37 | 31.7 | 7.57 | 23.11 |
+| with the fix 2 | 36.76 | 27.20 | 31.8 | 7.60 | 23.12 |
+
+No difference (run 19 the same evening: 36.76 and 36.94 for the version before the fix).
+- **After it:** the user's settings (30 fps cap) are in place again, the save's four files unchanged. New on the card: `clos2-nx.nro.old`, `clos2.toml.speedtest`, the logs renut_027 to renut_039.
+- If a black start ever comes back: `logs/rex/rex_crash.log` now names the reason, and the "[gm] fallbacks" line of the log says whether the new code stepped in.
