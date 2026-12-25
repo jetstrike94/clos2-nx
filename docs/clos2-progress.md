@@ -178,3 +178,4 @@
 - 19:35 to 20:35 "Yes, fix it": the black start fixed in `sdk` (53a4982), shown on the PC with a pretend kernel; both versions built with the kept profile, 153,145 of 153,153 functions unchanged; both played in the emulator; installer 0.2.1. Not on the console yet. Section 45.
 - 20:28 to 21:05 "Yes, copy and test": **console run 20**, the user's version with the fix. 12 of 12 starts good, the new code never needed; 36.7 and 36.8 fps against 36.5 before the fix. It stays on the card; settings and save as before. Section 46.
 - 21:05 to 21:20 "cleanup the trees and upload both": both repositories checked over their whole history and pushed to GitHub, private. Section 47.
+- 21:25 to 23:20 "cleanup all unnecessary files from the clos2-nx repo": 25,011 files to 7,666, 511 MB to 188 MB; a fresh clone builds the Switch and the PC version. Section 48.

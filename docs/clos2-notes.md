@@ -1174,3 +1174,14 @@ No difference (run 19 the same evening: 36.76 and 36.94 for the version before t
 - `pgo-inplace/` (the profile of the current builds) is in the repository now. The installer's `release/` too, as 0.2.1; `test/check_release.py`: 4 of 4 files match the manifest, in a fresh clone as well. Its NRO is the recompiled program, without the game's shaders and files.
 - Not done: no GitHub release or tag, no GitHub Pages. Making either repository public is the user's decision. Before that: a package made with 0.2.1 on the console.
 - Work folders (`out/`, `app/out/`) are not in git and were left alone.
+
+## 48. The repository without what this port does not use (2026-12-25, 21:25 to 23:20, the user: "cleanup all unnecessary files from the clos2-nx repo")
+
+- 511 MB in 25,011 files became 188 MB in 7,666. The history keeps everything: `git checkout ca04be06 -- <path>` brings a file back. The ultimate base has it all too.
+- **How it was chosen:** the files the Switch and PC builds, uam and glslang really read (ninja's records of 10 build folders, 3,809 of them). A library's source stays when a configuration of this build could compile it.
+- **Out:** the libraries' tests, documentation and examples (208 MB); FFmpeg's sources the SDK's CMake does not list (66 MB); SPIRV-Tools' sources, only its headers are read (27 MB); MoltenVK, vulkan-loader and metal-cpp, for Apple systems only (16 MB); `natives/`, `shaders/`, `tools/renut_patches/` and the tools and pages of other games (10 MB, with nfsmw-nx's uncompiled renderer in `app/src/native`).
+- `tools/clos2_library_natives.py` and `tools/natives_find.py` read `natives/`: copy it from the base before running them.
+- **Found on the way:** nine generated FFmpeg files (`config.h`, `avconfig.h`, the codec lists) were kept out of git by FFmpeg's own `.gitignore`, so a fresh clone could not build. They are in now, the same as the base's.
+- **Checked:** a fresh clone with only the generated code, the shaders, spirv-cross and the DXC files put beside it built from nothing: the code generator, uam, glslangValidator, the Switch NRO (1,252 steps) and the PC program, no compile failure. The clone
+  also found two folders the first list had missed (the shader translator compiles `zstd/programs` and `xxHash/cli`; its build folder lies inside the PC one): back in. The trained final build in this folder needs only its version stamp again.
+  `tools/tests`: the same 26 fail before and after (they need arguments, a compiler on the path or another game); one test went with `natives/`. Not run: the clone's two programs. The test clone is `out/clean_check` (6 GB, not in git; can go).
