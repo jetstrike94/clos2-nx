@@ -1010,7 +1010,8 @@ Switch (31, 36); the freezes for shaders (33, 35, 36); the dark areas and the sm
 | 30 fps in normal play | The opening holds it (below). Not known yet for the city, where the slow stretch of 24 December was | The log of the user's next sessions |
 | TV mode on the console | Only tried in the emulator (section 39). It draws 720 lines there too | The dock, about ten minutes, the user's word |
 | The rest of Revelations on the console | Only its start ran there; its tower and the bat cloud ran on the PC and in the emulator | The user's play or a run with their word |
-| Publishing the installer | `release/` holds the final version since 25 December (0.2.0, section 43). Before it goes out: a run of that program on the console, the check for personal details, `test/check_release.py` with `release/` committed | Only when the user wants a release |
+| The start that crashed the Switch (section 44) | One start of many; it takes the whole console down. In every version | A fix in `sdk`, so the user's decision about a new training session |
+| Publishing the installer | `release/` holds the final version since 25 December (0.2.0, section 43). Before it goes out: the fix of section 44, the check for personal details, `test/check_release.py` with `release/` committed | Only when the user wants a release |
 
 **Not needed now:**
 
@@ -1043,7 +1044,7 @@ the shader table without SPIR-V). 87,223,530 bytes, md5 501770392234a30995821ce0
 
 - The same sources: `sha256sum -c out/pgo_round2/tree.sha256`, 28,334 files, only `app/clos2_switch.toml` (the player's defaults) differs. The same profile, no mismatch line; CMake's settings differ only in the shader option and its two paths.
 - No game shader in it: 0 of 600 samples of the shader packages and 0 of 30 original containers are found, while the final build has all 600. No user path, name or home address in it.
-- It is a link of its own, so its code need not lie at the same addresses as in the build measured in section 40. It has not run on the console.
+- It is a link of its own, so its code need not lie at the same addresses as in the build measured in section 40. It ran on the console the same evening at the same speed (section 44).
 - `app/out/switch-pgo-final` is now configured without the shaders. For a normal build there: `out/build_fin.ps1` with `-DBANJO_RENUT_RELEASE_SHADERS=OFF` added.
 
 **The shaders**: `variants.txt` has 70,473 variants (7,235 before): the console's list of run 11 and the list of the chapter runs of 25 December, the log of run 15, and the predictions from score 0.01 on, with the options of section 35.
@@ -1078,3 +1079,44 @@ byte programs of that file. So `deko3d_glsl.bin` and `deko3d_shaders.bin` of one
 | The package's shader files, list and program (its emulator twin, `app/out/switch-release-emu`) in the emulator (`out/release_1225/emu_test.sh`) | first start without a settings file: writes the player's defaults; then the user's save, walking and attacking: right pictures, 0 error lines, 14 MB of texts in memory, 9 variants made in the first start and none after it |
 
 With the DLC the page says "not the reference build's", because Revelations brings a shader of its own; the reference is the build without it.
+
+## 44. The installer's version on the console, and a start that crashed the Switch (run 19, 2026-12-25, 18:08 to 19:31, the user: "Yes, test it")
+
+The package was built again through the page, with the disc image, update and DLC. Its program, both shader files and pipeline list went onto the card beside the user's files, which waited under other names (`out/console/run19/swap.py`: renames only).
+The card's own `game_root` and `dlc` were used; the package's have the same sizes.
+
+**It works, at the same speed.** First start without a settings file: title screen in under a minute, the player's defaults written, the user's save loaded, walked and attacked: right picture. Then with the cap off, the save's first picture, 7 lines of 10 s each:
+
+| Run | fps | Frame ms | 99th percentile ms | Render thread ms | GPU ms |
+|---|---|---|---|---|---|
+| installer 1 | 36.76 | 27.21 | 31.4 | 7.55 | 23.10 |
+| user's 1 | 36.76 | 27.20 | 31.5 | 7.57 | 23.08 |
+| user's 2 | 36.94 | 27.07 | 31.9 | 7.59 | 23.09 |
+| installer 2 | did not start, see below | | | | |
+
+0 error lines, no shader made while playing. The order was to be ABBA; the last run is missing, so a drift within the session is not ruled out, but the two versions lie within 0.2 fps.
+
+**The crash.** The fifth start of the evening (19:12:58, installer's version) stayed black. Someone pressed Home after about 45 s; resumed at 19:15:36 it was still black. At 19:16:26 the game crashed (2168-0002), two seconds later the
+system's graphics service nvservices (2001-0103), and with it the Switch. All of it is in `out/console/run19` (`crash/`, `i2.log`, `rex/`, `sym.py`).
+
+What the reports show:
+- The game's main thread was in its first memory set-up: `sub_82266CA8` writes the last word of the main pool (guest BFC9FFCC; the pool is 206 MB from B2EA01E8). It never drew.
+- It made about 148,000 page faults a second, every one answered "handled" (profile column "SDK handler"; 0 in good runs). So our records had that page as mapped and writable while the kernel did not have it.
+- About 3 s of log lines are missing (19:12:59.0 to 19:13:01.9), from several threads: one batch of the log writer did not reach the card.
+- 2001-0103 is 0xCE01, "out of the kernel's memory blocks". Those are shared by the whole console.
+
+**The fault in the code** (read, not reproduced), `sdk/src/core/guest_memory_switch.cpp`, from port 56 of the base: when a chunk cannot be mapped into a view in one call, `MapChunkIntoViewPagewise` maps it page by page and takes every page that fails for one
+"already mapped", whatever the kernel's answer was. That is right for 0xD401, for which it was made. With 0xCE01 the pages are missing, the chunk is still noted as mapped, and the game faults on them forever. `RexGmCommit` waits and tries again on
+0xCE01; mapping into a view does not. And thousands of single pages use up more of the very blocks that are short.
+**Likely, not proven:** the first map failed with 0xCE01. The line that would say so ("[gm] fallbacks ... first failed map") belongs to the lost batch. Why the blocks were short on that start is not known (the fifth start
+of the evening; other homebrew and the remote-control modules use them too).
+
+**Not the installer's:** the same source is in the user's version. All starts seen before, of any version, were good, so it is rare.
+
+**The fix to make:** 0xCE01 at a view's map waits and tries again as the commit does; page by page only 0xD401 counts as mapped already; anything else ends with a message instead of a hang. It is a change in `sdk` after the PGO training: the user's decision.
+
+**After it:** the user's files are back under their names and read back: program c2a75051..., settings and the four save files unchanged, all 74,124 shader variants readable. The installer's files stay on the card as `*.inst` (about 188 MB; nothing is deleted there).
+
+**Two smaller things:**
+- The buttons by letter in the defaults are `[input_p1]`. A wireless pad used while the console is in the hand counts as player 2 (the console itself is player 1), so it has the buttons by position: there the Switch's B accepts. The remote control is such a pad.
+- Windows kept the hidden Chrome on the four small cores: the package would have taken over an hour. With that limit lifted it went on at full speed. A player's window that is minimised or covered may meet the same; the page does not say so yet.
