@@ -1007,7 +1007,7 @@ Switch (31, 36); the freezes for shaders (33, 35, 36); the dark areas and the sm
 | What | Why | Needs |
 |---|---|---|
 | The later chapters | The user's save of 25 December is at `AcolOne_1A`, about step 44 of 276 in `levels/missionlist.lc`. Nothing after it has run in any version. A fix found there means a new training session, so early is better | The emulator: `tools/clos2_save_goto.py` starts at any mission. Then the user's play |
-| 30 fps in normal play | The final build was measured at one save, and one line of 10 s in a fight had 29.6 without a cap | The log of the user's next sessions |
+| 30 fps in normal play | The opening holds it (below). Not known yet for the city, where the slow stretch of 24 December was | The log of the user's next sessions |
 | TV mode on the console | Only tried in the emulator (section 39). It draws 720 lines there too | The dock, about ten minutes, the user's word |
 | The rest of Revelations on the console | Only its start ran there; its tower and the bat cloud ran on the PC and in the emulator | The user's play or a run with their word |
 | The fixes of 25 December for the ultimate base | The handoff ends at item 25 (00:19). Missing: Brightness without the game's ramp, two textures for scaled and unscaled resolves, even frames at a 30 fps cap, the optimiser tools' misreadings (section 40) | Patches and notes in the handoff folder |
@@ -1026,3 +1026,13 @@ Switch (31, 36); the freezes for shaders (33, 35, 36); the dark areas and the sm
 | The PC window's title and icon | Still the base's. Only for a PC release |
 | Cleaning up the old packages and the first DLC files | About 3 GB, 126 GB are free. `builds/copy_over_usb` is hard links to the game's files, so deleting it frees nothing |
 | Telling the Dragon Age II session of the optimiser tools' misreadings | Its work is paused; when it goes on |
+
+**The user's new game with the final version and the 30 cap** (log renut_022 of 25 December, `out/console/run18`, `fps18.py`): the opening's fights, 12:58:45 to 13:03:45. 29.9 fps on average, every 10 s between 29.1 and 30.0, 29 of 30 of them at
+29.5 or more. GPU 28.9 ms a frame on average, 33.5 ms in the heaviest 10 s, so the graphics chip has little to spare there. Three single frames of 87 to 98 ms: two at a checkpoint (the game writes its save and loads the next part), one not
+looked at. No shader compiled. The three error lines of the log (`xeXamUserReadProfileSettingsEx requested unimplemented setting 00000000`) come once, when a new game starts without a save.
+
+**What the 10 s report costs on the game thread** (its own line "report took"): on the console 2.8 ms at most in this session, 1.3 to 1.7 in runs 1, 2, 12 and 16, once 10.4 in the 57 minutes of run 15. So it makes no hitch there. The
+95 ms of 24 December (progress log, 08:27) are a source comment's figure, not measured here; the emulator's runs have up to 125.
+
+**The saves on the card** (2026-12-25, 14:40, "Put it back"): the user's old save is in place again, all four files the same as the copy on the PC (`out/console/run17/save_user_1252`). The new game's save lies beside it as
+`save_newgame_2026-12-25` (copy: `out/console/run18/save_new_game`).
