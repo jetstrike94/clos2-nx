@@ -6,6 +6,8 @@ A static recompilation of the Xbox 360 game (title 4B4E084D, title update 0.0.1.
 the Switch and on Vulkan on the PC. Made from [renut_nx_ultimate_base](https://github.com/ChanseyIsTheBest/renut_nx_ultimate_base),
 whose README is [docs/base-README.md](docs/base-README.md). The Switch is the goal; the PC build is the step before it and the test bench.
 
+Use the [clos2-nx-installer](https://jetstrike94.github.io/clos2-nx-installer/) to build the game files from your own disc.
+
 > [!IMPORTANT]
 > This repository holds no game files and no code generated from the game. You need your own copy of the game (the disc's files and the
 > title update 0.0.1.4; the Revelations package is optional).
@@ -21,17 +23,13 @@ Measured on a Switch in handheld mode, at 720 lines with SMAA on. No overclock w
 | Memory | 1331.2 MHz |
 
 460.8 MHz is one of the Switch's own handheld GPU speeds. The port asks the system for it at every start (it starts at 307.2 MHz) and
-leaves the CPU and memory clocks alone. In TV mode it asks for nothing.
+leaves the CPU and memory clocks alone.
 
 | Where | Frame cap | Average fps | Notes |
 | --- | --- | --- | --- |
 | Opening fights, 5 minutes | 30 | **29.9** | Every 10 seconds between 29.1 and 30.0 |
 | Sciences District, standing still | Off | **36.8** | The slowest 1 % of frames: about 30 fps |
-| Sciences District, one fight | Off | **29.6** | One 10-second sample |
 
-- **There is no average for the whole game.** It has been played on a Switch up to the Sciences District only. An older build, before the
-  final optimisation (PGO + LTO and other work), averaged 30.2 fps over 73 minutes without a cap, with its slowest stretch at 20 to 25 fps. In one spot
-  measured with both, the optimised build was 26 % faster (28.4 to 35.9 fps). Heavy scenes may still fall below 30.
 - **60 fps is not reached at these clocks.** The option is there for raised clocks, which have not been tested. On the PC build the game
   runs at the right speed at 30, 60 and without a cap.
 - **TV mode has not been measured** on a Switch.
