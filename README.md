@@ -11,8 +11,9 @@ whose README is [docs/base-README.md](docs/base-README.md). The Switch is the go
 > title update 0.0.1.4; the Revelations package is optional).
 
 > [!WARNING]
-> State of 2026-12-24: runs on the PC and in Ryujinx, from the title through the whole throne room (on the PC on into the castle corridor), and in the Revelations package up to
-> its tower. **On a Switch** (handheld): title, opening scene and the throne room's first fights, 30 to 36 fps there, both costumes and the start of Revelations, no fault; the GPU is the limit nearly everywhere. Chapters 2 and later are not tested.
+> State of 2026-12-25: **on a Switch** (handheld) played from the title to the Sciences District, about step 44 of the 276 in the game's own mission list, with both costumes and the start of Revelations, no crash. The PGO + LTO build
+> does 35.9 fps at the newest save without a cap (28.4 before); 30 fps is the default cap. Everything after that point, the rest of Revelations and the TV mode are not tested on a Switch. What is still open:
+> [docs/clos2-notes.md](docs/clos2-notes.md), section 42.
 
 ## Where things are
 

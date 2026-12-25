@@ -585,7 +585,7 @@ them: so the "generic" one had to be compiled first, while the draw waited.
 **The fix** (`renut_raw_vertex_no_wait`, on; `plume_deko3d.cpp`, `createGraphicsPipeline`): a pipeline made on a drawing thread whose vertex shader has no raw variant at hand
 takes the plain vertex inputs, which the shipped cache has for every shader (`--generic`). They are the form the raw ones were made from, so the same bits; the GPU fetches a few more attributes until the
 pipeline's own form is ready. In the emulator, the same way to the same scene with a cache without any raw variant and no pipeline list: **37 draws waited 5.8 s before,
-none after** (247 pipelines took the plain inputs; `out/emu_runs/raw_off_emu`, `raw_on_emu`). Not yet run on the console.
+none after** (247 pipelines took the plain inputs; `out/emu_runs/raw_off_emu`, `raw_on_emu`). On the console since the same evening: no draw waited (section 36).
 
 The six other rows: 18:18:10 (550 ms), 18:31:13, 18:40:04, 19:15:37, 19:19:08 (156 to 204 ms) are waits of the game thread at changes of scene (data archives, saves);
 18:10:49 is the first level's start.
@@ -648,7 +648,7 @@ variants, 60 %; 0.01: 60,593, 77 %. A twin of every prediction with the other de
 | pred_final_emu | the shipped file (the scene is in its recordings) | 0 | 0 |
 
 0 error lines in each; 1,915 records unpacked in 146 ms in all. One run each. pred_on_emu is void: Ryujinx started a minute later than usual and the presses came before the title.
-**Not yet on the console**: neither the gain nor the start with the bigger file (the first start walks it once and writes its index).
+**On the console** since the same evening (section 36): the first walk took 1.56 s, nothing was compiled in play; the user's 57 minutes of 25 December waited for no shader either (section 40).
 The installer page still makes the old set (its variants.txt); it needs `--predicted`, `--dksh-dict` and these two options at the next release.
 
 ## 36. On the console: lights, freezes, speed; and the dark areas a second time (run 12, 2026-12-24)
@@ -680,7 +680,7 @@ Package `2026-12-24_2028_lights_and_freezes_fixed` on the card, 22:15 to 22:21, 
    Same place, middle against maximum: hair median 4 against 14 (the strands show), grey box 27 against 41, wall 2 against 11. `out/report/gamma_middle_and_maximum.png`.
 5. False leads: `banjo_gpu_no_texture_signs` belongs to the older renderer; Renut's `sasrt_renut_texture_signs` is on. The emulated GPU draws no 3D scene here, so it is no reference.
 
-Not done: a setting of the port's own that lightens the shadows only. It changes the picture: the user's decision, and before PGO's training run.
+Not done and not needed now: a setting of the port's own that lightens the shadows only. The game's Gamma and, since section 39, the port's Brightness lift them; the user closed the matter ("Leave it").
 
 ## 37. The user's own screenshots against the recording (2026-12-24, 23:03 to 23:10)
 
@@ -938,7 +938,7 @@ build (c2a75051...); settings, shaders and save the same. The save's first pictu
 
 The final build stays on the card (read back twice, the same md5). The recording's counts (`pgo/banjo_pgo_1.stream`, 10 MB) lie there unused.
 
-**What comes next, with the user's word:** `frame_cap` = 30 in the user's own `clos2.toml` (it says Off), for the "Steady 30" they chose; then their normal play, whose log shows where it still falls below 30.
+**After it:** the user set `frame_cap` = 30 themself the same day ("Let it to 30"). Next is their normal play, whose log shows where it still falls below 30 (section 42).
 
 ## 41. The smoke, and the player's settings as the defaults (2026-12-25)
 
@@ -994,3 +994,35 @@ and A, B, X, Y by letter, and the game runs at 30.0 fps. L+R+PLUS cannot be pres
 **A trap**: a test script that puts keys in front of `[input_p1]` must look for the whole line, not for the characters (a comment had them too, and the whole file was then not valid and not read).
 
 **For the next release**: the installer's `release/clos2-nx.nro` is still the one of 2026-12-24.
+
+## 42. What is still open, and what is not needed (2026-12-25, the user: "check the still to do list, is it relevant or not required now")
+
+Every list written so far was gone through: "Still to do for a steady 30" (told to the user on 24 December), the morning report's "What is next" and "Your decisions", `clos2-near-exact.md`, and the "not yet" lines of these notes.
+
+**Done, off the list:** the scene's copies measured on the console (section 38); PGO + LTO (40); the 30 fps cap, set by the user and the default; the user's settings as the installer's defaults (41); lights through walls on the
+Switch (31, 36); the freezes for shaders (33, 35, 36); the dark areas and the smoke, both as in the original (32, 36, 37, 41); untouched DLC files (18); the poison race on the final code; a forwarder on the Home menu (the user's).
+
+**Still needed:**
+
+| What | Why | Needs |
+|---|---|---|
+| The later chapters | The user's save of 25 December is at `AcolOne_1A`, about step 44 of 276 in `levels/missionlist.lc`. Nothing after it has run in any version. A fix found there means a new training session, so early is better | The emulator: `tools/clos2_save_goto.py` starts at any mission. Then the user's play |
+| 30 fps in normal play | The final build was measured at one save, and one line of 10 s in a fight had 29.6 without a cap | The log of the user's next sessions |
+| TV mode on the console | Only tried in the emulator (section 39). It draws 720 lines there too | The dock, about ten minutes, the user's word |
+| The rest of Revelations on the console | Only its start ran there; its tower and the bat cloud ran on the PC and in the emulator | The user's play or a run with their word |
+| The fixes of 25 December for the ultimate base | The handoff ends at item 25 (00:19). Missing: Brightness without the game's ramp, two textures for scaled and unscaled resolves, even frames at a 30 fps cap, the optimiser tools' misreadings (section 40) | Patches and notes in the handoff folder |
+| The installer for a release | `release/` holds the program of 24 December | Only when the user wants a release |
+
+**Not needed now:**
+
+| What | Why not |
+|---|---|
+| Lights through walls on the PC version | Only that version has it; the Switch is the goal. Needed if the PC version is to be played or given to others |
+| Smaller movies (section 17) | About 700 MB less on the card; needs two downloads and a second loss of quality: the user's decision |
+| Loose loop barriers, NaN signs, relaxed floats, the cleared switches | No measured gain here, and each would need a new training session |
+| Hand-written functions for this game | The load is spread over 1,769 functions (section 33), and PGO + LTO has taken 21 % off the frame |
+| A setting for lighter shadows only | Gamma and Brightness do it |
+| The 1.4 s pause at START on the title | The Revelations package is opened there, once per start |
+| The PC window's title and icon | Still the base's. Only for a PC release |
+| Cleaning up the old packages and the first DLC files | About 3 GB, 126 GB are free. `builds/copy_over_usb` is hard links to the game's files, so deleting it frees nothing |
+| Telling the Dragon Age II session of the optimiser tools' misreadings | Its work is paused; when it goes on |

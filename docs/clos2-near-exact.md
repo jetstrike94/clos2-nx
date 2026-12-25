@@ -120,6 +120,6 @@ turns up in chapter 5 would be changed without anyone noticing. `BLUR_NX_ONLY` /
 
 | Check | State |
 |---|---|
-| The poison race (i) | done on the second code pass: 15 minutes in both scenes, no fault (notes section 19) |
-| Loose loop barriers, NaN signs (e, f: `SSASR_NON_EXACT`) | need a Switch build of their own |
-| Chapters 2 and later | not counted |
+| The poison race (i) | **done**: on the second code pass (15 minutes in both scenes, notes section 19) and again on the final code (runs poison6a and poison6b, 2026-12-25: three scenes, no fault) |
+| Loose loop barriers, NaN signs (e, f: `SSASR_NON_EXACT`) | **not needed now** (2026-12-25): a Switch build of its own and, for a release, a new training session, for a gain nobody has measured here |
+| Chapters 2 and later | not counted. Needed only before one of the cleared switches above is built; the one flush mode, which is on, was judged from two scenes and is watched by playing the later chapters (notes section 42) |
