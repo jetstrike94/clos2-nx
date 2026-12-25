@@ -1024,7 +1024,7 @@ Switch (31, 36); the freezes for shaders (33, 35, 36); the dark areas and the sm
 | A setting for lighter shadows only | Gamma and Brightness do it |
 | The 1.4 s pause at START on the title | The Revelations package is opened there, once per start |
 | The PC window's title and icon | Still the base's. Only for a PC release |
-| Cleaning up the old packages and the first DLC files | About 3 GB, 126 GB are free. `builds/copy_over_usb` is hard links to the game's files, so deleting it frees nothing |
+| Cleaning up | 126 GB are free. The old packages and the first DLC files are about 3 GB; the test runs' logs and pictures are far more: `out/pc_runs` 46 GB, `out/emu_runs` 15 GB (these notes point to some of them). `builds/copy_over_usb` is hard links to the game's files, so deleting it frees nothing |
 | Telling the Dragon Age II session of the optimiser tools' misreadings | Its work is paused; when it goes on |
 
 **The user's new game with the final version and the 30 cap** (log renut_022 of 25 December, `out/console/run18`, `fps18.py`): the opening's fights, 12:58:45 to 13:03:45. 29.9 fps on average, every 10 s between 29.1 and 30.0, 29 of 30 of them at
