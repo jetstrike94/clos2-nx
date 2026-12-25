@@ -1185,3 +1185,10 @@ No difference (run 19 the same evening: 36.76 and 36.94 for the version before t
 - **Checked:** a fresh clone with only the generated code, the shaders, spirv-cross and the DXC files put beside it built from nothing: the code generator, uam, glslangValidator, the Switch NRO (1,252 steps) and the PC program, no compile failure. The clone
   also found two folders the first list had missed (the shader translator compiles `zstd/programs` and `xxHash/cli`; its build folder lies inside the PC one): back in. The trained final build in this folder needs only its version stamp again.
   `tools/tests`: the same 26 fail before and after (they need arguments, a compiler on the path or another game); one test went with `natives/`. Not run: the clone's two programs. The test clone is `out/clean_check` (6 GB, not in git; can go).
+
+## 49. Release 1.0 (2026-12-25, 23:20 to 23:35, the user: "create the 0.2.1 release on GitHub call it v1.0", "Yes, update to 1.0")
+
+- The installer's repository was public by then, with GitHub Pages on and a release "v1.0" (tag `release`), all from the user's account. A push to its `main` changes the public page https://jetstrike94.github.io/clos2-nx-installer/.
+- 1.0 is the program tested as 0.2.1: only the 16 bytes of its version label (NACP, 0x532ed4a) changed, from "0.1.0" to "1.0"; `app/CMakeLists.txt` says 1.0 as well for later builds. sha256 4deede61...; `test/check_release.py` passes on HEAD and on the public page.
+- The tag `release` was moved from 7b95dcf to 2b733e1, so the release's source download holds 1.0. Its text on GitHub needs the user's sign-in: ready in `out/release_v1.0_text.md`.
+- Still open: a whole package made with it on the console; this repository (the source of a GPL-3.0 program that is now public) is private: the user's decision.
