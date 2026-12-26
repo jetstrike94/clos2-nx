@@ -182,3 +182,4 @@
 - 23:20 to 23:35 Release 1.0 on the public installer page. Section 49.
 - Late evening: README: "Performance" (fps, clocks) and "Port settings" (every row of the menu), from the notes and the source (the user: "Add the following to the clos2-nx").
 - 26 December, 00:19 to 00:25 The user's fresh install from the web installer (1.0) is on the Switch and has been started once. Their save copied before it (13 files) and back after it: the 6 save files and the achievements, read back equal. Not yet loaded in the game.
+- 26 December, morning: the working folder cleaned up, 101 GB. Section 50.

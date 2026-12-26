@@ -1192,3 +1192,14 @@ No difference (run 19 the same evening: 36.76 and 36.94 for the version before t
 - 1.0 is the program tested as 0.2.1: only the 16 bytes of its version label (NACP, 0x532ed4a) changed, from "0.1.0" to "1.0"; `app/CMakeLists.txt` says 1.0 as well for later builds. sha256 4deede61...; `test/check_release.py` passes on HEAD and on the public page.
 - The tag `release` was moved from 7b95dcf to 2b733e1, so the release's source download holds 1.0. Its text on GitHub needs the user's sign-in: ready in `out/release_v1.0_text.md`.
 - Still open: a whole package made with it on the console; this repository (the source of a GPL-3.0 program that is now public) is private: the user's decision.
+
+## 50. The working folder cleaned up (2026-12-26, the user: "cleanup the local folder on the pc", "Yes, delete all five")
+
+101 GB deleted for good. What earlier sections name and is gone:
+- the pictures and captures (.png, .rdc) of `out/pc_runs` and `out/emu_runs`; their logs are still there;
+- the tree copies `miss_tree` and `pass_tree`; the build folders in `app/out` but `pc`, `pc_dlc`, `pc_play`, `renut_switch_release` and `switch-pgo-final`. The recording build (`switch-pgo-gen`), the check build (`pc_check`) and the emulator twins have to be built again when needed;
+- in `out`: scale, rdc, parts, lists, before_kill_lanes, pass2_sym, gen_done, gen_pass4, gen_pass5, gen_test, gen_raw, final_keep, normal_nro, pass3_keep, ptrscan, release_nro, gmem, shots_far1, emu_after_1225, emu_after_1225b, hot_pass5, before_pass6, speed60_r*.npz. Their small scripts are in `out/kept_scripts`;
+- every package in `builds` (all from before the fix of section 45) and `builds/copy_over_usb`.
+
+Still there: the user's version and the installer's program with their ELF files (`out/fix_1225`), the console runs with all saves (`out/console`, `out/saves`), what `make_release.sh` reads, the profile (`pgo-inplace`).
+All 72,064 files that were to stay were compared by name and size before and after.
