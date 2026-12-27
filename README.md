@@ -17,7 +17,7 @@ runs in your browser and uploads nothing: give it your Xbox 360 disc of the game
 game. The package goes to `switch/clos2-nx/` on the SD card (about 5.5 GB); start the game from a forwarder made in Sphaira,
 with a 39-bit address space and 4-core mode.
 
-`clos2-nx.nro` and the package hold the game: they are for your own Switch. Do not share them.
+The package holds the game: it is for your own Switch. Do not share it.
 
 ## Performance
 
