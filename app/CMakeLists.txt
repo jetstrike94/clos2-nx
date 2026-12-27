@@ -1780,7 +1780,7 @@ if(REXGLUE_PLATFORM_SWITCH)
     rexglue_switch_add_nro(renut
         NAME "${RENUT_GAME_NAME}"  # port 193: set once, above
         AUTHOR "jetstrike94"  # clos2-nx: this port's author
-        VERSION "1.0"  # clos2-nx (2026-12-25, the user: "call it v1.0"); a plain text icon, no game art
+        VERSION "1.0.1"  # clos2-nx (1.0: 2026-12-25; 1.0.1: 2026-12-27, the menu book docked); a plain text icon, no game art
         ${RENUT_ICON_ARG})
 endif()
 

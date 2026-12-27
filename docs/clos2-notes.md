@@ -1236,3 +1236,26 @@ Its emulator twin with an installer package's shader files (`emu_release.sh`, do
 28 shader variants were compiled during that docked run; the handheld tests of section 45 had none. They are the game's own shaders, so most likely the shipped list lacks variants only TV mode uses. Not looked into; on the Switch each would cost a short wait once.
 
 On the user's Switch since 27 December, 14:28, the old program beside it as `clos2-nx-v1.0.nro.old` (to go back: rename the two). Not started there yet.
+
+**On the Switch** (27 December, the user: "the book works now"). Speed there not measured.
+
+## 52. Release 1.0.1 (2026-12-27, the user: "update the installer too, do we need to update pGO?")
+
+**The profile still fits, no new training advised.** `tools/pgo_profile_check.py` with the changed files named:
+
+| Source | Functions | Not in the profile | Changed |
+|---|---|---|---|
+| `draw.cpp` | 1,173 | 0 | 2 |
+| `textures.cpp`, `queued.cpp` | 537 | 0 | 0 |
+| `ui_scale.cpp` | 111 | 18 | 15 (the tool says LOST) |
+| `smaa.cpp`, `fxaa.cpp` | 258 | 0 | 2 |
+
+The two in `draw.cpp` are `DrawStateLocked`, a short wrapper run for every draw, and `ResolveTargetsLocked`, run for the copies between targets. The work of a draw is in `DrawStateLockedInner`, which has its profile.
+`ui_scale.cpp` is the enlargement and the hold, done once a frame. The build has `-fprofile-partial-training`: a function without a profile is compiled for speed, not for size. This is reasoning, not a measurement.
+
+**The program:** `fixed_release/renut.nro` (the one on the user's Switch) with only its version label changed (NACP, 0x5332d4a, "1.0" to "1.0.1"): 87,244,010 bytes, sha256 bdf0e816..., md5 1e71600e.... `app/CMakeLists.txt` says 1.0.1 for later builds.
+Shader list and texts as in 1.0, so 1.0 is updated by replacing `clos2-nx.nro` alone. Not in it: the 28 variants the docked run compiled (section 51), most of them while loading.
+
+**Checked** (`test/check_release.py` on the commit: 4 of 4 files; a whole package in Node from the disc's files and the update, without the DLC): 1,143 s with 12 threads, 5,817 shaders and 70,461 variants, the same as the release's reference build; the program in the zip is bdf0e816....
+`check_zip.py` needs Python's `lz4`, gone from this PC: run with a stand-in that fails when called (this game has no LZ4 file). NOT done: the page in a browser with these files (its code did not change), 1.0.1 itself on a Switch (the same program but for the label is there).
+Installer commit 2be7def, local; its release text is `out/release_v1.0.1_text.md`.
