@@ -1229,4 +1229,8 @@ A difference that stays: handheld, SMAA runs between the halves as before, so th
 **The build:** `out/console/book_1227/fixed/renut.nro` (the user's version, shaders built in, 114,404,586 bytes, md5 52eae1b1...). It uses the profile of section 40 (`pgo-inplace`), not a new training: `pgo_profile_check.py` finds 2 of 1,173 functions of `draw.cpp` changed, none in `textures.cpp` and `queued.cpp`. The edits keep the line numbers of `draw.cpp`, `smaa.cpp` and `fxaa.cpp`, by which GCC finds the profile.
 
 **The shader input was gone** (`app/out/renut_switch`, deleted in section 50's clean-up; a build with shaders needs it). `tools/switch_shaders.ps1` makes it again (20 minutes), but 5 of the 5,818 GLSL texts came out different (without the pre-computed constants part; why is not known) and the package with them.
-So the package was taken out of the last build's object file instead: byte for byte the one inside the program on the card, so the card's shader files stay valid. Keep `app/out/renut_switch`.
+So the package was taken out of the last build's object file instead: byte for byte the one in the user's version of section 45. Keep `app/out/renut_switch`.
+
+**The installer's version:** since the fresh install of 26 December the card runs the installer's program (no shaders built in). The same source built that way: `out/console/book_1227/fixed_release/renut.nro`, 87,244,010 bytes, md5 75f2ec6b..., version label "1.0". This is the one that fits the card.
+Its emulator twin with an installer package's shader files (`emu_release.sh`, docked, the same way through the game): right, 0 error lines, the halves named once. `app/out/switch-pgo-final` is configured WITHOUT the shaders now.
+28 shader variants were compiled during that docked run; the handheld tests of section 45 had none. They are the game's own shaders, so most likely the shipped list lacks variants only TV mode uses. Not looked into; on the Switch each would cost a short wait once.
