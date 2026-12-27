@@ -34,6 +34,32 @@ bool UiScaleWillRunLocked(const HostSurface *surface);
 // (the caller binds its state again); false and nothing recorded otherwise.
 bool FxaaToUiLocked(HostSurface *surface);
 
+// clos2-nx (2026-12-27, renut_split_composite; render/split_composite_rule.h): a composite that its stencil test keeps out of a
+// part of the image, which the next draw fills with the opposite test. When an upscale would follow it, SMAA (or FXAA) and the
+// upscale wait for that draw: UiScaleWillRunLocked, asked right after the composite, holds them (they answer false, nothing is
+// recorded), and the draw after the other half, or a resolve before it, runs them. A next draw that is not the other half runs
+// them first, as without the hold. A clear between the two needs nothing: the frame is still in the scene's own target.
+struct SplitComposite {
+  const uint8_t *device_state = nullptr;  // the draw under way (render/draw.cpp DrawStateLocked)
+  HostSurface *surface = nullptr;         // held: the composite's target
+  uint64_t generation = 0, frame = 0;
+  uint32_t depth_control = 0, ref_mask = 0, depth_va = 0;
+  bool filled = false;  // the other half is drawn, or is the draw under way
+};
+extern SplitComposite g_split_composite;
+inline bool SplitCompositeHeldLocked() { return g_split_composite.surface != nullptr; }
+void SplitCompositeNextDrawSlow(const uint8_t *device_state);
+void SplitCompositeFinishLocked();
+[[gnu::always_inline]] inline void SplitCompositeNextDrawLocked(const uint8_t *device_state) {
+  g_split_composite.device_state = device_state;
+  if (g_split_composite.surface) [[unlikely]]
+    SplitCompositeNextDrawSlow(device_state);
+}
+[[gnu::always_inline]] inline void SplitCompositeBeforeResolveLocked() {
+  if (g_split_composite.surface) [[unlikely]]
+    SplitCompositeFinishLocked();
+}
+
 // After that, the first draw of the frame that tests depth (or stencil) with the scene's depth target bound (the menus'
 // 3D icons on their item bars, drawn after the composite): fills the UI depth target at the display's resolution from
 // it (nearest texel; the stencil 0) and redirects the rest of the frame's lookups of it there. The UI depth target, or

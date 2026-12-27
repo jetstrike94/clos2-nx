@@ -3,6 +3,8 @@
 
 #include <cstdint>
 
+#include "renut_engine/gpu/render/ui_scale.h"  // clos2-nx (renut_split_composite): SplitCompositeHeldLocked (smaa.cpp, fxaa.cpp)
+
 namespace renut::gpu {
 
 struct HostSurface;

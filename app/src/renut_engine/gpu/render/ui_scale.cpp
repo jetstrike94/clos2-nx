@@ -30,7 +30,12 @@
 #include "renut_engine/gpu/log.h"
 #include "renut_engine/gpu/render/bound_textures.h"  // pgr4-nx (2026-12-11): FXAA's bound source
 #include "renut_engine/gpu/render/fxaa.h"            // pgr4-nx (2026-12-11): FxaaToUiLocked
+#include "renut_engine/gpu/render/composite_after_rule.h"  // clos2-nx (renut_split_composite): ParseHashList
+#include "renut_engine/gpu/render/draw.h"                  // clos2-nx: ForgetBoundGraphicsStateLocked
+#include "renut_engine/gpu/render/smaa.h"
+#include "renut_engine/gpu/render/split_composite_rule.h"
 #include "renut_engine/gpu/render/surfaces.h"
+#include "renut_engine/gpu/render/textures.h"
 
 #include "host_shaders/fsr_easu_ps.spirv.h"
 #include "host_shaders/fsr_flat_ps.spirv.h"
@@ -488,14 +493,17 @@ HostSurface *UiDepthPassLocked(HostSurface *depth, bool begin, const plume::Rend
   return ui;
 }
 
+bool SplitCompositeHoldLocked(HostSurface *surface);  // clos2-nx (renut_split_composite), below
 bool UiScaleWillRunLocked(const HostSurface *surface) {
   return !g_pass.failed && surface && !surface->depth && surface->texture &&
          surface->samples == plume::RenderSampleCount::COUNT_1 && !(surface->scale == UiScale()) && !UiRedirectedLocked() &&
-         State().command_list;
+         State().command_list && !SplitCompositeHoldLocked(const_cast<HostSurface *>(surface));
 }
 
 bool UiScaleAfterCompositeLocked(HostSurface *surface, uint32_t source_override, bool fxaa, uint32_t smaa_weights) {
   NoteCompositeLocked();
+  if (SplitCompositeHeldLocked())  // clos2-nx (renut_split_composite): after the composite's other half
+    return false;
   VideoState &s = State();
   if (g_pass.failed || !surface || surface->depth || !surface->texture ||
       surface->samples != plume::RenderSampleCount::COUNT_1 || surface->scale == UiScale() || UiRedirectedLocked() ||
@@ -825,6 +833,8 @@ bool UiScaleAfterCompositeLocked(HostSurface *surface, uint32_t source_override,
 // HUD keeps the scene's depth target: at the display's resolution it is the UI target's size (UiDepthAfterCompositeLocked
 // leaves it).
 bool FxaaToUiLocked(HostSurface *surface) {
+  if (SplitCompositeHeldLocked())  // clos2-nx (renut_split_composite)
+    return false;
   VideoState &s = State();
   if (g_pass.failed || !surface || surface->depth || !surface->texture ||
       surface->samples != plume::RenderSampleCount::COUNT_1 || !(surface->scale == UiScale()) || UiRedirectedLocked() ||
@@ -892,6 +902,95 @@ bool FxaaToUiLocked(HostSurface *surface) {
   ui->blur_inherit_checked = g_blur_color_write_last;
   RedirectToUiSurfaceLocked();
   return true;
+}
+
+// clos2-nx (2026-12-27, renut_split_composite): see ui_scale.h and split_composite_rule.h.
+REXCVAR_DEFINE_BOOL(renut_split_composite, true, "Renut",
+                    "A final composite its stencil test keeps out of a part of the image, which the next draw fills with the "
+                    "opposite test (Lords of Shadow 2's menu book: the pages): the upscale to the display's resolution waits "
+                    "for that draw. false: it came between the two and the part stayed black (docked at 720 lines)")
+    .lifecycle(rex::cvar::Lifecycle::kInitOnly);
+SplitComposite g_split_composite;
+
+namespace {
+struct DrawStencil {
+  uint32_t depth_control, ref_mask;
+};
+DrawStencil StencilOfDraw(const uint8_t *device_state) {
+  const d3d::Device &dev = *reinterpret_cast<const d3d::Device *>(device_state);
+  return {uint32_t(u32(dev.m_ControlPacket.DepthControl)), uint32_t(u32(dev.m_ValuesPacket.StencilRefMask) & 0xFFFFFFu)};
+}
+}  // namespace
+
+// Asked right after a composite whose upscale would run now (UiScaleWillRunLocked): whether the composite is one half.
+bool SplitCompositeHoldLocked(HostSurface *surface) {
+  static const bool on = REXCVAR_GET(renut_split_composite);
+  SplitComposite &p = g_split_composite;
+  if (!on || !p.device_state || p.surface)
+    return false;
+  const DrawStencil d = StencilOfDraw(p.device_state);
+  if (!banjo::renut_gpu::StencilHalf(d.depth_control))
+    return false;
+  p.surface = surface;
+  p.generation = surface->generation;
+  p.frame = TextureFrameLocked();
+  p.depth_control = d.depth_control;
+  p.ref_mask = d.ref_mask;
+  u32 targets[kResolveTargetWords];
+  ReadResolveTargets(p.device_state, targets);
+  p.depth_va = targets[4];  // (the depth-stencil surface)
+  p.filled = false;
+  return true;
+}
+
+// A draw comes while a composite is held.
+void SplitCompositeNextDrawSlow(const uint8_t *device_state) {
+  SplitComposite &p = g_split_composite;
+  if (!p.filled && device_state && p.frame == TextureFrameLocked()) {
+    u32 targets[kResolveTargetWords];
+    ReadResolveTargets(device_state, targets);
+    const DrawStencil d = StencilOfDraw(device_state);
+    if (banjo::renut_gpu::StencilOtherHalf(p.depth_control, p.ref_mask, d.depth_control, d.ref_mask) && targets[0] &&
+        targets[4] == p.depth_va && GetHostSurfaceLocked(targets[0]) == p.surface) {
+      p.filled = true;  // it goes into the scene's own target, tested against the scene's own stencil
+      static bool logged = false;
+      if (!logged) {
+        logged = true;
+        RGPU_INFO("[renut] a composite in two halves by the stencil (depth control {:08X} then {:08X}, reference and mask "
+                  "{:04X}): the upscale after the second (renut_split_composite)", p.depth_control, d.depth_control,
+                  p.ref_mask & 0xFFFFu);
+      }
+      return;
+    }
+  }
+  SplitCompositeFinishLocked();
+  p.device_state = device_state;  // (this draw may be a composite itself)
+}
+
+// What follows a composite (render/draw.cpp DrawStateLockedInner), for the held one.
+void SplitCompositeFinishLocked() {
+  const SplitComposite p = g_split_composite;
+  g_split_composite.surface = nullptr;
+  g_split_composite.device_state = nullptr;  // (UiScaleWillRunLocked below must not hold it again)
+  HostSurface *surface = p.surface;
+  if (p.frame != TextureFrameLocked() || SurfaceByGenerationLocked(p.generation) != surface || !Video::EnsureCommandListLocked())
+    return;  // the frame ended, or the target was made again
+  static const uint64_t composite = [] {
+    const std::vector<uint64_t> list = banjo::renut_gpu::ParseHashList(banjo::renut_gpu::SmaaAfterPsList());
+    return list.empty() ? uint64_t(0) : list.front();
+  }();
+  // (no resolve lies in the target's image: the halves were drawn into it, which copies such a one out first)
+  const bool smaa_after = SmaaAfterPs(composite) && !surface->handed;
+  const bool fxaa_after = !smaa_after && FxaaAfterPs(composite) && !surface->handed;
+  const bool upscale = UiScaleWillRunLocked(surface);
+  uint32_t smaa_weights = kInvalidDescriptor, fxaa_slot = kInvalidDescriptor;
+  const bool smaa = smaa_after && SmaaRunLocked(surface, upscale && banjo::renut_gpu::SmaaFusedOn(), &smaa_weights);
+  const bool fxaa_fused = fxaa_after && upscale && banjo::renut_gpu::FxaaFusedOn();
+  const bool fxaa = fxaa_after && !fxaa_fused && FxaaRunLocked(surface, upscale, &fxaa_slot);
+  UiScaleAfterCompositeLocked(surface, fxaa && upscale ? fxaa_slot : kInvalidDescriptor, fxaa_fused,
+                              smaa ? smaa_weights : kInvalidDescriptor);
+  ForgetBoundGraphicsStateLocked();
+  InvalidateFastDrawLocked();
 }
 
 }  // namespace renut::gpu

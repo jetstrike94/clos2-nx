@@ -23249,7 +23249,7 @@ inline bool Pgr3CubeFaceSkipped(u32 face) {
 }  // namespace
 
 bool DrawStateLocked(const u8 *device_state, const DrawCall &call, const ReplayConstants *replay) {
-  RecheckUnlockedLocked();  // da2-nx (2026-12-22, renut_unlock_recheck)
+  RecheckUnlockedLocked(), SplitCompositeNextDrawLocked(device_state);  // da2-nx (2026-12-22, renut_unlock_recheck); clos2-nx (renut_split_composite)
   static const bool oob_on = REXCVAR_GET(ssasr_oob_triangles);
   if (oob_on && call.indexed && call.count >= 6 && !call.up_indices) [[unlikely]] {
     const u32 count = OobTriangleCount(device_state, call);
@@ -31074,7 +31074,7 @@ void ResolveTargetsLocked(const u32 *targets, u32 flags, const ClearRect *source
                           u32 dest_texture_va, const d3d::TextureFetchConstant *dest_format,
                           i32 dest_x, i32 dest_y, u32 dest_level, u32 dest_slice,
                           const float clear_color[4], float clear_depth, u32 clear_stencil) {
-  // pgr3-nx (2026-12-03, pgr3_cube_half_rate): the cube's resolves; a face not drawn this update keeps its slice (the
+  SplitCompositeBeforeResolveLocked();  /* clos2-nx (renut_split_composite) */  // pgr3-nx (2026-12-03, pgr3_cube_half_rate): the cube's resolves; a face not drawn this update keeps its slice (the
   // copy is not made, the clear after it is).
   if (Pgr3CubeHalfOn() && targets && dest_level == 0 && dest_slice < 6) [[unlikely]] {
     Pgr3CubeHalf &c = g_cube_half;

@@ -751,7 +751,7 @@ bool SmaaOnlyCompositePs(uint64_t ps_hash) {
 }
 
 bool SmaaRunLocked(HostSurface *surface, bool fused, uint32_t *weights_slot) {
-  VideoState &s = State();
+  if (SplitCompositeHeldLocked()) return false; VideoState &s = State();  // clos2-nx (renut_split_composite)
   Smaa &m = g_smaa;
   // blur-nx (2026-11-12): RGBA16F too. Blur composites into its 1280x720 float target (the 360's 2_10_10_10_FLOAT
   // EDRAM, which Renut makes RGBA16F; pixel shader 91C0712EC807B3DF, the tone-mapped image before the HUD); the passes

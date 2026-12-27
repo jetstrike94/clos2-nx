@@ -319,7 +319,7 @@ bool FxaaAfterPs(uint64_t ps_hash) {
 }
 
 bool FxaaRunLocked(HostSurface *surface, bool into_texture, uint32_t *slot) {
-  VideoState &s = State();
+  if (SplitCompositeHeldLocked()) return false; VideoState &s = State();  // clos2-nx (renut_split_composite)
   Fxaa &f = g_fxaa;
   if (f.failed || !surface || surface->depth || !surface->texture ||
       surface->samples != plume::RenderSampleCount::COUNT_1 || !s.command_list)

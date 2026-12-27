@@ -1203,3 +1203,30 @@ No difference (run 19 the same evening: 36.76 and 36.94 for the version before t
 
 Still there: the user's version and the installer's program with their ELF files (`out/fix_1225`), the console runs with all saves (`out/console`, `out/saves`), what `make_release.sh` reads, the profile (`pgo-inplace`).
 All 72,064 files that were to stay were compared by name and size before and after.
+
+## 51. The black book when docked (2026-12-27, the user: "check my last two screenshots, the book becomes black when the switch is in docked mode")
+
+**Seen:** version 1.0, docked: both pages of the menu book and their text black; frame, ribbon and button hints right. Handheld right. The emulator showed the same docked, with the default settings. With the docked resolution at 1080 the book was right.
+
+**Cause** (draw log, `out/console/book_1227/dl`): on the book screens the game draws its final picture in two halves by the stencil. Draw 126 (the final composite, 2704783DB3104059) fills everything but the pages (EQUAL, reference 0, mask 0x80), draw 127 copies the pages in (NOTEQUAL, the same reference and mask).
+Docked, the 3D is drawn at 720 lines and enlarged to 1080 right after the composite, and the rest of the frame goes into the enlarged picture. That came between the two halves. The enlarged picture's stencil is 0 everywhere, so the second half filled nothing. Handheld enlarges nothing.
+The title screen's composite has no stencil test.
+
+**The fix** (`renut_split_composite`, on; `render/split_composite_rule.h`, `ui_scale.cpp`): a composite with a stencil test that can fail, after which the enlargement would run, holds SMAA and the enlargement back until the other half is drawn (same target, same depth surface, same reference and mask, opposite test).
+Any other draw, or a resolve, runs them first, as before. It acts only when the picture is enlarged: handheld and docked at 1080 take the same way as before.
+A difference that stays: handheld, SMAA runs between the halves as before, so the pages get none; docked, the pages get it now.
+
+**Checked** (emulator, `out/console/book_1227`, `python tools/relink_emu.py --from switch-pgo-final --to book-fix-emu`):
+
+| Run | Result |
+|---|---|
+| docked, both start screens and the page turn | right; the log names the two halves once |
+| docked, the user's save: loading, play, pause book, map book | right, 0 error lines |
+| handheld, before and after the fix | looks the same; the new code never acts (0 lines). The book sways, so no two frames could be compared pixel by pixel |
+
+`tools/tests/split_composite_rule_test.cpp` passes. NOT checked: on the Switch, its speed there, the PC version (not built).
+
+**The build:** `out/console/book_1227/fixed/renut.nro` (the user's version, shaders built in, 114,404,586 bytes, md5 52eae1b1...). It uses the profile of section 40 (`pgo-inplace`), not a new training: `pgo_profile_check.py` finds 2 of 1,173 functions of `draw.cpp` changed, none in `textures.cpp` and `queued.cpp`. The edits keep the line numbers of `draw.cpp`, `smaa.cpp` and `fxaa.cpp`, by which GCC finds the profile.
+
+**The shader input was gone** (`app/out/renut_switch`, deleted in section 50's clean-up; a build with shaders needs it). `tools/switch_shaders.ps1` makes it again (20 minutes), but 5 of the 5,818 GLSL texts came out different (without the pre-computed constants part; why is not known) and the package with them.
+So the package was taken out of the last build's object file instead: byte for byte the one inside the program on the card, so the card's shader files stay valid. Keep `app/out/renut_switch`.
