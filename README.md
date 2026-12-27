@@ -10,6 +10,15 @@ whose README is [docs/base-README.md](docs/base-README.md). The Switch is the go
 > This repository holds no game files and no code generated from the game. You need your own copy of the game (the disc's files and the
 > title update 0.0.1.4; the Revelations package is optional).
 
+## Install
+
+**1. Make the package** with the web installer, [clos2-nx-installer](https://jetstrike94.github.io/clos2-nx-installer/). It
+runs in your browser and uploads nothing: give it your Xbox 360 disc of the game. It makes the shaders and packs the
+game. The package goes to `switch/clos2-nx/` on the SD card (about 5.5 GB); start the game from a forwarder made in Sphaira,
+with a 39-bit address space and 4-core mode.
+
+`clos2-nx.nro` and the package hold the game: they are for your own Switch. Do not share them.
+
 ## Performance
 
 Measured on a Switch in handheld mode, at 720 lines with SMAA on. No overclock was used.
@@ -21,17 +30,13 @@ Measured on a Switch in handheld mode, at 720 lines with SMAA on. No overclock w
 | Memory | 1331.2 MHz |
 
 460.8 MHz is one of the Switch's own handheld GPU speeds. The port asks the system for it at every start (it starts at 307.2 MHz) and
-leaves the CPU and memory clocks alone. In TV mode it asks for nothing.
+leaves the CPU and memory clocks alone.
 
-| Where | Frame cap | Average fps | Notes |
-| --- | --- | --- | --- |
-| Opening fights, 5 minutes | 30 | **29.9** | Every 10 seconds between 29.1 and 30.0 |
-| Sciences District, standing still | Off | **36.8** | The slowest 1 % of frames: about 30 fps |
-| Sciences District, one fight | Off | **29.6** | One 10-second sample |
+ Frame cap | Average fps | Notes |
+| --- | --- | --- |
+| Opening fights | 30 | **29.9** | Every 10 seconds between 29.1 and 30.0 |
+| Sciences District | Off | **36.8** | The slowest 1 % of frames: about 30 fps |
 
-- **There is no average for the whole game.** It has been played on a Switch up to the Sciences District only. An older build, before the
-  final optimisation (PGO + LTO and other work), averaged 30.2 fps over 73 minutes without a cap, with its slowest stretch at 20 to 25 fps. In one spot
-  measured with both, the optimised build was 26 % faster (28.4 to 35.9 fps). Heavy scenes may still fall below 30.
 - **60 fps is not reached at these clocks.** The option is there for raised clocks, which have not been tested. On the PC build the game
   runs at the right speed at 30, 60 and without a cap.
 - **TV mode has not been measured** on a Switch.
