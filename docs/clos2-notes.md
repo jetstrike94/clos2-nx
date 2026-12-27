@@ -1234,3 +1234,5 @@ So the package was taken out of the last build's object file instead: byte for b
 **The installer's version:** since the fresh install of 26 December the card runs the installer's program (no shaders built in). The same source built that way: `out/console/book_1227/fixed_release/renut.nro`, 87,244,010 bytes, md5 75f2ec6b..., version label "1.0". This is the one that fits the card.
 Its emulator twin with an installer package's shader files (`emu_release.sh`, docked, the same way through the game): right, 0 error lines, the halves named once. `app/out/switch-pgo-final` is configured WITHOUT the shaders now.
 28 shader variants were compiled during that docked run; the handheld tests of section 45 had none. They are the game's own shaders, so most likely the shipped list lacks variants only TV mode uses. Not looked into; on the Switch each would cost a short wait once.
+
+On the user's Switch since 27 December, 14:28, the old program beside it as `clos2-nx-v1.0.nro.old` (to go back: rename the two). Not started there yet.
