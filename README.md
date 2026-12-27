@@ -32,8 +32,8 @@ Measured on a Switch in handheld mode, at 720 lines with SMAA on. No overclock w
 460.8 MHz is one of the Switch's own handheld GPU speeds. The port asks the system for it at every start (it starts at 307.2 MHz) and
 leaves the CPU and memory clocks alone.
 
- Frame cap | Average fps | Notes |
-| --- | --- | --- |
+| Where | Frame cap | Average fps | Notes |
+| --- | --- | --- | --- |
 | Opening fights | 30 | **29.9** | Every 10 seconds between 29.1 and 30.0 |
 | Sciences District | Off | **36.8** | The slowest 1 % of frames: about 30 fps |
 
