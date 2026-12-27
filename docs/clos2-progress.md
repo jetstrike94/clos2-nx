@@ -186,3 +186,4 @@
 - 27 December, 11:15 to 12:45 The menu book black when docked: found (the enlargement to 1080 came between the two halves of the final picture), fixed, right in the emulator docked and handheld. Not on the Switch yet. Section 51.
 - 27 December, 14:24 to 14:28 The fixed program (installer's version, md5 75f2ec6b...) is on the Switch as `clos2-nx.nro`, read back equal before the swap. The old 1.0 (md5 5ef17122...) is beside it as `clos2-nx-v1.0.nro.old`. Save, settings and shader files not touched. Not started there yet.
 - 27 December, 14:50 to 15:45 The user: "the book works now". Release 1.0.1 made in the installer (local commit 2be7def, not pushed): the fixed program with its label. No new PGO training advised. A whole package made and checked. Section 52.
+- 27 December, 15:57 Installer 1.0.1 published; the public page serves its files. Section 52.

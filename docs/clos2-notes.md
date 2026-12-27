@@ -1259,3 +1259,5 @@ Shader list and texts as in 1.0, so 1.0 is updated by replacing `clos2-nx.nro` a
 **Checked** (`test/check_release.py` on the commit: 4 of 4 files; a whole package in Node from the disc's files and the update, without the DLC): 1,143 s with 12 threads, 5,817 shaders and 70,461 variants, the same as the release's reference build; the program in the zip is bdf0e816....
 `check_zip.py` needs Python's `lz4`, gone from this PC: run with a stand-in that fails when called (this game has no LZ4 file). NOT done: the page in a browser with these files (its code did not change), 1.0.1 itself on a Switch (the same program but for the label is there).
 Installer commit 2be7def, local; its release text is `out/release_v1.0.1_text.md`.
+
+**Published** 27 December, 15:57 (the user: "Yes, publish it", with the profile of section 40): installer `main` = 2be7def; `check_release.py` on the public page: 4 of 4 files. The tag `release` and GitHub's release "v1.0" are unchanged: a release entry for 1.0.1 needs the user's sign-in.
