@@ -216,3 +216,8 @@
 - 15:35 to 15:55 The final Switch program in the emulator: the fight with every draw compared (0 differ), the gateway docked with the menu book. The port's new menu could not be pictured (the PC's screen asleep). The emulator card's own files and saves are back.
 - 22:10 to 23:32 "Yes, copy and test": **console run 21**, docked. The synced program (no PGO) 42.4 fps, 1.0.1 (PGO) 37.3, the plain build of 24 December 29.9; `renut_direct` on 34.0, so it is off in this port's Switch settings now (not built yet). The new menu looked at.
   The installer's shader package on the card spoiled the first runs' shader cache; repeated without it: no draw waited. 1.0.1, the save, the settings and the shader files are back and read back equal; the test's files (`t_*`, about 385 MB) are still on the card.
+
+## 30 December
+
+- 00:02 The Switch build with `renut_direct = false` (4 files, linked in seconds).
+- 00:10 to 00:52 **Console run 22**, docked: CMAA2, dynamic frame generation, 900 lines, 720 to 900 lines by the GPU's time. Table in docs/ultimate-sync.md. 1.0.1, the save and the settings are back, read back equal. Handheld waits for the Switch to leave its dock.

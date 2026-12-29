@@ -132,11 +132,34 @@ Run 21, 29 December 2026, 22:10 to 23:32 (the user: "Yes, copy and test"). The S
 - 0 error lines in all runs. Two crash reports of 23:11:30 and 23:11:37 are the Homebrew loader's "file not found" (2002-0001): the tile was started at the console while the program's files were being renamed.
 - Not measured: handheld (on 25 December the GPU took 23 ms a frame there, so the gain can be smaller), other scenes, a long play.
 
+### The new functions on the console, docked
+
+Run 22, 30 December 2026, 00:10 to 00:47 (the user: "let's try CMAA2, Dynamic Frame gen, followed by a handheld run check and a 900p docked run if possible"). The build of d09b088f (md5 734762e0...), docked, one run each, mean of the steady 10 s lines
+(`out/console/run22`). Hall: the save of 25 December. Teleport room: the player's newest save, with a short cutscene at its start. 0 error lines in all runs.
+
+| Place, cap off | Setting | fps | GPU ms | Slowest 1 % fps |
+|---|---|---|---|---|
+| Hall | 720 lines, SMAA | 42.7 | 16.7 | 36.6 |
+| Hall | 720 lines, CMAA2 | 43.0 | 16.8 | 36.6 |
+| Hall | 900 lines, SMAA | 40.3 | 23.5 | 34.3 |
+| Hall | 720 lines, SMAA, dynamic frame generation | 30.0 real, 60.0 shown | 17.3, and 4.1 of the generator | |
+| Hall | 900 lines, CMAA2, dynamic frame generation, camera turning | 30.0 real, 60.0 shown | 26.0 | |
+| Teleport room | 720 lines, CMAA2 | 50 to 52, its cutscene 37.4 | 19.7, cutscene 26.7 | 44 |
+| Teleport room | 900 lines, CMAA2 | 35 to 36, its cutscene 26.0 | 28.2, cutscene 38.4 | 33 |
+| Teleport room | 900 lines, CMAA2, dynamic frame generation | 30.0 real, 60.0 shown, its cutscene 26.1 | 28 to 31, cutscene 36.0 | |
+| Teleport room, cap 30 | 720 to 900 lines by the GPU's time, CMAA2 | 30.0, its cutscene 29.4 to 29.8 | 27.4, cutscene 27.2 | 28 |
+
+- CMAA2 costs nothing measurable here. Against SMAA the still picture looks the same (`aa_compare.png`); 900 lines are plainly sharper than either at 720.
+- 900 lines fixed are no steady 30 everywhere. Dynamic resolution between 720 and 900 (`banjo_renut_dynamic_docked_high = 900`, `banjo_renut_dynamic_gpu_ms = 31`, `banjo_renut_dynamic_down_s = 0.5`,
+  `banjo_renut_dynamic_down_to_room = true`, `banjo_renut_dynamic_average_weight = 0.15`) went to 720 in the cutscene within two seconds and was back at 900 five seconds after its end. One stop of 100 ms and one of 80 ms in that time (720 lines
+  fixed: 72 ms at the same place).
+- Dynamic frame generation used the LSFG files in the card's shared folder.
+
 ### What of the new functions fits this game
 
 | Function | Here |
 |---|---|
-| CMAA2, TAA, MSAA 8x, 900 and 1080 lines handheld, FSR 3.1, dynamic frame generation, rumble strength, stick settings | in the menu; none tried in this game yet. The defaults stay |
+| CMAA2, TAA, MSAA 8x, 900 and 1080 lines handheld, FSR 3.1, dynamic frame generation, rumble strength, stick settings | in the menu. Tried docked: CMAA2, dynamic frame generation, 900 lines (above). The defaults stay |
 | FSR 3.1 | only docked (720 lines to 1080), or below 720 lines handheld; needs the scene's camera found in this game's draws, else MAKO stands in |
 | TAA | the same need; SMAA stands in |
 | Mods folder | whole files only: this game keeps nearly everything in four `.packed` archives, so films and whole archives can be replaced, single textures not |
