@@ -3,55 +3,47 @@
 instruction (tools/natives_find.py, "found"), and that hold no address of their own game and call no guest function.
 
 Writes app/src/cpu/hot/sdk/clos2_library_natives.h (each source header's helpers and the chosen natives, the helpers in a
-namespace of this port's own, so two ports' helpers of one name do not meet) and app/src/cpu/hot/hand.txt. The
-sine's constants are this game's (read from its instructions; SINE below). Switches: katamari_sdk_natives_off's groups
+namespace of this port's own, so two ports' helpers of one name do not meet) and app/src/cpu/hot/hand.txt.  Switches: katamari_sdk_natives_off's groups
 (1 C runtime, 2 maths, 32 Direct3D-side).
 
-  python tools/clos2_library_natives.py
+  python tools/clos2_library_natives.py [the base's natives folder: this repository does not carry it]
 """
 import csv
 import pathlib
 import re
+import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-N = ROOT / 'natives'
+N = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / 'natives'
 HOT = ROOT / 'app' / 'src' / 'cpu' / 'hot'
-# here -> (the native, its header, the switch's group, what it is)
+# here -> (the native, its header, the switch's group, what it is, what it does otherwise and what it costs)
+# The costs: Cortex-A57 cycles a call, tools/native_bench/cycles.py on made-up calls of many lengths (2026-12-29): the native against
+# the machine copy of the same function. What takes more than 80 % of the copy, or has no loop and under 45 instructions, is out:
+# mbtowc, the control word's and status word's translations, frexp's exponent, round to nearest even, pow's classifier, SetLastError (no
+# loop); strncmp 81 %, sine 93 %, memchr 99 %, _fpclass 100 %, exp 101 %, wcslen 125 %, the descriptor's byte swap 150 %, memcmp 363 %.
 PICK = [
-    ('82958610', '828DAF50', 'pgr4/sdk/pgr4_sdk_crt_natives.h', 0, 'strchr'),
-    ('82958D80', '828DB010', 'pgr4/sdk/pgr4_sdk_crt_natives.h', 0, 'strrchr'),
-    ('82958410', '828DAF00', 'pgr4/sdk/pgr4_sdk_crt_natives.h', 0, 'strncmp'),
-    ('829601E0', '828DB550', 'pgr4/sdk/pgr4_sdk_crt_natives.h', 0, '_stricmp'),
-    ('8295EB80', '828DBF18', 'pgr4/sdk/pgr4_sdk_crt_natives.h', 0, 'wcslen'),
-    ('82975728', '828F4E30', 'pgr4/sdk/pgr4_sdk_crt_natives.h', 0, 'mbtowc of the C locale'),
-    ('8295E328', '828E1A00', 'pgr4/sdk/pgr4_sdk_crt_natives.h', 0, 'control word translation'),
-    ('829637A0', '828E59B0', 'pgr4/sdk/pgr4_sdk_crt_natives.h', 0, 'frexp exponent'),
-    ('82964060', '828E6218', 'pgr4/sdk/pgr4_sdk_crt_natives.h', 0, 'status word to code'),
-    ('82BC4AE0', '828E2C00', 'pgr4/sdk/pgr4_sdk_crt_natives.h', 0, 'memcmp'),
-    ('8295F340', '8247B9F0', 'pgr3/sdk/pgr3_sdk_crt_natives.h', 0, 'memchr'),
-    ('8295BC30', '82479D88', 'pgr3/sdk/pgr3_sdk_crt_natives.h', 0, '_fpclass'),
-    ('82963970', '82486E80', 'pgr3/sdk/pgr3_sdk_crt_natives.h', 0, 'round to nearest even'),
-    ('8295B480', '8247A2A0', 'pgr3/sdk/pgr3_sdk_math_natives.h', 1, "pow's integer classifier"),
-    ('826A41E0', '826B33B0', 'pgr4/sdk/pgr4_sdk_d3d_natives.h', 5, 'SetLastError'),
-    ('826A49B0', '826B2310', 'pgr4/sdk/pgr4_sdk_d3d_natives.h', 5, '128-byte chunk copy, aligned source'),
-    ('826A4CD4', '826B2634', 'pgr4/sdk/pgr4_sdk_d3d_natives.h', 5, '128-byte chunk copy, any source'),
-    ('826A51A0', '826B2B00', 'pgr4/sdk/pgr4_sdk_d3d_natives.h', 5, '128-byte chunk copy, aligned source, dcbz of the destination'),
-    ('826A5530', '826B2E90', 'pgr4/sdk/pgr4_sdk_d3d_natives.h', 5, '128-byte chunk copy, any source, dcbz of the destination'),
-    ('826A5A50', '823C7E70', 'pgr3/sdk/pgr3_sdk_d3d_natives.h', 5, '128-byte chunk copy, unaligned source'),
-    ('8297CFB8', '823E9A68', 'pgr3/sdk/pgr3_sdk_d3d_natives.h', 5, 'descriptor byte swap'),
-    ('829579A8', '82954478', 'blur/blur_hand_natives_jq012.h', 1, 'sine'),
-    ('8295E0E0', '82954F28', 'blur/blur_hand_natives_batch2.h', 1, 'exp'),
+    ('82958610', '828DAF50', 'pgr4/sdk/pgr4_sdk_crt_natives.h', 0, 'strchr',
+     'a byte a turn as the original, but plain compares: no condition registers kept, two registers written at the end; 30 cycles against 42 (71 %)'),
+    ('82958D80', '828DB010', 'pgr4/sdk/pgr4_sdk_crt_natives.h', 0, 'strrchr',
+     'a byte a turn as the original, but plain compares and one register written at the end; 42 cycles against 54 (78 %)'),
+    ('829601E0', '828DB550', 'pgr4/sdk/pgr4_sdk_crt_natives.h', 0, '_stricmp',
+     'a byte a turn as the original; plain compares, one register written at the end; 92 cycles against 120 (77 %)'),
+    ('826A49B0', '826B2310', 'pgr4/sdk/pgr4_sdk_d3d_natives.h', 5, '128-byte chunk copy, aligned source',
+     'one memcpy of the whole length and one card mark, for eight swapped loads and stores a chunk; 387 cycles against 1,104 (35 %)'),
+    ('826A4CD4', '826B2634', 'pgr4/sdk/pgr4_sdk_d3d_natives.h', 5, '128-byte chunk copy, any source',
+     'as 826A49B0: one memcpy from the bytes as they lie, for aligned loads and a permute of each pair; 387 cycles against 1,294 (30 %)'),
+    ('826A51A0', '826B2B00', 'pgr4/sdk/pgr4_sdk_d3d_natives.h', 5, '128-byte chunk copy, aligned source, dcbz of the destination',
+     'as 826A49B0; the lines are not zeroed before they are written whole; 624 cycles against 1,905 (33 %)'),
+    ('826A5530', '826B2E90', 'pgr4/sdk/pgr4_sdk_d3d_natives.h', 5, '128-byte chunk copy, any source, dcbz of the destination',
+     'as 826A4CD4; the lines are not zeroed before they are written whole; 624 cycles against 2,216 (28 %)'),
+    ('826A5A50', '823C7E70', 'pgr3/sdk/pgr3_sdk_d3d_natives.h', 5, '128-byte chunk copy, unaligned source',
+     'one memmove of the whole chunks and one card mark, then the registers as the loop leaves them; 218 cycles against 355 (61 %)'),
 ]
 # Natives already in banjo_hand_natives.h: only a line in hand.txt.
-BASE = [('82957E60', '82C111C0', 'r3', 'memcpy (the large blocks)'), ('82957470', '827E7A40', '', 'memset'),
-        ('82681C00', '821FE108', '', 'SetVertexShaderConstantF (the float constants\' writer)'),
-        ('82681CD8', '821FE230', '', 'SetPixelShaderConstantF (the float constants\' writer)')]
-# Blur's sine: its table, its 1.0 and its "too large" answer, and where this game has them (829579B4-82957A74).
-SINE = {'0x82C40200u': '0x82CCD520u', '0x82005090u': '0x8200DF80u', '0x82C40908u': '0x82CCDC50u'}
-# Blur's exp: its table of constants (here 8295E0E0-E0E4: 709.78, -708.40, infinity, 1 / ln 2, ...), and its memo of recent
-# arguments (a near-exact option of Blur's, with a counter of its own) left out.
-EXP = {'0x82C40350u': '0x82CCDB30u', 'if (blur_nx_exp_memo) {': 'if constexpr (false) {', 'REX_NX_CENSUS(31);': '',
-       'REX_NX_CENSUS(32);': ''}
+BASE = [('82957E60', '82C111C0', 'r3', 'memcpy (the large blocks): up to 128 bytes by 16-byte pieces that overlap, above that RexCopyUp, for loops of bytes, words and lines; 76 cycles against 440 (17 %)'),
+        ('82957470', '827E7A40', '', 'memset: up to 64 bytes by pieces that overlap, above that RexFillUp, for loops of bytes, words and lines; 14 cycles against 26 to 32 at 16 to 64 bytes, 71 against 79 over all lengths to 4 KB'),
+        ('82681C00', '821FE108', '', 'SetVertexShaderConstantF (the float constants\' writer): 16 bytes at a time without swaps (above eight constants RexCopyUp), one card mark; 62 cycles against 138 (45 %)'),
+        ('82681CD8', '821FE230', '', 'SetPixelShaderConstantF (the float constants\' writer): as the vertex shader\'s; 63 cycles against 138 (45 %)')]
 
 
 def blocks(text):
@@ -122,14 +114,6 @@ def main():
     for k, header in enumerate(dict.fromkeys(p[2] for p in PICK)):
         picks = {p[1]: p for p in PICK if p[2] == header}
         text = (N / header).read_text(encoding='utf-8')
-        if 'jq012' in header:
-            for a, b in SINE.items():
-                assert a in text, a
-                text = text.replace(a, b)
-        if 'batch2' in header:
-            for a, b in EXP.items():
-                assert a in text, a
-                text = text.replace(a, b)
         bl = blocks(text)
         helpers = sorted({n for n, _ in bl if n and not n.startswith('n_') and n not in ('banjo', 'hand')})
         out.append(f'// ---- natives/{header}')
@@ -142,21 +126,12 @@ def main():
             if name is None or not name.startswith('n_'):
                 body.append((name, t))
             elif name[2:] in picks:
-                here, _, _, group, what = picks[name[2:]]
+                here, _, _, group, what, why = picks[name[2:]]
                 found.add(name[2:])
-                t = t.replace(f'namespace {name} {{', f'namespace n_{here} {{  // {what}', 1).replace(
+                t = t.replace(f'namespace {name} {{', f'namespace n_{here} {{  // {what}: {why}', 1).replace(
                     f'}}  // namespace {name}', f'}}  // namespace n_{here}')
                 t, n = re.subn(r'(inline bool Native\([^{]*\{)', rf'\1 if (!SdkOn({group}u)) [[unlikely]] return false;', t)
                 assert n == 1, (name, n)
-                # Blur's own switch and run counter for the native (banjo_hand_ids.h): SdkOn above is this port's.
-                if here == '829579A8':
-                    # The sine's save slots: Blur's original has f30/f31 as locals (0), this game's the registers. The slots
-                    # are dead after the return; with the registers' bytes the guard compares every call (2026-12-24).
-                    for off, reg in ((16, 'f30'), (24, 'f31')):
-                        assert t.count(f'St64(d + {off}, 0);') == 1
-                        t = t.replace(f'St64(d + {off}, 0);', f'St64(d + {off}, ctx.{reg}.u64);')
-                t = re.sub(r'\n  if \(!On\(kN[0-9A-F]{8}\)\)[^\n]*', '', t)
-                t = re.sub(r'\n  s\.Hand\(kN[0-9A-F]{8}, 0\);', '', t)
                 body.append((name, t))
         missing = set(picks) - found
         assert not missing, (header, missing)
@@ -173,7 +148,7 @@ def main():
         out.append('')
         for there, p in picks.items():
             regs = exact.get((there, header.split('/')[0]), '')
-            hand.append(f'{p[0]}{" exact=" + regs.replace(" ", "") if regs else ""}   # {p[4]} (natives/{header}, {there})')
+            hand.append(f'{p[0]}{" exact=" + regs.replace(" ", "") if regs else ""}   # {p[4]} (natives/{header}, {there}): {p[5]}')
     text = '\n'.join(out) + '\n'
     # Three of the block copies save r30/r31 (and two of them v64/v65) below their stack pointer and restore them at the end. The
     # native changes neither the registers nor those bytes, which are dead after the return: only where the guard compares

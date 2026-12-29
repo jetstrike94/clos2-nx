@@ -8,10 +8,11 @@
  * format is parked and taken back at the next change. The rules below are what decides it; the cache itself (the textures,
  * the descriptors) is textures.cpp's. tools/tests/alt_resolve_rule_test.cpp checks them.
  *
- * clos2-nx (2026-12-25, renut_resolve_alt_scale): the same for an address that takes resolves of two sizes in turn. Below 720
- * lines Lords of Shadow 2 resolves the scene into one texture before its final composite (the 3D's scale) and the finished
- * picture into the same one after it (the display's scale, the UI target): made again twice a frame, and each first resolve into
- * a new destination drawn instead of handed over (renut_handover_seed_dest), a whole screen copied each time.
+ * Port 1066 (clos2-nx, jetstrike94, its 57a2c75c4; 2026-12-26; renut_resolve_alt_scale): the same for an address that takes
+ * resolves of two scales in turn. Below 720 lines Lords of Shadow 2 resolves the scene into one texture before its final
+ * composite (the 3D's scale) and the finished picture into the same one after it (the display's scale, the UI target): made again
+ * twice a frame, and the first resolve into a new destination is drawn, not handed over (renut_handover_seed_dest): a whole
+ * screen copied each time.
  */
 #pragma once
 
@@ -42,15 +43,20 @@ constexpr bool AltResolveEligible(bool key_on, bool depth, bool keep_other_forma
          other_format && same_scale && same_alloc;
 }
 
-// clos2-nx (renut_resolve_alt_scale): parked too when the resolve would have made it again for its scale or allocated size
-// alone: the same format and description, another scale or size.
-constexpr bool AltResolveScaleEligible(bool key_on, bool depth, bool keep_other_format, bool render_target, bool has_texture,
+// Port 1066: parked too when the resolve would have made it again for its scale (or the size it has at it) alone: the same
+// format and description. Not while the remake carries the old content over ('carries', sasrt_resolve_remake_carry): the parked
+// one holds its own older content.
+constexpr bool AltResolveScaleEligible(bool key_on, bool depth, bool carries, bool render_target, bool has_texture,
                                        bool has_words, bool same_desc, bool other_format, bool same_scale, bool same_alloc) {
-  return key_on && !depth && !keep_other_format && render_target && has_texture && !has_words && same_desc &&
-         !other_format && !(same_scale && same_alloc);
+  return key_on && !depth && !carries && render_target && has_texture && !has_words && same_desc && !other_format &&
+         !(same_scale && same_alloc);
 }
-
-// clos2-nx: a parked texture last used this many frames ago is let go (looked at when another one is asked for).
+// Port 1066: with nothing to take back, only one used in this very frame alternates; one last used in the frame before is a step of
+// the dynamic resolution (every destination changes once) and is retired as before.
+constexpr bool AltResolveScaleMayPark(bool eligible, uint64_t used_frame, uint64_t frame) {
+  return eligible && used_frame == frame;
+}
+// Port 1066: a parked texture last used this many frames ago is let go when another is asked for (a scale the 3D has left).
 constexpr uint64_t kAltResolveStaleFrames = 300;
 constexpr bool AltResolveStale(uint64_t used_frame, uint64_t frame) {
   return frame > used_frame && frame - used_frame > kAltResolveStaleFrames;
@@ -77,12 +83,14 @@ static_assert(!AltResolveEligible(true, false, false, true, true, false, true, f
 static_assert(!AltResolveEligible(true, false, false, true, true, false, false, true, true, true));   // another description
 static_assert(!AltResolveStale(10, 10) && !AltResolveStale(11, 10) && !AltResolveStale(10, 10 + kAltResolveStaleFrames) &&
               AltResolveStale(10, 11 + kAltResolveStaleFrames));
+static_assert(AltResolveScaleMayPark(true, 5, 5) && !AltResolveScaleMayPark(true, 4, 5) && !AltResolveScaleMayPark(false, 5, 5));
 static_assert(AltResolveScaleEligible(true, false, false, true, true, false, true, false, false, true));    // another scale
-static_assert(AltResolveScaleEligible(true, false, false, true, true, false, true, false, true, false));    // another size
+static_assert(AltResolveScaleEligible(true, false, false, true, true, false, true, false, true, false));    // its size alone
 static_assert(!AltResolveScaleEligible(true, false, false, true, true, false, true, false, true, true));    // nothing changes
 static_assert(!AltResolveScaleEligible(true, false, false, true, true, false, true, true, false, true));    // the format too
 static_assert(!AltResolveScaleEligible(false, false, false, true, true, false, true, false, false, true));  // the key off
 static_assert(!AltResolveScaleEligible(true, true, false, true, true, false, true, false, false, true));    // depth
+static_assert(!AltResolveScaleEligible(true, false, true, true, true, false, true, false, false, true));    // carried over
 static_assert(!AltResolveScaleEligible(true, false, false, true, true, true, true, false, false, true));    // has depth words
 static_assert(!AltResolveScaleEligible(true, false, false, true, true, false, false, false, false, true));  // another description
 static_assert(AltResolveMatches(1, 1, true, true, true, true, true, true));

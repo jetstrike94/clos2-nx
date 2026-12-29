@@ -29,6 +29,7 @@
 #include "renut_engine/gpu/banjo_renut_tuning.h"
 #include "renut_engine/gpu/log.h"
 #include "renut_engine/gpu/render/bound_textures.h"  // pgr4-nx (2026-12-11): FXAA's bound source
+#include "renut_engine/gpu/render/fsr3.h"            // port 1341
 #include "renut_engine/gpu/render/fxaa.h"            // pgr4-nx (2026-12-11): FxaaToUiLocked
 #include "renut_engine/gpu/render/composite_after_rule.h"  // clos2-nx (renut_split_composite): ParseHashList
 #include "renut_engine/gpu/render/draw.h"                  // clos2-nx: ForgetBoundGraphicsStateLocked
@@ -392,7 +393,7 @@ HostSurface *UiDepthAfterCompositeLocked(HostSurface *depth) {
 // ssasr-nx (2026-12-01, ssasr_cascade_layers): the same pass one to one: 'fb' (a depth target of 'depth_format', w x h)
 // takes the float texture in 'source_slot' (the same size) as its depth, texel for texel.
 bool UiDepthCopyLocked(plume::RenderFramebuffer *fb, plume::RenderFormat depth_format, uint32_t source_slot, uint32_t w,
-                       uint32_t h) {
+                       uint32_t h, uint32_t source_w, uint32_t source_h) {
   VideoState &s = State();
   if (!fb || source_slot == kInvalidDescriptor || !s.command_list)
     return false;
@@ -400,11 +401,13 @@ bool UiDepthCopyLocked(plume::RenderFramebuffer *fb, plume::RenderFormat depth_f
   if (!pipeline)
     return false;
   plume::RenderCommandList *cmd = s.command_list;
+  if (!source_w || !source_h)
+    source_w = w, source_h = h;
   UtilityPush push{};
-  push.scale[0] = 1.0f / float(w);
-  push.scale[1] = 1.0f / float(h);
-  push.translate[0] = float(w);
-  push.translate[1] = float(h);
+  push.scale[0] = 1.0f / float(source_w);
+  push.scale[1] = 1.0f / float(source_h);
+  push.translate[0] = float(source_w);
+  push.translate[1] = float(source_h);
   push.texture_index = source_slot;
   push.sampler_index = kPointClampSamplerSlot;
   cmd->setGraphicsPipelineLayout(s.utility_layout.get());
@@ -493,18 +496,21 @@ HostSurface *UiDepthPassLocked(HostSurface *depth, bool begin, const plume::Rend
   return ui;
 }
 
-bool SplitCompositeHoldLocked(HostSurface *surface);  // clos2-nx (renut_split_composite), below
 bool UiScaleWillRunLocked(const HostSurface *surface) {
   return !g_pass.failed && surface && !surface->depth && surface->texture &&
          surface->samples == plume::RenderSampleCount::COUNT_1 && !(surface->scale == UiScale()) && !UiRedirectedLocked() &&
-         State().command_list && !SplitCompositeHoldLocked(const_cast<HostSurface *>(surface));
+         State().command_list;
 }
 
 bool UiScaleAfterCompositeLocked(HostSurface *surface, uint32_t source_override, bool fxaa, uint32_t smaa_weights) {
   NoteCompositeLocked();
-  if (SplitCompositeHeldLocked())  // clos2-nx (renut_split_composite): after the composite's other half
-    return false;
   VideoState &s = State();
+  if (Fsr3Chosen()) [[unlikely]] {  // port 1341 (FSR 3.1; render/fsr3.cpp): failing it, the upscale of renut_fsr3_fallback
+    if (surface && surface->texture && !UiRedirectedLocked() && s.command_list && Fsr3UpscaleLocked(surface))
+      return true;
+  } else {
+    Fsr3LeaveLocked();
+  }
   if (g_pass.failed || !surface || surface->depth || !surface->texture ||
       surface->samples != plume::RenderSampleCount::COUNT_1 || surface->scale == UiScale() || UiRedirectedLocked() ||
       !s.command_list) {
@@ -519,7 +525,12 @@ bool UiScaleAfterCompositeLocked(HostSurface *surface, uint32_t source_override,
   // pgr4-nx (2026-12-11, renut_fxaa_fused): 'fxaa', FXAA folded into the bilinear pass (fxaa_upscale_ps.hlsl), as filter 0.
   // (renut_smaa_fused: 'smaa_weights', SMAA's weights texture: its blend folded in, smaa_upscale_ps.hlsl, as filter 0)
   const bool smaa = smaa_weights != kInvalidDescriptor;
-  const int filter_key = fxaa || smaa ? 0 : banjo::renut_gpu::UpscaleFilter();
+  int filter_key = fxaa || smaa ? 0 : banjo::renut_gpu::UpscaleFilter();
+  if (filter_key == 7) [[unlikely]]
+    filter_key = Fsr3Fallback();  // port 1341
+  if ((filter_key == 2 || filter_key >= 5) &&
+      banjo::renut_gpu::ShrinksPlain(int32_t(surface->scale.Size(surface->height)), int32_t(UiScale().Size(surface->height)))) [[unlikely]]
+    filter_key = 0;  // port 1997
   // The user (2026-12-18): 6, MAKO Scaler, its fast form unless renut_mako_fast is off (failing the fast form's shader or
   // pipeline, the plain form; failing that, the bilinear pass).
   uint32_t filter = fxaa ? 2u : smaa ? 3u : filter_key == 1 ? 1u
@@ -833,8 +844,6 @@ bool UiScaleAfterCompositeLocked(HostSurface *surface, uint32_t source_override,
 // HUD keeps the scene's depth target: at the display's resolution it is the UI target's size (UiDepthAfterCompositeLocked
 // leaves it).
 bool FxaaToUiLocked(HostSurface *surface) {
-  if (SplitCompositeHeldLocked())  // clos2-nx (renut_split_composite)
-    return false;
   VideoState &s = State();
   if (g_pass.failed || !surface || surface->depth || !surface->texture ||
       surface->samples != plume::RenderSampleCount::COUNT_1 || !(surface->scale == UiScale()) || UiRedirectedLocked() ||
@@ -922,11 +931,12 @@ DrawStencil StencilOfDraw(const uint8_t *device_state) {
 }
 }  // namespace
 
-// Asked right after a composite whose upscale would run now (UiScaleWillRunLocked): whether the composite is one half.
-bool SplitCompositeHoldLocked(HostSurface *surface) {
+// Asked right after a composite's draw (render/draw.cpp CompositeHookRunLocked, before any pass of it): whether an upscale would run now
+// and the composite is one half of the picture. Its passes are then kept for SplitCompositeFinishLocked.
+bool SplitCompositeHoldLocked(HostSurface *surface, bool smaa_after, bool fxaa_after, bool taa_after) {
   static const bool on = REXCVAR_GET(renut_split_composite);
   SplitComposite &p = g_split_composite;
-  if (!on || !p.device_state || p.surface)
+  if (!on || !p.device_state || p.surface || !UiScaleWillRunLocked(surface))
     return false;
   const DrawStencil d = StencilOfDraw(p.device_state);
   if (!banjo::renut_gpu::StencilHalf(d.depth_control))
@@ -940,6 +950,9 @@ bool SplitCompositeHoldLocked(HostSurface *surface) {
   ReadResolveTargets(p.device_state, targets);
   p.depth_va = targets[4];  // (the depth-stencil surface)
   p.filled = false;
+  p.smaa_after = smaa_after;
+  p.fxaa_after = fxaa_after;
+  p.taa_after = taa_after;
   return true;
 }
 
@@ -967,28 +980,17 @@ void SplitCompositeNextDrawSlow(const uint8_t *device_state) {
   p.device_state = device_state;  // (this draw may be a composite itself)
 }
 
-// What follows a composite (render/draw.cpp DrawStateLockedInner), for the held one.
+// What follows a composite (render/draw.cpp CompositeHookRunLocked), for the held one.
 void SplitCompositeFinishLocked() {
   const SplitComposite p = g_split_composite;
   g_split_composite.surface = nullptr;
-  g_split_composite.device_state = nullptr;  // (UiScaleWillRunLocked below must not hold it again)
+  g_split_composite.device_state = nullptr;  // (the passes below must not be held again)
   HostSurface *surface = p.surface;
   if (p.frame != TextureFrameLocked() || SurfaceByGenerationLocked(p.generation) != surface || !Video::EnsureCommandListLocked())
     return;  // the frame ended, or the target was made again
-  static const uint64_t composite = [] {
-    const std::vector<uint64_t> list = banjo::renut_gpu::ParseHashList(banjo::renut_gpu::SmaaAfterPsList());
-    return list.empty() ? uint64_t(0) : list.front();
-  }();
   // (no resolve lies in the target's image: the halves were drawn into it, which copies such a one out first)
-  const bool smaa_after = SmaaAfterPs(composite) && !surface->handed;
-  const bool fxaa_after = !smaa_after && FxaaAfterPs(composite) && !surface->handed;
-  const bool upscale = UiScaleWillRunLocked(surface);
-  uint32_t smaa_weights = kInvalidDescriptor, fxaa_slot = kInvalidDescriptor;
-  const bool smaa = smaa_after && SmaaRunLocked(surface, upscale && banjo::renut_gpu::SmaaFusedOn(), &smaa_weights);
-  const bool fxaa_fused = fxaa_after && upscale && banjo::renut_gpu::FxaaFusedOn();
-  const bool fxaa = fxaa_after && !fxaa_fused && FxaaRunLocked(surface, upscale, &fxaa_slot);
-  UiScaleAfterCompositeLocked(surface, fxaa && upscale ? fxaa_slot : kInvalidDescriptor, fxaa_fused,
-                              smaa ? smaa_weights : kInvalidDescriptor);
+  const bool own_image = !surface->handed;
+  CompositeHookRunLocked(surface, p.smaa_after && own_image, p.fxaa_after && own_image, false, p.taa_after && own_image);
   ForgetBoundGraphicsStateLocked();
   InvalidateFastDrawLocked();
 }

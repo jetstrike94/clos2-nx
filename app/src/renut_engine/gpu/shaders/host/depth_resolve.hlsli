@@ -42,10 +42,10 @@ struct PSOutput
 #endif
 };
 
-// da2-nx (2026-12-22): 0.5 is added only below 2^23. From there on a float holds whole numbers only, so the sum rounded to
-// the even neighbour: a depth of 1 (the sky, a cleared pixel) gave 2^24, whose word is 0 (the nearest depth), and every
-// second word was one step too far. Dragon Age II draws these words back as its later passes' depth
-// (sasrt_renut_depth_restore): its smoke was cut off at the horizon.
+// Port 1062 (clos2-nx, 2026-12-26; render/edram_depth_word.h is its CPU twin): the half is added only below 2^23. From
+// there on a float holds whole numbers only, so the sum rounded to the even neighbour: a depth of 1 (the sky, a cleared
+// pixel) gave 2^24, whose word is 0 (the nearest depth), and every second word was one step too far. A later pass that
+// draws these words back as its depth (sasrt_renut_depth_restore) was cut off at the horizon.
 uint EncodeUnorm24(float depth)
 {
     const float scaled = saturate(depth) * 16777215.0;

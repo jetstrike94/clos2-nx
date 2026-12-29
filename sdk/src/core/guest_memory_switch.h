@@ -74,6 +74,12 @@ uint8_t* RexGmInit(size_t size);
 /* kameo-nx (2026-11-05): false, before RexGmInit: the window anywhere, on 4 KB pages (banjo_window_blocks). */
 void RexGmSetWindowBlocks(bool on);
 
+/* Port 1300, before RexGmInit: the window away from the kernel's thread-local region (switch_window_avoid_tls). */
+void RexGmSetAvoidTls(bool on);
+/* Port 1300, for the log: the main thread's local page and the span the window was kept out of. 0: not tried, 1: it is
+ * outside, 2: no room outside it, found without. */
+int RexGmTlsSpan(uint64_t* tls, uint64_t* lo, uint64_t* hi);
+
 /* kameo-nx (2026-11-05): the TLB's cost in game memory and the NRO's code, a line of text at a time (banjo_tlb_test_s). */
 void RexGmLatencyTest(void (*emit)(const char*));
 
@@ -116,6 +122,17 @@ bool RexGmAddView(uint8_t* base, size_t offset, size_t length);
  */
 bool RexGmCommit(size_t offset, size_t length, RexGmAccess access);
 
+/*
+ * Port 993 (Transformers3DOTM-NX, mzy1996, 2026-12-26), before RexGmInit: RexGmCommit only notes a commit of at least
+ * min_bytes of virtual memory, and its first touch backs it, 4 MB at a time (0, the default: never). RexGmAnyLazy: is any
+ * of the range still only noted? Whoever clears a committed range asks first and then clears with RexGmZero, which
+ * leaves the parts without backing alone (they are zero when they get it). RexGmLazyBytes: noted and not touched yet
+ * (what an earlier, smaller commit had backed there counts too).
+ */
+void RexGmSetLazyCommit(size_t min_bytes);
+bool RexGmAnyLazy(size_t offset, size_t length);
+size_t RexGmLazyBytes(void);
+
 /* The reverse. Frees the backing. */
 bool RexGmDecommit(size_t offset, size_t length);
 
@@ -137,9 +154,34 @@ bool RexGmZero(size_t offset, size_t length);
  */
 bool RexGmFaultIn(uint64_t window_address);
 
-/* clos2-nx (2026-12-25): the same; when it answers no because the kernel refused the map of a page that belongs there,
- * *failure is the kernel's result (else 0). Nothing can serve that access: the exception handler ends with a message. */
-bool RexGmFaultInResult(uint64_t window_address, uint32_t* failure);
+/*
+ * Port 990 (Enslaved-NX and clos2-nx, 2026-12-26; guest_memory_switch.cpp says why): the same for the exception handler,
+ * which has to know why the answer is no. It waits (without the lock, 5 s at most) while the kernel is out of blocks.
+ *   REX_GM_FAULT_OTHER    nothing to map: the handler's next steps (RexGmFaultIn's false)
+ *   REX_GM_FAULT_RETRY    mapped: make the access again
+ *   REX_GM_FAULT_REFUSED  committed memory that this view should have and cannot get now; *failure = the kernel's
+ *                         result, or REX_GM_ERR_STUCK (it is there and faults all the same). Asking the SDK's handler
+ *                         then would loop for ever: it sees an accessible page and says "again"
+ */
+typedef enum {
+    REX_GM_FAULT_OTHER = 0,
+    REX_GM_FAULT_RETRY = 1,
+    REX_GM_FAULT_REFUSED = 2,
+} RexGmFault;
+RexGmFault RexGmFaultInResult(uint64_t window_address, uint32_t* failure);
+
+/* Port 990: a refused access that could not be made through the shadow either (an atomic one). true: 200 us have passed,
+ * make it again; false: this thread has been here with this page for 5 s, give up. */
+bool RexGmRefusedWait(uint64_t window_address);
+
+/* Port 990, before RexGmInit: switch_gm_heal_holes, and switch_gm_test_holes (every Nth chunk a view gets loses every
+ * 16th page; 0 = none). */
+void RexGmSetHealHoles(bool on, uint32_t test_every);
+void RexGmSetProtectRuns(bool on); /* port 1488, before RexGmInit too: switch_gm_protect_runs */
+
+/* Port 990, for the log: pages a view was left without, holes mapped at an access, accesses the kernel refused a page
+ * for, pages that were there and kept faulting. */
+void RexGmHoles(uint64_t* left, uint64_t* healed, uint64_t* refused, uint64_t* stuck);
 
 /**
  * Changes the logical permissions of a range of the window.
@@ -214,13 +256,17 @@ uint32_t RexGmSelfHandleResult(void);
 
 /* port 56 (mk9-nx's boot-hang fallbacks): the waits of 100 ms for the kernel's memory blocks (RexGmCommit), the
  * chunks FaultIn mapped page by page, the unmaps done page by page and their failed pages, and the result of the first
- * chunk map that failed (1 when it was none recorded). memory_switch.cpp logs them when they change.
- * clos2-nx (2026-12-25): page_repairs = pages recorded as mapped that the kernel did not have, mapped again. */
+ * chunk map that failed (1 when it was none recorded). memory_switch.cpp logs them when they change. */
 void RexGmFallbacks(uint64_t* block_retries, uint64_t* pagewise_maps, uint64_t* unmap_fallbacks,
-                    uint64_t* unmap_page_failures, uint32_t* first_map_failure, uint64_t* page_repairs);
+                    uint64_t* unmap_page_failures, uint32_t* first_map_failure);
+
+/* Port 1301, for the log: heap blocks kept because the kernel did not take their code alias down, and their bytes. */
+uint64_t RexGmKeptBackings(uint64_t* bytes);
 
 #define REX_GM_ERR_NOMEM    0xFFFF0001u  /* memalign of the backing store failed */
 #define REX_GM_ERR_NOCODEVA 0xFFFF0002u  /* no free space left in the code region */
+#define REX_GM_ERR_STUCK    0xFFFF0003u  /* port 990: the page is mapped and its accesses fault */
+#define REX_GM_ERR_OUT_OF_BLOCKS 0xCE01u /* the kernel's own (2001-0103): out of memory blocks */
 
 #ifdef __cplusplus
 }

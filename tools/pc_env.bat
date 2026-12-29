@@ -4,11 +4,12 @@ rem   - MSVC 14.5x headers/libs + Windows SDK (vcvars64)
 rem   - VS-bundled CMake 4.x and Ninja 1.13 (never the MSYS2 cmake: it mangles Windows paths)
 rem   - LLVM clang 22 driving the MSVC ABI (-target x86_64-pc-windows-msvc), linked with lld-link
 rem Usage: call tools\pc_env.bat, then run cmake with %REX_CMAKE_COMPILERS%.
+rem Port 1158: VSROOT, PYROOT (or PYDIR) and LLVM_BIN can be set before calling, for a PC that has them elsewhere.
 rem shadow-nx (2026-12-12): this PC has Visual Studio 18 Community (not the Build Tools), its own clang (the "C++ Clang
 rem Compiler for Windows" component) and Python 3.11 in the user's AppData. From PowerShell run this file through
 rem $env:ComSpec: `cmd` there is devkitPro MSYS2's stub, which runs nothing.
 rem devilmc-nx (2026-12-20): VSROOT and PYDIR set before this file runs are kept.
-if not defined VSROOT set "VSROOT=C:\Program Files (x86)\Microsoft Visual Studio\18\BuildTools"
+if "%VSROOT%"=="" set "VSROOT=C:\Program Files (x86)\Microsoft Visual Studio\18\BuildTools"
 if not exist "%VSROOT%\VC\Auxiliary\Build\vcvars64.bat" set "VSROOT=C:\Program Files\Microsoft Visual Studio\18\Community"
 if exist "%VSROOT%\VC\Auxiliary\Build\vcvars64.bat" (
   call "%VSROOT%\VC\Auxiliary\Build\vcvars64.bat" >nul 2>nul || exit /b 1
@@ -18,11 +19,12 @@ if exist "%VSROOT%\VC\Auxiliary\Build\vcvars64.bat" (
 )
 if not exist "%VCToolsInstallDir%lib\x64\msvcrt.lib" (echo pc_env: the MSVC x64 libraries are not installed ^(Desktop development with C++^) & exit /b 1)
 set "PATH=%VSROOT%\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin;%VSROOT%\Common7\IDE\CommonExtensions\Microsoft\CMake\Ninja;%PATH%"
-if not defined PYDIR set "PYDIR=%LOCALAPPDATA%\Programs\Python\Python311"
+if "%PYROOT%"=="" set "PYROOT=%LOCALAPPDATA%\Programs\Python\Python311"
+if not defined PYDIR set "PYDIR=%PYROOT%"
 if not exist "%PYDIR%\python.exe" set "PYDIR=C:\Python314"
 set "PATH=%PYDIR%;%PATH%"
 set "PYEXE=%PYDIR:\=/%/python.exe"
-set "LLVM_BIN=C:/devkitPro/msys2/clang64/bin"
+if "%LLVM_BIN%"=="" set "LLVM_BIN=C:/devkitPro/msys2/clang64/bin"
 if not exist "%LLVM_BIN%/clang++.exe" set "LLVM_BIN=C:/Program Files/LLVM/bin"
 if not exist "%LLVM_BIN%/clang++.exe" set "LLVM_BIN=%VSROOT:\=/%/VC/Tools/Llvm/x64/bin"
 if not exist "%LLVM_BIN%/clang++.exe" (echo pc_env: no LLVM clang found ^(the "C++ Clang Compiler for Windows" component^) & exit /b 1)

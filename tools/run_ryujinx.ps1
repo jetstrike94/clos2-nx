@@ -9,8 +9,9 @@ $root = Split-Path -Parent $PSScriptRoot
 # shadow-nx (2026-12-12): this PC's Ryujinx and the port's own data folder (made from katamari's system folders,
 # keys and firmware). Its SD holds game_root (a junction to the play disc's files) and the two install packages
 # (renut\0000000000000000\5752082C\00000001\somdiscdata0/1, junctions to the PC's): nothing copied.
-$ryu = "D:\360ports\X360-Games\Ruji\Ryujinx\Ryujinx.exe"
-$data = "D:\360ports\X360-Games\Ruji\ryu-data\clos2"
+# Port 1158: another PC's from RENUT_RYU_EXE, RENUT_RYU_DATA and RENUT_DOTNET_ROOT.
+$ryu = if ($env:RENUT_RYU_EXE) { $env:RENUT_RYU_EXE } else { "D:\360ports\X360-Games\Ruji\Ryujinx\Ryujinx.exe" }
+$data = if ($env:RENUT_RYU_DATA) { $env:RENUT_RYU_DATA } else { "D:\360ports\X360-Games\Ruji\ryu-data\clos2" }
 # Ryujinx starts an NRO without argv: the app then takes REX_SWITCH_FALLBACK_EXE (app/CMakeLists.txt) as its own path.
 $sd = Join-Path $data "sdcard\switch\clos2-nx"
 $nro = Join-Path $sd "clos2-nx.nro"
@@ -64,7 +65,7 @@ if (Test-Path $logs) { Remove-Item -Recurse -Force $logs }
 $swRoot = Split-Path -Parent $sd
 $rexLogs = @("banjo_profiler.log", "rex_profile.log", "rex_stderr.log", "rex_crash.log", "stall_dump")
 foreach ($f in $rexLogs) { $p0 = Join-Path $swRoot $f; if (Test-Path $p0) { Remove-Item -Force $p0 } }
-if (Test-Path "D:\New folder\dotnet10") { $env:DOTNET_ROOT = "D:\New folder\dotnet10" }  # shadow-nx: this Ryujinx is self-contained
+if ($env:RENUT_DOTNET_ROOT) { $env:DOTNET_ROOT = $env:RENUT_DOTNET_ROOT }  # shadow-nx: this Ryujinx is self-contained
 # katamari-nx (2026-10-31): the run's own start time ($p.StartTime filtered nothing: every run copied every capture
 # the SD had ever kept, ~800 MB a run, 19 GB in out/emu_runs).
 $started = Get-Date

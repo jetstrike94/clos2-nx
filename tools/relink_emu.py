@@ -61,6 +61,13 @@ keep = lambda s: shlex.split(s, posix=True)
 for u, (outs, ins, v) in units.items():
     run([CXX] + keep(v.get('DEFINES', '')) + keep(v.get('INCLUDES', '')) + keep(v.get('FLAGS', '')) +
         [UNITS[u][0], '-c', [i for i in ins if i.endswith('/' + u)][0], '-o', p(UNITS[u][1])])
+# clos2-nx (2026-12-29): Ryujinx reads a thread's name through the word at 0x1A8 of its thread-local storage (Nintendo's own layout) whenever the
+# thread waits on a service. Behind the sync that word was a variable of ours: an invalid read, whose report asks for the name again, until
+# Ryujinx's stack was full ("Stack overflow.", GetThreadName; the program stands still at its start). The first 1 KB is kept zero here. The
+# console reads nothing there.
+if not DRY:
+    open(p('emu_tls_pad.cpp'), 'w').write('extern "C" { __attribute__((used, section(".tdata"), aligned(16))) __thread char rex_emu_tls_pad[0x400] = {0}; }\n')
+run([CXX] + split(link[2].get('FLAGS', '')) + ['-c', p('emu_tls_pad.cpp'), '-o', p('emu_tls_pad.o')])
 v = link[2]
 objs = [i for i in link[1] if i.endswith(('.obj', '.o'))]
 flags = split(v.get('LINK_FLAGS', ''))
@@ -69,7 +76,7 @@ flags = [f for f in flags if f not in maps]
 rsp = p('renut.rsp')
 open(rsp, 'w', newline='\n').write('\n'.join(o.replace('\\', '/') for o in objs + split(v.get('LINK_LIBRARIES', ''))))
 # the unit comes before the flags: they hold --whole-archive with the library's own copy, and the first definition wins
-run([CXX] + split(v.get('FLAGS', '')) + [p(o) for _, o in UNITS.values()] + flags + split(v.get('LINK_PATH', '')) + ['@' + rsp, '-o', p('renut')])
+run([CXX] + split(v.get('FLAGS', '')) + [p('emu_tls_pad.o'), '-Wl,-u,rex_emu_tls_pad'] + [p(o) for _, o in UNITS.values()] + flags + split(v.get('LINK_PATH', '')) + ['@' + rsp, '-o', p('renut')])
 DKP = 'C:/devkitPro'
 run([DKP + '/devkitA64/bin/aarch64-none-elf-strip.exe', '--strip-all', '-o', p('renut.stripped.elf'), p('renut')])
 # clos2-nx (2026-12-25): GCC 16's unwinder has `mrs xN, gcspr_el0` behind a chkfeat test that no Switch passes; Ryujinx translates it all the

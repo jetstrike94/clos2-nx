@@ -12,8 +12,9 @@ $root = Split-Path -Parent $PSScriptRoot
 $rdcDir = if ($env:RENDERDOC_DIR) { $env:RENDERDOC_DIR } else { "D:\tools\RenderDoc_1.46_64" }
 # dmc4-nx (2026-12-18): this port's emulator, data folder, NRO copy and toml name, as tools/run_ryujinx.ps1 has them;
 # -Build, -MinCommitGB; -TriggerFile: a capture each time that file appears (rdc_trigger.py's RDC_FILE).
-$ryu = "D:\360ports\X360-Games\Ruji\Ryujinx\Ryujinx.exe"
-$data = "D:\360ports\X360-Games\Ruji\ryu-data\clos2"
+# Port 1158: another PC's from RENUT_RYU_EXE, RENUT_RYU_DATA and RENUT_DOTNET_ROOT.
+$ryu = if ($env:RENUT_RYU_EXE) { $env:RENUT_RYU_EXE } else { "D:\360ports\X360-Games\Ruji\Ryujinx\Ryujinx.exe" }
+$data = if ($env:RENUT_RYU_DATA) { $env:RENUT_RYU_DATA } else { "D:\360ports\X360-Games\Ruji\ryu-data\clos2" }
 $sd = Join-Path $data "sdcard\switch\clos2-nx"
 $nro = Join-Path $sd "clos2-nx.nro"
 $out = Join-Path $root "out\emu_runs\$Name"
@@ -36,6 +37,7 @@ if ($Toml) {
 New-Item -ItemType Directory -Force $out | Out-Null
 $logs = Join-Path $sd "logs"
 if (Test-Path $logs) { Remove-Item -Recurse -Force $logs }
+if ($env:RENUT_DOTNET_ROOT) { $env:DOTNET_ROOT = $env:RENUT_DOTNET_ROOT }
 Copy-Item (Join-Path $root "app\out\$Build\renut.nro") $nro -Force
 # An explicit layer through VK_LAYER_PATH: it is enabled by VK_INSTANCE_LAYERS (ENABLE_VULKAN_RENDERDOC_CAPTURE alone only
 # acts on an implicit, registered layer: the first run's trigger found no target).

@@ -13,7 +13,8 @@ disable_msaa = false
 msaa_level = 1
 banjo_shader_misses = ""
 log_level = "off"
-log_file_writer = false
+# Port 1590: with log_level off there is no log and no writer; a test run with the log on wrote to the SD card from the game and render threads.
+log_file_writer = true
 # clos2-nx (2026-12-24): no 10 s report in what ships. The game thread builds it at its Swap (about 95 ms, a hitch every
 # 10 s) even when no log is written. The test files (renut.toml, renut_ab.toml, configs/) turn it on again.
 prototype_report_seconds = 0
@@ -253,6 +254,9 @@ renut_surface_trim_save = true
 # clos2-nx (2026-12-24, the user's screenshots: light glares drawn over faces and walls): the game draws a light's glare with
 # the share of its test's samples that passed and leaves out lights whose test saw none. The GPU's real counts answer it.
 renut_occlusion_real = true
+# A count the GPU has not written yet: the same query's last one, not "visible" (this game keeps one query object for each light). The base has
+# this off (its port 1090).
+renut_occlusion_last_known = true
 
 # clos2-nx (docs/clos2-notes.md section 38, 2026-12-24): the scene is drawn as two tiles into four targets. Their strips are joined, so
 # each target is one whole resolve and one whole clear, and those targets have the game's size too: no copy. On the console (in-run A/B

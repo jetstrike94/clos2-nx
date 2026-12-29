@@ -14,9 +14,10 @@ rem   (the option's Switch default), and GUARD_FORMS=ON sets them OFF (a guard n
 rem   PGO profile: pgo\ (hooked) and pgo-inplace\ (in place), docs/building.md.
 rem Uses the VS-bundled CMake/Ninja (Windows paths) and devkitA64 GCC via the toolchain file.
 rem devilmc-nx (2026-12-20): VSROOT and PYDIR set before this file runs are kept.
-if not defined VSROOT set "VSROOT=C:\Program Files (x86)\Microsoft Visual Studio\18\BuildTools"
+if "%VSROOT%"=="" set "VSROOT=C:\Program Files (x86)\Microsoft Visual Studio\18\BuildTools"
 if not exist "%VSROOT%\VC\Auxiliary\Build\vcvars64.bat" set "VSROOT=C:\Program Files\Microsoft Visual Studio\18\Community"
-if not defined PYDIR set "PYDIR=%LOCALAPPDATA%\Programs\Python\Python311"
+if "%PYROOT%"=="" set "PYROOT=%LOCALAPPDATA%\Programs\Python\Python311"
+if not defined PYDIR set "PYDIR=%PYROOT%"
 set "PATH=%PYDIR%;%VSROOT%\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin;%VSROOT%\Common7\IDE\CommonExtensions\Microsoft\CMake\Ninja;%PATH%"
 set "DEVKITPRO=C:/devkitPro"
 set "ROOT=%~dp0.."

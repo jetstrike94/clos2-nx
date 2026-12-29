@@ -10,7 +10,7 @@
 # (a fresh profile: an empty folder); -License N passes --license_mask=N (an XBLA game: 1 the full game, 0 the
 # trial; the SDK's default is 0). Not given: not passed.
 param([int]$Seconds = 90, [string]$Name = "run", [int]$Every = 15, [string]$Extra = "", [switch]$Visible,
-      [string]$Game = "E:/Lords of Shadows 2/game", [int]$License = -1, [string]$UserData = "",
+      [string]$Game = $(if ($env:RENUT_GAME_ROOT) { $env:RENUT_GAME_ROOT } else { "E:/Lords of Shadows 2/game" }), [int]$License = -1, [string]$UserData = "",
       [string]$Build = "pc")  # shadow-nx's: -Build pc-inplace runs app\out\pc-inplace
 $root = Split-Path -Parent $PSScriptRoot
 $dir = Join-Path $root ("app\out\" + $Build)
@@ -25,7 +25,8 @@ $args = @("--log_file=$log", "--audio_mute=true", "--window_start_minimized=$min
           "--nfsmw_captura_cada_s=$Every", "--nfsmw_captura_max=60", "--log_file_writer=false") +
         @(if ($License -ge 0) { "--license_mask=$License" }) +
         @(if ($Extra -notmatch "--renut_gpu_backend=") { "--renut_gpu_backend=vulkan", "--renut_vsync=false" }) +
-        @($Extra -split ' ' | Where-Object { $_ })
+        # Port 1158: split at spaces outside double quotes, the quotes then dropped (the line below quotes it again).
+        @([regex]::Matches($Extra, '(?:[^\s"]+|"[^"]*")+') | ForEach-Object { $_.Value -replace '"', '' })
 # banjo-nx (2026-11-19): Start-Process joins -ArgumentList's elements with spaces and quotes none of them, so a path
 # with a space ("D:\Banjo kazooie port\...") split into two arguments and the run wrote no log.
 # clos2-nx (shadow-nx's, 2026-12-15): the PC port runs Renut's Vulkan back end (the porting brief's PC target).

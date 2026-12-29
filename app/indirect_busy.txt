@@ -1,0 +1,4 @@
+# The busy indirect call sites that neither the promotions nor the list without a cache names (tools/indirect_busy.py): at least 0.02 % of the calls of one census.
+# <function> <site>   # share of a census's calls: calls, the share of its busiest target
+822CFB70 2   # 6.00 %: 7996006, 51 %
+823A7850 0   # 0.07 %: 88343, 0 %

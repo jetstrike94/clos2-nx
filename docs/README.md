@@ -26,6 +26,8 @@ says otherwise. A new port's differ wherever they name the game: its manifest, i
 | Take load off the render thread | [render-thread-turn-offs.md](render-thread-turn-offs.md): the keys a port turns off when its own console log shows a 0 over whole gameplay sessions, and the measurements a player's build turns off |
 | Compile the game's shader variants before the console asks, or make the shader cache smaller | [shader-variant-predictor.md](shader-variant-predictor.md): the variant predictor (the whole game's variants from one recorded session), the resolution copies, the compressed (version 2) DKSH cache, and the installer's coverage levels |
 | Make the game's files smaller on the SD card | [media-compression.md](media-compression.md): H.265 movies, Opus audio, LZ4 / ZXC packing, every format the ports met, the encoder settings, the traps |
+| Tell players how to use mods, or make a port ready for them | [mods.md](mods.md): the `mods` folder beside the program, where a mod's file goes, archives with an index of their own |
+| Show the game on a computer with Switch Frame Tap | [switch-frame-tap.md](switch-frame-tap.md): what the base does for it, and the log lines to look for |
 
 ## Every page
 
@@ -42,10 +44,12 @@ what in it still applies.
 | [changelog.md](changelog.md) | Reference | One line per port from port 44 on (ports 1-43 are the first round, in the README's "What's in it") |
 | [off-by-default.md](off-by-default.md) | Reference | The switches that are off and why: fixes that break another game's picture, faster forms that are not exact, speed-ups the console measured as slower or as no gain, trials |
 | [render-thread-turn-offs.md](render-thread-turn-offs.md) | Reference | blur-nx's (2026-11-20): the render thread's per-game checks and the job threads' tags check a port can turn off, each with its cost, the log line that decides it and what the ports found; the measurements a player's build turns off |
-| [hand-and-machine-optimising-guide.md](hand-and-machine-optimising-guide.md) | Guide | sasrt-nx's guide (2026-11-11): measuring first, machine copies, hand natives, the order that paid off, a checklist for one function |
+| [switch-frame-tap.md](switch-frame-tap.md) | Guide | Switch Frame Tap (the game on a computer): what goes wrong without the base's ports 1248-1249, the keys, the log lines |
+| [hand-and-machine-optimising-guide.md](hand-and-machine-optimising-guide.md) | Guide | sasrt-nx's guide (2026-11-11): measuring first, machine copies, the order that paid off, a checklist for one function. Its section 3, hand natives, is tabletennis-nx's (2026-12-28): which functions, the plan before any code, ten worked patterns, the cycles, the bench |
 | [optimising-functions.md](optimising-functions.md) | Guide | The hot-function method written for Katamari: the machine track, the hand track, console profiles, checking, measuring, PGO |
 | [memory-predictor.md](memory-predictor.md) | Guide | The prefetch rules of game-code batch 3: the kinds of rule, the learned ones, recording a game on the PC, the model and the search, checking on the console, the costs, what was tried and lost |
 | [media-compression.md](media-compression.md) | Guide | sasrt-nx's (2026-11-23), from twelve ports: the files the SDK reads in a game file's place (port 259), LZ4 against ZXC, H.265 movies (CRI SFD and USM, ASF with WMV3 or VC-1, Bink 1), Opus from raw PCM, XMA1 / XMA2, Wwise, XACT, Blur's `.baf` and CRI ADX, each port's results, the traps, what the base still lacks |
+| [mods.md](mods.md) | Guide | The mods folder (port 1950): for players, and for whoever makes a port |
 
 ## Elsewhere
 

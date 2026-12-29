@@ -245,7 +245,7 @@ costume and skin are in the main save.
 | 82753520 | a sample of a 256-sample audio block | The mixer reads a buffer that the XMA decoder's thread is filling. Once in 55,863 calls; with the patient guard never |
 | 828A5E20 | stack bytes below its own frame | The save slots of the sine it calls (829579A8, a library native): the copy holds f30/f31 in locals. Nothing reads them after the return. The same kind as in Dragon Age II |
 
-**`banjo_hot_guard_patience`** (new, off by default): a difference that repeated in the guard's three passes is made again up to that
+**`banjo_hot_guard_patience`** (`renut_hot_guard_patience` since the sync of 29 December 2026, the old name does nothing; new, off by default): a difference that repeated in the guard's three passes is made again up to that
 many times, a millisecond apart. A wrong copy differs every time (the sine's slots: 503 of 503 passes); a writer on another thread
 has gone. A test key: only the PC build and a guard build have the guard at all.
 
@@ -297,6 +297,8 @@ room's fight (the search used these) and one in the DLC's courtyard (the test, w
 15 minutes, the throne room's fights and the DLC's courtyard: no fault, no difference seen in the pictures.
 
 ## 22. The library's hand-written natives: 56 offered, 27 in
+
+**Since the sync of 29 December 2026: 12.** Counted against the machine copies, 15 came out again (docs/ultimate-sync.md, "Hand natives"). Below is how it was.
 
 `tools/natives_find.py` (`out/natives_find.txt`) found 56 of this game's functions in the natives library: 30 the same instruction for
 instruction, 26 more to be checked by hand.
@@ -1129,7 +1131,7 @@ of the evening; other homebrew and the remote-control modules use them too).
 - What still cannot be mapped ends the game with "guest memory could not be mapped, kernel result ..." in `logs/rex/rex_crash.log`, not with a black screen.
 - The "[gm] fallbacks" line also counts lost pages mapped again. In good runs there is no such line at all.
 
-**Test** (`python sdk/tests/guest_memory_shortage_test.py --cxx <clang++>`): the real file against a pretend kernel on the PC, 8 cases. The new code passes all; the old code (`--old d0a15ee`) fails 12 checks and faults forever after a shortage of only 7 tries.
+**Test** (since the sync of 29 December 2026 the base's wider form of it, `python tools/tests/guest_memory_holes_test.py`): the real file against a pretend kernel on the PC, 8 cases. The new code passes all; the old code (`--old d0a15ee`) fails 12 checks and faults forever after a shortage of only 7 tries.
 The emulator cannot show this: Ryujinx delivers no such faults and maps everything at once.
 
 **The profile is kept.** The same training as section 40; the user decided against a new one. Compared function by function with the build on the card (`out/fix_1225/cmpelf.py`, address bits masked): 153,145 of 153,153 the same. Different are the six of the fix

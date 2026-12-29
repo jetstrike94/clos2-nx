@@ -1877,3 +1877,17 @@
 826A7948 0 console samples, 544 instructions, 12 direct callees, PGO 0.017 % of the arc activity
 8280C850 0 console samples, 134 instructions, 8 direct callees, PGO 0.017 % of the arc activity
 826C84D8 0 console samples, 48 instructions, 6 direct callees, PGO 0.013 % of the arc activity
+82975728 mbtowc: a library native until 2026-12-29, 18 instructions and no loop
+8295E328 control word translation: a library native until 2026-12-29, 31 instructions and no loop
+829637A0 frexp exponent: a library native until 2026-12-29, 6 instructions and no loop
+82964060 status word to code: a library native until 2026-12-29, 18 instructions and no loop
+82963970 round to nearest even: a library native until 2026-12-29, 17 instructions and no loop
+8295B480 pow's integer classifier: a library native until 2026-12-29, 27 instructions and no loop
+826A41E0 SetLastError: a library native until 2026-12-29, 6 instructions and no loop
+82958410 strncmp: a library native until 2026-12-29, 81 % of the copy's cycles
+8295EB80 wcslen: a library native until 2026-12-29, 125 %
+82BC4AE0 memcmp: a library native until 2026-12-29, 363 %
+8295F340 memchr: a library native until 2026-12-29, 99 %
+8295BC30 _fpclass: a library native until 2026-12-29, 100 %
+8297CFB8 descriptor byte swap: a library native until 2026-12-29, 150 %
+829579A8 sine: a library native until 2026-12-29, 93 %

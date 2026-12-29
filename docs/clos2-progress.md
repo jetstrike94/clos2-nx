@@ -187,3 +187,30 @@
 - 27 December, 14:24 to 14:28 The fixed program (installer's version, md5 75f2ec6b...) is on the Switch as `clos2-nx.nro`, read back equal before the swap. The old 1.0 (md5 5ef17122...) is beside it as `clos2-nx-v1.0.nro.old`. Save, settings and shader files not touched. Not started there yet.
 - 27 December, 14:50 to 15:45 The user: "the book works now". Release 1.0.1 made in the installer (local commit 2be7def, not pushed): the fixed program with its label. No new PGO training advised. A whole package made and checked. Section 52.
 - 27 December, 15:57 Installer 1.0.1 published; the public page serves its files. Section 52.
+
+## 29 December: sync with the ultimate base
+
+- 07:00 The user's brief: sync with the base. The port started from the base's 5c5e409a (LAST; commit f3e62734 of this repository); no `docs/ultimate-sync.md` existed. NEWEST is f06d9eab.
+- Three commits: 9c895ec8 (ports 988-2079, 28 released ports' fixes, no render thread, new menu, TAA, CMAA2, FSR 3.1), 1626d3d0 (port 2080), f06d9eab (ports 2081, 2082, Katamari 1.0.4). 2,566 files, 326,000 lines added.
+- What they ask for: a fresh code generation from the raw output (generator, post_codegen, batches 9 and 10, prefetch changed), then copy_writeback_check and duplicate_hooks_test; uam, the shader package and the DKSH cache made again; renut_direct (port 1800, on) checked with
+  renut_direct_verify and compared on the console with false; the 27 natives counted with cycles.py, those over 80 % out, natives_find run again; stall_loads.py on a console profile; bulk_shard_map before a trained build; pictures with the new defaults; leftover_addresses, dead_way, windows_names,
+  setting_scope, cold_callers.
+- 07:12 to 09:27 Merge done (52 conflicts, 20 files by hand); uam, the generator built anew; the first code pass. Rule 5562 hung in a runaway pattern (repaired). The checks: 0 hooks bypassed, 0 callback candidates, 0 of another game's addresses in use.
+- 09:30 to 10:05 First PC build: the renderer and the runtime compile, 17 machine copies do not (helpers of a callee left behind by the rules that build callees in; repaired). The tree in front of batch 9 compiled and ran: title, both saves, Bernhard's Wing with its cutscene, the throne room's
+  fight, no error in the log. Counted there for this game's own `app/busy_calls.txt`; the base's two lists were Katamari's.
+- 10:08 Second code pass from the raw tree: 20 library natives (seven out: no loop and under 45 instructions), the repaired rules, this game's lists.
+- 11:08 to 11:26 The second pass is done (227 edits of batch 9, none taken back; 4 places left in the stricter write-back check, all read before). First Switch build: one copy (8285F1D8) called a member above its definition; the rules' fourth repair (`ca.py`, `p.py`: a member further down is declared in front).
+- 11:27 to 11:36 The Switch program stood still at its start in Ryujinx, not a fault of the port: Ryujinx reads a thread's name at 0x1A8 of its local storage, which holds a variable of ours now, and fell over its own report. `tools/relink_emu.py` keeps those bytes zero in the emulator's twin; the console's program is unchanged.
+- 11:35 to 11:46 Two emulator runs with `renut_direct_verify = true`: title, book, gateway, Bernhard's Wing, the throne room's fight. Right pictures, 0 error lines, 2,420,309 draws compared in the second run, 0 differ. The 18 "Resolve through a view" lines are 1.0.1's too.
+- 11:47 to 11:53 The cache tool against the program: 880 of the 885 shaders the program compiled are in the tool's own set from the same list, 875 with the same bytes (5 general stand-ins come out a little different from the compiler inside the program; before the sync it was 2 of 481).
+- 11:54 The whole cache (78,031 shaders with the newer predictor) and a pass with all 20 natives as machine copies, to count one against the other.
+- 12:25 The cache: 78,031 shaders, 0 failed, 97 MB packed, read back equal; in place in `out/deko3d_shaders` with the longer pipeline list (1.0.1's are kept).
+- 12:30 to 13:40 The base's 482 tests: 377 pass as they are, 68 more with a compiler this PC has. Of the rest 12 fail in the untouched base here too. Only here: five about Katamari's natives, this port's Bink decoder and its wider readback function; one list of names of the composite's passes
+  (this port's hold for the split composite only waits where an upscale follows, which the hook's answer covers); three ran while the hand natives were out of the lists (again at the end); three copies named in the hot layout's list, as before the sync; one count in a test of batch 9 taught
+  to tell a declaration from a body.
+- 13:10 to 13:36 The natives counted against machine copies: 12 stay, 8 more come out (memcmp took 3.6 times the copy's cycles). The final code pass runs from the raw tree with these lists.
+- 13:38 to 13:50 1.0.1 and the synced version over the same route in the emulator: the same pictures. The pale lens spots on the gateway's floor lie elsewhere at every load, on the console in December too: the game's own chance. The synced version docked: the menu book is right (the fix of 1.0.1), 0 errors, no draw waited for a shader.
+- 13:36 to 14:29 The final code pass from the raw tree, 12 natives. All checks of the tree right; `hand_runs_test` and `declined_body_test` pass again.
+- 14:29 to 14:50 Final Switch build (72,604,906 bytes) and PC build, no error.
+- 14:50 to 15:34 PC with every call compared: 727 million calls, 0 differences. The first of the three runs stood still while loading; the guard's own doing in all likelihood (its key had a new name), six loads without it were right. Section "A trap in the guard" in docs/ultimate-sync.md.
+- 15:35 to 15:55 The final Switch program in the emulator: the fight with every draw compared (0 differ), the gateway docked with the menu book. The port's new menu could not be pictured (the PC's screen asleep). The emulator card's own files and saves are back.
