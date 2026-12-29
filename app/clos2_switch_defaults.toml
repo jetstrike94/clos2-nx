@@ -263,6 +263,10 @@ renut_occlusion_last_known = true
 # 261, handheld) 27.23 to 26.07 ms of GPU time a frame, 36.6 to 38.3 fps, the picture the same.
 renut_resolve_strips_whole = true
 
+# clos2-nx (docs/ultimate-sync.md, console run 21, 2026-12-29): the renderer keeps its own thread (the base: true, port 1800). This game
+# makes about 740 draws a frame and its game thread sets the frame rate: 42.4 fps with the thread, 34.0 without (docked, cap off).
+renut_direct = false
+
 # clos2-nx (docs/clos2-notes.md section 39, 2026-12-25): below 720 lines (a lower resolution, dynamic resolution) one texture takes
 # the scene at the 3D's size and the finished picture at the display's in each frame: both sizes kept, so neither is made again
 # and copied. Nothing at 720 lines.

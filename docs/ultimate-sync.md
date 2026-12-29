@@ -36,6 +36,7 @@ shader scan.
 | `renut_occlusion_last_known` | true (the base: false) | this port's own work, now port 1090: a light's glare no longer flashes through a wall while the GPU's count is on its way. This game keeps one query object for each light, so the last count is the same light's |
 | `banjo_renut_present_16_9` | true by default | 1024x720 frames |
 | `log_file_writer` | true | port 1590: no log means no writer, and a test's log no longer costs the game thread its writes |
+| `renut_direct` | false on the Switch (the base: true) | the console: 42.4 fps against 34.0 ("On the console" below) |
 | everything that is off in the base | off | no evidence of this game's own asks for it |
 
 
@@ -110,10 +111,40 @@ statistics (8226D9A8, 8226D8C8) as differences, and the game stood still while i
 without an atomic operation inside three copies (826CAF48, 8270B8F8, 826C84D8). The guard runs each call twice and puts the old bytes back in between, so another thread's change in that moment can be lost. That it happened to
 this very count is the likely reading, not a proven one; the two later guard runs and the six loads without the guard did not stand still. The Switch build has no guard.
 
+### On the console
+
+Run 21, 29 December 2026, 22:10 to 23:32 (the user: "Yes, copy and test"). The Switch stood in its dock (1920x1080, the GPU at its docked clock), so these are docked numbers; only against each other. The save of 25 December
+(Sciences District), the first picture, nothing pressed, cap off, 5 to 7 lines of 10 s a run (`out/console/run21/ab21.py`).
+
+| Program | Runs | fps | Frame ms | Slowest 1 % fps | Render thread ms | GPU ms | Pad to picture done, ms |
+|---|---|---|---|---|---|---|---|
+| 1.0.1 (PGO + LTO) | u2, u3 (first and last) | 37.5, 37.1 | 26.8 | 30.4 | 7.5 | 18.5 | 54 |
+| synced, `renut_direct = false` | s2, s3, s5 | 42.5, 42.4, 42.4 | 23.6 | 35.9 | 6.8 | 16.7 | 47.5 |
+| synced, `renut_direct = true` | s1, s4 | 34.8, 33.5 | 29.4 | 28.4 | 7.0 | 16.5 (s4) | 59 |
+| 18268f8 (24 December, no PGO) | o1 (one run) | 29.9 | 33.5 | 24.6 | 11.6 | 21.0 | |
+
+- **The synced program without PGO is 14 % faster than 1.0.1 with it**, and 42 % faster than the last plain build before it.
+- **`renut_direct` costs this game a fifth of its frame rate**: the game thread sets the pace and gets the renderer's work on top. Off in `app/clos2_switch_defaults.toml`. The base's own note names this kind of game (under 1,000 draws a frame,
+  one very busy thread). The build of the test has the base's default inside; the next build carries the setting.
+- **A trap of the test:** the card holds the web installer's `deko3d_glsl.bin`, and a program with its shaders inside takes that package first ("0 of this build's own"). Its texts are 1.0.1's, so about 100 draws of s1 and o1 waited for a compile
+  (one stop of 4.3 s) and s1 to s4 compiled 64 to 169 shaders. With the package set aside and a fresh cache (s5): 0 draws waited, 8 compiled in the background, the same frame rate. A synced build on such a card needs its own package, or none.
+- The port's menu: opens with L + R + PLUS held for about a second, all pages right, the player's achievements in it (5 of 46). The Game tab is not shown: this game has no row for it.
+- 0 error lines in all runs. Two crash reports of 23:11:30 and 23:11:37 are the Homebrew loader's "file not found" (2002-0001): the tile was started at the console while the program's files were being renamed.
+- Not measured: handheld (on 25 December the GPU took 23 ms a frame there, so the gain can be smaller), other scenes, a long play.
+
+### What of the new functions fits this game
+
+| Function | Here |
+|---|---|
+| CMAA2, TAA, MSAA 8x, 900 and 1080 lines handheld, FSR 3.1, dynamic frame generation, rumble strength, stick settings | in the menu; none tried in this game yet. The defaults stay |
+| FSR 3.1 | only docked (720 lines to 1080), or below 720 lines handheld; needs the scene's camera found in this game's draws, else MAKO stands in |
+| TAA | the same need; SMAA stands in |
+| Mods folder | whole files only: this game keeps nearly everything in four `.packed` archives, so films and whole archives can be replaced, single textures not |
+| No render thread | off (above) |
+
 ### Left for later
 
-- **On the console** (needs the user's word and a time arranged with the other ports): the synced program against 1.0.1 at the heaviest scene; `renut_direct` true against false, and false into the toml if it is faster; the port's new
-  menu looked at (not seen yet: the PC's screen was asleep, and the captures hold the game's picture only); docked and handheld.
+- On the console: handheld, and the new functions in this game (above).
 - `tools/stall_loads.py --write` needs a new console profile of ten minutes with the program and map it came from. `tools/runahead_rules.py` was run on the old misses: the best rule covers 0.75 % of the waits, so none is in.
 - strchr, _stricmp, strrchr and memset's large blocks: natives still to look at (above).
 - PGO + LTO: the profile no longer fits this code. This build is plain; a release needs a new training run, on the user's word. `app/out/renut_switch_release` (the installer's shaders) is made again then.
