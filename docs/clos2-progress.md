@@ -225,3 +225,4 @@
 - For handheld tests over the network: the console's own buttons are player 1, sys-botbase's pad player 2 (a guest, the title screen takes no START from it). `input_switch_handheld_last = true` in the test's toml only makes the pad player 1.
 - 09:32 to 10:03 **Handheld at normal clocks**, the rest of run 23: hall 42.0 fps, teleport room 41.8, its cutscene about 30; CMAA2 costs nothing; dynamic frame generation 30 real and 60 shown, 27 real in the cutscene. Table in docs/ultimate-sync.md. 1.0.1, the save and the settings are back, read back equal.
 - `stall_loads.py` cannot use the profile of 24 December (run 10): the map of that program is gone. It needs a new one.
+- 10:20 The user: "Yes, set it up" (15 minutes of play with the synced build, profiler on, before PGO). Settings `out/console/run24/play.toml` (the user's own, cap 60, with the log and the sampler), the program and its map kept in `out/console/run24/prog`. Goes on the card when the console is free.
