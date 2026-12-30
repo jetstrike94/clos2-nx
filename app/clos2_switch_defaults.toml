@@ -186,6 +186,10 @@ banjo_renut_portrait_msaa_samples = 2
 banjo_renut_render_height_handheld = 720
 # clos2-nx (the user, 2026-12-30): 900 lines on the TV where the automatic below is switched off in the menu; handheld keeps the game's own 720.
 banjo_renut_render_height_docked = 900
+# clos2-nx (the user, 2026-12-30: "by 900p i meant 1600 x 900"): the game draws 1280x720, not 1024x720, when it is started in the dock; 900 lines are
+# 1600x900 then. Handheld keeps the game's 1024. Console run 26 (docs/clos2-progress.md): 30.0 fps in the hall at 900 lines, in the teleport room at 828.
+xam_video_mode_words = "82D7F164:1024=1280"
+xam_video_mode_words_docked = true
 banjo_renut_display_height_docked = 1080
 banjo_renut_upscale_filter = 0
 banjo_renut_host_mips = false
