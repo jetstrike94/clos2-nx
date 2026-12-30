@@ -155,11 +155,30 @@ Run 22, 30 December 2026, 00:10 to 00:47 (the user: "let's try CMAA2, Dynamic Fr
   fixed: 72 ms at the same place).
 - Dynamic frame generation used the LSFG files in the card's shared folder.
 
+### The same handheld
+
+Run 23, 30 December 2026, 09:32 to 09:57, the same build, undocked, CPU and GPU at the console's normal clocks (told by the user; the work per frame agrees), 720 lines, cap off, one run each, 0 error lines
+(`out/console/run22`, hn1, hc, hg, tn, tc, tg).
+
+| Place | Setting | fps | GPU ms | Slowest 1 % fps |
+|---|---|---|---|---|
+| Hall | SMAA | 42.0 | 20.9 | 36 |
+| Hall | CMAA2 | 42.2 | 21.0 | 36 |
+| Hall | SMAA, dynamic frame generation | 30.0 real, 60.0 shown | 21.2, and 2.8 of the generator | |
+| Teleport room | SMAA | 41.8, its cutscene 30.4 | 23.9, cutscene 32.9 | 39, cutscene 22 |
+| Teleport room | CMAA2 | 41.6, its cutscene 30.9 | 24.0, cutscene 32.1 | 38, cutscene 14 |
+| Teleport room | SMAA, dynamic frame generation | 30.0 real, 60.0 shown, its cutscene 27.0 | 24.1, cutscene 34.3 | |
+
+- The hall on 25 December, handheld, base 5c5e409a with PGO + LTO: 36.4 fps, GPU 22.8 ms. This build has no PGO.
+- The cutscene is one line of 10 s with some of the scene before or after it in it. The GPU holds it at about 30 fps: single frames fall below. PGO does not help there; fewer lines would, and the handheld keeps its 720 (the user's decision).
+- At raised clocks (08:06 to 08:20; the amount is not known): hall and teleport room 60.0 fps, GPU 11.7 and 13.2 ms, the cutscene 53.7 fps.
+- The console sleeps after a few minutes undocked without a button. `out/console/run22/setup.py` and `chain.sh` tap L on the Home menu between the file moves. Its own buttons are player 1: `input_switch_handheld_last = true` in the test's toml only.
+
 ### What of the new functions fits this game
 
 | Function | Here |
 |---|---|
-| CMAA2, TAA, MSAA 8x, 900 and 1080 lines handheld, FSR 3.1, dynamic frame generation, rumble strength, stick settings | in the menu. Tried docked: CMAA2, dynamic frame generation, 900 lines (above). The defaults stay |
+| CMAA2, TAA, MSAA 8x, 900 and 1080 lines handheld, FSR 3.1, dynamic frame generation, rumble strength, stick settings | in the menu. Tried docked and handheld: CMAA2, dynamic frame generation; docked: 900 lines (above). The defaults stay |
 | FSR 3.1 | only docked (720 lines to 1080), or below 720 lines handheld; needs the scene's camera found in this game's draws, else MAKO stands in |
 | TAA | the same need; SMAA stands in |
 | Mods folder | whole files only: this game keeps nearly everything in four `.packed` archives, so films and whole archives can be replaced, single textures not |
@@ -167,7 +186,7 @@ Run 22, 30 December 2026, 00:10 to 00:47 (the user: "let's try CMAA2, Dynamic Fr
 
 ### Left for later
 
-- On the console: handheld, and the new functions in this game (above).
+- On the console: the motion of dynamic frame generation and CMAA2, by the player's eye.
 - `tools/stall_loads.py --write` needs a new console profile of ten minutes with the program and map it came from. `tools/runahead_rules.py` was run on the old misses: the best rule covers 0.75 % of the waits, so none is in.
 - strchr, _stricmp, strrchr and memset's large blocks: natives still to look at (above).
 - PGO + LTO: the profile no longer fits this code. This build is plain; a release needs a new training run, on the user's word. `app/out/renut_switch_release` (the installer's shaders) is made again then.
