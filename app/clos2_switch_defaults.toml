@@ -184,8 +184,8 @@ banjo_renut_fur_shells_percent = 75
 banjo_renut_portrait_fur_shells_percent = 50
 banjo_renut_portrait_msaa_samples = 2
 banjo_renut_render_height_handheld = 720
-# clos2-nx: the game's own 720 lines on the TV too (pixel-identical by default; the base's 1080 is a separate choice, not tested here).
-banjo_renut_render_height_docked = 720
+# clos2-nx (the user, 2026-12-30): 900 lines on the TV where the automatic below is switched off in the menu; handheld keeps the game's own 720.
+banjo_renut_render_height_docked = 900
 banjo_renut_display_height_docked = 1080
 banjo_renut_upscale_filter = 0
 banjo_renut_host_mips = false
@@ -204,12 +204,18 @@ banjo_renut_diag_resolve_trace = false
 banjo_renut_diag_gpu_shaders = false
 target_refreshRate = -1
 banjo_renut_dynamic_resolution = false
+# clos2-nx (the user, 2026-12-30: "set it to automatic"): on the TV 900 lines, down to 720 while the GPU needs more than 31 ms a frame. The values of
+# console run 22 (docs/ultimate-sync.md): the teleport room and its cutscene at 29.4 to 30.0 fps, 720 within two seconds, 900 again five seconds later.
+banjo_renut_dynamic_resolution_docked = true
 banjo_renut_dynamic_handheld_low = 540
 banjo_renut_dynamic_handheld_high = 720
 banjo_renut_dynamic_docked_low = 720
-banjo_renut_dynamic_docked_high = 1080
+banjo_renut_dynamic_docked_high = 900
 banjo_renut_dynamic_steps = 4
-banjo_renut_dynamic_gpu_ms = 34.5
+banjo_renut_dynamic_gpu_ms = 31.0
+banjo_renut_dynamic_down_s = 0.5
+banjo_renut_dynamic_down_to_room = true
+banjo_renut_dynamic_average_weight = 0.15
 banjo_renut_dynamic_up_s = 1.0
 banjo_system_core = 1
 banjo_system_core_compiles = false
