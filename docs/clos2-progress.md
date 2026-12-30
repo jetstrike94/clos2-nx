@@ -234,3 +234,5 @@
 - 11:19 The recording build for PGO starts (`out/build_rec.ps1` into `app/out/switch-pgo-gen`, LTO, 12 link jobs), from 36043498. Fingerprint of the 18,185 source files: `out/pgo_round3/tree.sha256`.
 - 11:27 **The user: "Set tv mode to 900".** The docked default becomes 900 lines, fixed (`banjo_renut_render_height_docked = 900` in `app/clos2_switch_defaults.toml`, the same line, so the recording's counts keep their places); dynamic resolution stays off and in the menu. To do when the
   recording build is linked, before the final build; the README's row and the installer's text with it. Known cost (run 22): teleport room 35 to 36 fps without a cap, its cutscene 26. SMAA stays the default, CMAA2 and frame generation menu options.
+- 11:29 The user, after asking what the automatic mode is: **"set it to automatic"**. It replaces the fixed 900 as the docked default: dynamic resolution on when docked, 720 to 900 lines, with run 22's values (gpu_ms 31, down_s 0.5, down_to_room, average weight 0.15); the fixed docked height becomes 900 for
+  those who switch the automatic off. Still to do when the recording build is linked.
