@@ -687,6 +687,7 @@ def main():
     # build here with its name, not the game at its start (RENUT_CHECK_INLINED_ARGS=0: not asked).
     if os.environ.get('RENUT_CHECK_INLINED_ARGS', '1') != '0':
         run(tool('check_inlined_args.py'), '--gen', gen)
+    run(tool('checks_left_out.py'), '--gen', gen)  # clos2-nx (2026-12-30): the 360's EDRAM checks, for a 1280 wide picture
     config = open(os.path.join(APP, 'renut_config.toml'), encoding='utf-8').read()
     extras = [name for key, name in (('non_volatile_as_local', 'non-volatile locals'), ('non_argument_as_local', 'non-argument locals'),
                                      ('fp_mode_lookahead', 'fp mode lookahead'), ('div_inline', 'CPU rounds 1-3'))
