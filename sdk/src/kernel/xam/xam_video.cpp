@@ -13,12 +13,14 @@
 #include <string>
 #include <string_view>
 #include <rex/cvar.h>
+#line 12  // PGO: the recorded line (tools/pgo_keep_lines.py)
 #include <rex/kernel/xam/private.h>
 #include <rex/kernel/xboxkrnl/video.h>
 #include <rex/logging.h>
 #include <rex/hook.h>
 #include <rex/types.h>
 #include <fmt/format.h>
+#line 17  // PGO: the recorded line (tools/pgo_keep_lines.py)
 #include <rex/system/kernel_state.h>
 #include <rex/system/xtypes.h>
 #if defined(__SWITCH__)
@@ -52,6 +54,7 @@ const std::string& VideoModeWords() {
   return list;
 }
 }  // namespace
+#line 19  // PGO: the recorded line (tools/pgo_keep_lines.py)
 
 namespace rex {
 namespace kernel {
@@ -82,10 +85,12 @@ void ChangeVideoModeWords() {
 }
 }  // namespace
 
+#line 25  // PGO: the recorded line (tools/pgo_keep_lines.py)
 void XGetVideoMode_entry(ppc_ptr_t<X_VIDEO_MODE> video_mode) {
   // TODO(benvanik): actually check to see if these are the same.
   xboxkrnl::VdQueryVideoMode(std::move(video_mode));
   ChangeVideoModeWords();
+#line 28  // PGO: the recorded line (tools/pgo_keep_lines.py)
 }
 
 u32 XGetVideoCapabilities_entry() {
@@ -111,6 +116,7 @@ bool rex_check_left_out(uint32_t message) {
   return true;
 }
 
+#line 38  // PGO: the recorded line (tools/pgo_keep_lines.py)
 REX_EXPORT(__imp__XGetVideoMode, rex::kernel::xam::XGetVideoMode_entry)
 REX_EXPORT(__imp__XGetVideoCapabilities, rex::kernel::xam::XGetVideoCapabilities_entry)
 
