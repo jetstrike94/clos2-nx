@@ -310,3 +310,7 @@
   My test settings did not reach the card (the upload failed unnoticed), so there is no log of this start; `out/console/run29/new_IS_053.log` is the run before. The proof is the overlay's pictures (`run29/watch`, `q*.jpg`) alone; `rex_stderr.log` there is an earlier handheld start's too.
 - Seen there: Status Monitor's FPS (the average) stood at 25.0 for a minute while PFPS read 30. `Update` (once a second) writes the new value first, `Slide` then finds nothing changed and leaves the old frame times (`switch_saltynx.cpp:857`); it heals at the next change of the frame rate. In the base too. Display only; for the next version.
 - 15:25 The user's save, settings and program files are back, byte for byte / by size. The 1.1 files stay as `*.inst`.
+- 15:32 to 16:17 (31 December) **The whole package made in a browser with the 1.1 files** (Chrome, headless, an empty profile, `test/browser.html` with the extracted title update): 2,651 s beside another session's work, no error. 517 of 518 entries are the tested package's byte for byte, the program and both shader files among them; the one that differs is the file index,
+  because this PC's game folder has one file more (`achievements/names.toml`). `check_zip.py`: OK. The app's own browser pane cannot run it (no worker from inside a worker, no service worker: the installer's README says so).
+  Not covered: the page's own file fields and its download helper (`sw.js`, unchanged since 1.0).
+- Release 1.1 is ready on this PC: clos2-nx `sync-f06d9eab`, installer `main` (3 commits ahead). Nothing pushed.
