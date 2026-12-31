@@ -503,7 +503,7 @@ bool UiScaleWillRunLocked(const HostSurface *surface) {
 }
 
 bool UiScaleAfterCompositeLocked(HostSurface *surface, uint32_t source_override, bool fxaa, uint32_t smaa_weights) {
-  NoteCompositeLocked();
+  NoteCompositeLocked(), NoteOverlaySize(surface);
   VideoState &s = State();
   if (Fsr3Chosen()) [[unlikely]] {  // port 1341 (FSR 3.1; render/fsr3.cpp): failing it, the upscale of renut_fsr3_fallback
     if (surface && surface->texture && !UiRedirectedLocked() && s.command_list && Fsr3UpscaleLocked(surface))
@@ -996,3 +996,18 @@ void SplitCompositeFinishLocked() {
 }
 
 }  // namespace renut::gpu
+
+#if defined(__SWITCH__)
+extern "C" void RexSwitchPerfResolution(unsigned w, unsigned h);  // sdk/src/ui/switch_perf.cpp
+#endif
+// clos2-nx (2026-12-31): the overlay (Status Monitor through SaltyNX) was told 1280x720 from the start to the end, whatever was drawn: nobody
+// called RexSwitchPerfResolution. Now the size of the 3D picture itself, once a frame, before it is scaled to the display. Down here, and the call
+// on a line that was there: the recorded profile finds its functions by their lines.
+[[gnu::noinline]] void renut::gpu::NoteOverlaySize(const HostSurface *surface) noexcept {
+#if defined(__SWITCH__)
+  if (surface && surface->texture && !surface->depth)
+    RexSwitchPerfResolution(surface->scale.Size(surface->width), surface->scale.Size(surface->height));
+#else
+  (void)surface;
+#endif
+}

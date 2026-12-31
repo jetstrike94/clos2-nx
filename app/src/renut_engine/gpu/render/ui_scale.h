@@ -74,4 +74,6 @@ HostSurface *UiDepthPassLocked(HostSurface *depth, bool begin, const plume::Rend
 bool UiDepthCopyLocked(plume::RenderFramebuffer *fb, plume::RenderFormat depth_format, uint32_t source_slot, uint32_t w,
                        uint32_t h, uint32_t source_w = 0, uint32_t source_h = 0);
 
+// The size of the 3D picture, for the console's overlay (the Switch alone; nothing elsewhere).
+void NoteOverlaySize(const HostSurface *surface) noexcept;
 }  // namespace renut::gpu
