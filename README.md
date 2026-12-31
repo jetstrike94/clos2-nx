@@ -21,7 +21,7 @@ The package holds the game: it is for your own Switch. Do not share it.
 
 ## Performance
 
-Measured on a Switch in handheld mode, at 720 lines with SMAA on. No overclock was used.
+Measured on a Switch with version 1.1 and SMAA on. No overclock was used.
 
 | Clock | Handheld value |
 | --- | --- |
@@ -32,14 +32,18 @@ Measured on a Switch in handheld mode, at 720 lines with SMAA on. No overclock w
 460.8 MHz is one of the Switch's own handheld GPU speeds. The port asks the system for it at every start (it starts at 307.2 MHz) and
 leaves the CPU and memory clocks alone.
 
-| Where | Frame cap | Average fps | Notes |
-| --- | --- | --- | --- |
-| Opening fights | 30 | **29.9** | Every 10 seconds between 29.1 and 30.0 |
-| Sciences District | Off | **36.8** | The slowest 1 % of frames: about 30 fps |
+| Where | Mode | Frame cap | Average fps | Notes |
+| --- | --- | --- | --- | --- |
+| Opening fights | Handheld, 720 lines | 30 | **29.9** | Measured with 1.0. Every 10 seconds between 29.1 and 30.0 |
+| Sciences District | Handheld, 720 lines | Off | **44.9** | 36.8 in 1.0 |
+| Teleport room | Handheld, 720 lines | Off | **41.8** | 30.0 with the 30 cap; its short cutscene dips to 28.6 |
+| Sciences District | TV, 1600x900 | 30 | **30.0** | The default settings |
+| Teleport room | TV, 1472x828 | 30 | **30.0** | The default settings: the resolution moved down by itself |
 
-- **60 fps is not reached at these clocks.** The option is there for raised clocks, which have not been tested. On the PC build the game
-  runs at the right speed at 30, 60 and without a cap.
-- **TV mode has not been measured** on a Switch.
+- **60 fps is not reached at these clocks.** The option is there for raised clocks: in one handheld test with them, two
+  places ran at 60. On the PC build the game runs at the right speed at 30, 60 and without a cap.
+- On the TV the port lowers the resolution when the graphics chip is busy, down to 720 lines, to hold 30 fps.
+- Only these places have been measured. Heavier ones may fall below 30.
 
 How each figure was measured: [docs/clos2-notes.md](docs/clos2-notes.md), sections 33, 40, 42, 44 and 46.
 
@@ -56,15 +60,16 @@ start writes the defaults again. This menu is separate from the game's own optio
 | Framerate cap | 30 fps | 30 to 60 in steps of 5, or Off. 30 is the steadiest. "Game" means no cap in this game |
 | Fixed handheld resolution | 720p | 540p to 720p. Lower is faster and softer; the HUD stays sharp |
 | Handheld dynamic resolution | Off | Moves between 540 and 720 lines, lower while the GPU is busy. Replaces the fixed resolution |
-| Fixed docked resolution | 720p | 720p to 1080p, for the TV. Higher is sharper and slower |
-| Docked dynamic resolution | Off | Moves between 720 and 1080 lines, lower while the GPU is busy |
-| Handheld / Docked anti-aliasing | SMAA | Smooths edges. SMAA costs about 1.4 ms of GPU time a frame (31.4 against 32.9 fps in one scene). FXAA is cheaper and softer. Off is the original look |
+| Fixed docked resolution | 900p | 720p to 1080p, for the TV. Used when the docked dynamic resolution is off |
+| Docked dynamic resolution | On | Moves between 720 and 900 lines, lower while the GPU is busy |
+| Handheld / Docked anti-aliasing | SMAA | Smooths edges. SMAA costs about 1.4 ms of GPU time a frame (31.4 against 32.9 fps in one scene). CMAA2 looks the same in still pictures and costs about as much. FXAA is cheaper and softer. Off is the original look |
 | MSAA | Off | The game's own kind of edge smoothing: 2x or 4x, more GPU work |
 | Upscaling | Bilinear | How a picture below the screen's resolution is enlarged: Nearest, Bilinear, FSR Full, FSR Lite or MAKO. **Does nothing in handheld at the default 720p** |
 | MAKO sharpness | 0.8 | 0.0 to 1.0, only used with MAKO |
 | Brightness | 0 | -5 to +3. Changes the midtones; black and white stay as they are |
 
-"720p" counts lines. The game draws 1024x720 and the picture is stretched to the screen's width, as on the Xbox 360.
+"720p" counts lines. In handheld mode the game draws 1024x720 and the picture is stretched to the screen's width, as on the Xbox 360. Started in the
+dock it draws the full width: 1280x720 up to 1600x900. The width is chosen at the start, so if you dock later, restart the game for the sharpest picture.
 
 ### Frame generation (LSFG)
 
@@ -72,12 +77,12 @@ Shows one generated frame between every two real ones. It is off by default, and
 own copy of Lossless Scaling (`Lossless.dll`).
 
 > [!NOTE]
-> It only works with the framerate cap at 40 or more, or Off. **With the default 30 fps cap it does nothing.** Only tested in an emulator,
-> where small text smeared while the camera turned.
+> It only works with the framerate cap at 40 or more, or Off. **With the default 30 fps cap it does nothing.** On a Switch it showed 60 fps from 30 real
+> ones in two places. In an emulator, small text smeared while the camera turned.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
-| Frame generation (LSFG) | Off | 30 x2, 25 x2 or 20 x2: the real frames are held at 30, 25 or 20 fps, and the screen shows 60, 50 or 40 |
+| Frame generation (LSFG) | Off | 30 x2, 25 x2 or 20 x2: the real frames are held at 30, 25 or 20 fps, and the screen shows 60, 50 or 40. Dynamic: at most 30 real frames, filled up to 60 |
 | LSFG quality | Performance | Quality is cleaner in motion and costs more GPU time |
 | LSFG motion detail | Quarter | Half and Full follow small, fast things better and cost more |
 | LSFG frame size | 1280x720 | One for handheld, one for TV. Smaller is cheaper; only the generated frames get softer |
