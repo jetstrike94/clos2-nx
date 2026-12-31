@@ -64,3 +64,12 @@ What follows from it:
   the console, with more console runs than so far.
 - Merges from the ultimate base no longer bring renderer fixes to the Switch build by themselves.
 - mf2_nx (MasaGratoR) is the model where it was done in full. Its source is not on this PC; getting it needs the user's word.
+
+## From the Brutal Legend port (31 December 2026, its finding, not checked here)
+
+With `renut_direct = true` the base's short ways for draws may never be taken: its state objects (port 1801) and steady draws are refused while any memexport
+result is pending, and for draws replayed from recorded command lists while `banjo_renut_resource_objects` is on. In that game the objects were never used at all. With
+both out of the way 63 to 78 % of its draws took the short ways, in the emulator. The report line "steady (renut_steady_draw) ... by their state's object" shows
+whether a game is hit. **This game is not:** in run 21 (s4, `renut_direct = true`) 46,155 steady draws and 55,604 by their state's object of 267,115 draws in 10 s, 38 %.
+So its 34 fps are not explained by that; the mode is still only the partial one. In Ryujinx the objects are drawn only with
+`banjo_deko3d_command_stage_any_core = true`.
