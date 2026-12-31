@@ -1263,3 +1263,24 @@ Shader list and texts as in 1.0, so 1.0 is updated by replacing `clos2-nx.nro` a
 Installer commit 2be7def, local; its release text is `out/release_v1.0.1_text.md`.
 
 **Published** 27 December, 15:57 (the user: "Yes, publish it", with the profile of section 40): installer `main` = 2be7def; `check_release.py` on the public page: 4 of 4 files. The tag `release` and GitHub's release "v1.0" are unchanged: a release entry for 1.0.1 needs the user's sign-in.
+
+## 53. Release 1.1 prepared (2026-12-31, the user: "Release first", "Yes, fix it")
+
+**The program:** this branch at c45895d5, PGO and LTO, without the game's shaders in it (`-DBANJO_RENUT_RELEASE_SHADERS=ON`): `out/release_11/prog/renut.nro`, 66,899,178 bytes, sha256 54d9ef4d..., md5 d0671a86....
+A first 1.1 of the same day (md5 23bb6588..., `prog_first`) went through the long console run; the later one differs in `switch_apm.cpp` alone.
+
+**The undocking fault.** Started in the dock the port asked for nothing, so after undocking the GPU stayed at the system's 307.2 MHz: 26.3 fps in the teleport room, GPU 38 ms. Now the request stays open and is made at the third second out of the dock.
+
+| Teleport room, by Status Monitor | GPU | Load | Frames in a second |
+|---|---|---|---|
+| Undocked, before the fix | 307.2 MHz | 100 % | 26 |
+| Undocked, first and second time, after it | 460.8 MHz | 85 % | 30 |
+| Docked before and between | 768 MHz | 89 % | 30 |
+
+**The package:** 5,817 shaders, 95,343 variants. The first list lacked six vertex variants (the logs of one run were not in it): found because the console's file grew at its first start. After the correction the file has the same keys and programs as the console's.
+An owner of 1.0.1 has to make the whole package again: the shader texts changed, and with the old files the game compiles while playing.
+
+**Measured on the console with the 1.1 files** (run 29, 31 December): docked 30.0 fps at 1600x900 in the hall (GPU 27.5 ms) and at 1472x828 in the teleport room; a start in handheld 30.0 fps, GPU 23.4 ms; no errors, no shader compiled in play, no crash report. The last build has only the undocking test behind it (about seven minutes, default settings), without a log of its own.
+
+**Left for the next version:** Status Monitor's average FPS can stand still after a drop (`switch_saltynx.cpp:857`, in the base too; display only). The base has moved on to 172efc30 (port 2083).
+Release text: `out/release_v1.1_text.md`. Not published: that waits for the user's word.
