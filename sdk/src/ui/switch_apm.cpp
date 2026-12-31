@@ -110,7 +110,7 @@ constexpr int kMaxFixesEmc = 3;
 constexpr u64 kPollStepNs = 150000000ULL;
 constexpr int kPollSteps = 10;  // 10 x 150 ms = 1,5 s
 constexpr u32 kMarginHz = 20000000u;  // 20 MHz: 1597.5 and 1331.2 are nowhere near each other
-
+bool AskAfterUndocking();  // clos2-nx, at the end of the file
 /*
  * Real hardware clocks, in Hz. Returns false if clkrst is not available. It is opened and closed on
  * every call on purpose: this runs only a few times per session.
@@ -215,19 +215,21 @@ extern "C" void RexSwitchApmAllowRam1600(int allow) {
 
 extern "C" void RexSwitchApmApply(void) {
   const int mhz = g_request.load(std::memory_order_relaxed);
-  if (mhz <= 0 || g_done.exchange(true)) {
+  if (mhz <= 0 || g_done.load()) {
     return;
   }
-
+#line 222  // PGO: the recorded line (tools/pgo_keep_lines.py)
   ApmPerformanceMode mode = ApmPerformanceMode_Invalid;
   if (R_FAILED(apmGetPerformanceMode(&mode))) {
     std::fprintf(stderr, "[apm] could not read the performance mode; nothing is touched\n");
     return;
   }
-  if (mode != ApmPerformanceMode_Normal) {
-    std::fprintf(stderr, "[apm] the console is docked (mode %d): nothing is requested\n", int(mode));
+  if (mode != ApmPerformanceMode_Normal) {  // clos2-nx: asked for once it is taken out of the dock (AskAfterUndocking)
+    std::fprintf(stderr, "[apm] the console is docked (mode %d): nothing is requested until it leaves the dock\n", int(mode));
     return;
   }
+  if (g_done.exchange(true)) return;
+#line 231  // PGO: the recorded line (tools/pgo_keep_lines.py)
 
   uint32_t config_original = 0;
   const bool has_original = R_SUCCEEDED(apmGetPerformanceConfiguration(mode, &config_original));
@@ -325,7 +327,7 @@ extern "C" void RexSwitchApmApply(void) {
 }
 
 extern "C" void RexSwitchApmWatch(void) {
-  const u32 emc0 = g_emc_original.load(std::memory_order_relaxed);
+  if (!AskAfterUndocking()) return; const u32 emc0 = g_emc_original.load(std::memory_order_relaxed);
   if (emc0 == 0 || g_up_given_emc.load(std::memory_order_relaxed)) {
     return;  // nothing changed, or we already know this firmware does not allow it
   }
@@ -358,6 +360,30 @@ extern "C" void RexSwitchApmWatch(void) {
   }
 }
 
+namespace {
+/*
+ * clos2-nx (2026-12-31). The handheld GPU profile was asked for once, at the start, and never when the game was started
+ * in the dock: taken out of it, the GPU stayed at 307.2 MHz (measured on the console, 1280x720: 38.0 ms of GPU a frame,
+ * 26.3 fps under a cap of 30). Once a second, from RexSwitchApmWatch: while the request is open, it is made after the
+ * console has been out of the dock for kSettledTicks ticks, when the clocks of the new mode are in place (the memory
+ * clock read then is what the check and the watchdog hold on to: the dock's 1600 MHz must not be taken for it).
+ * Returns whether the console is in handheld, where the watchdog's memory clock counts: docked, 1600 MHz is right.
+ */
+constexpr int kSettledTicks = 3;
+bool AskAfterUndocking() {
+  static int ticks = 0;  // the profile thread's alone
+  if (appletGetOperationMode() != AppletOperationMode_Handheld) {
+    ticks = 0;
+    return false;
+  }
+  if (ticks < kSettledTicks && ++ticks == kSettledTicks) {
+    RexSwitchApmApply();
+  }
+  return ticks >= kSettledTicks;
+}
+}  // namespace
+
+#line 361  // PGO: the recorded line (tools/pgo_keep_lines.py)
 #else   // !REX_PLATFORM_SWITCH
 extern "C" void RexSwitchApmRequestGpuMhz(int) {}
 extern "C" void RexSwitchApmAllowRam1600(int) {}

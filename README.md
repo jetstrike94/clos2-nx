@@ -29,7 +29,7 @@ Measured on a Switch with version 1.1 and SMAA on. No overclock was used.
 | GPU | 460.8 MHz |
 | Memory | 1331.2 MHz |
 
-460.8 MHz is one of the Switch's own handheld GPU speeds. The port asks the system for it at every start (it starts at 307.2 MHz) and
+460.8 MHz is one of the Switch's own handheld GPU speeds. The port asks the system for it at the start and when you undock (it is 307.2 MHz otherwise) and
 leaves the CPU and memory clocks alone.
 
 | Where | Mode | Frame cap | Average fps | Notes |
